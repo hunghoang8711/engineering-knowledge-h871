@@ -63,3 +63,8 @@ Recommended reading order:
 4. [Project Master History](docs/PROJECT_MASTER_HISTORY.md)
 
 The skills package is curated from retained project conversations, project memory, repository documentation, and commit evidence. It is not a verbatim transcript archive. Always inspect current source, deployment, and backend state before implementation.
+
+
+## Authentication and user administration
+
+H871 supports existing administrator email login and controlled username + password accounts. See [Username authentication and deployment](docs/username-authentication.md) for the database migration, Edge Function deployment, role management and validation steps.
