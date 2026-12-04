@@ -104,6 +104,7 @@ async function loadUserState() {
   if (searchButton) searchButton.disabled = !signedIn;
   currentRole = null;
   if (!signedIn) {
+    window.dispatchEvent(new Event("h871:auth-state"));
     connectionStatus && (connectionStatus.textContent = "Supabase connected · Sign in required");
     setAuthMessage("Sign in with an authorized H871 account to access records.");
     setSearchMessage("Sign in to search H871 records.");
