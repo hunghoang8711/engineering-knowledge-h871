@@ -68,13 +68,26 @@
       <section class="auth-panel" id="auth-panel" aria-label="Sign in">
         <div class="auth-copy"><p class="eyebrow">SECURE WORKSPACE</p><h2>Sign in to H871</h2><p>Use your account in the dedicated H871 Supabase project. New users have no access until an administrator assigns a role.</p></div>
         <form id="auth-form">
-          <label for="auth-email">Email</label><input id="auth-email" type="email" autocomplete="username" required placeholder="you@company.com" />
+          <label for="auth-email">Username or existing admin email</label><input id="auth-email" type="text" autocomplete="username" required minlength="3" maxlength="254" placeholder="e.g. engineer01" />
           <label for="auth-password">Password</label><input id="auth-password" type="password" autocomplete="current-password" required minlength="6" placeholder="Password" />
-          <div class="auth-actions"><button type="submit" id="sign-in-button">Sign in</button><button type="button" id="sign-up-button" class="secondary-button">Create account</button><button type="button" id="sign-out-button" class="secondary-button" hidden>Sign out</button></div>
+          <div class="auth-actions"><button type="submit" id="sign-in-button">Sign in</button><button type="button" id="sign-up-button" class="secondary-button" hidden>Create account</button><button type="button" id="sign-out-button" class="secondary-button" hidden>Sign out</button></div>
           <p id="auth-message" class="auth-message" role="status">Configure Supabase to enable authentication.</p>
         </form>
       </section>
 
+      
+      <section class="user-admin-panel" id="user-admin-panel" hidden aria-label="User management">
+        <div class="section-heading"><div><p class="eyebrow">ADMINISTRATION</p><h2>User management</h2></div><span class="pill">Admin only</span></div>
+        <p class="form-note">Create username accounts and assign access. Passwords are used only once for account creation and are never displayed again.</p>
+        <form class="user-admin-form" id="user-admin-form">
+          <div><label for="new-username">Username</label><input id="new-username" required minlength="3" maxlength="32" pattern="[a-z0-9._-]+" autocomplete="off" placeholder="engineer01" /><small>3–32 characters: a–z, 0–9, dot, underscore or hyphen.</small></div>
+          <div><label for="new-user-password">Temporary password</label><input id="new-user-password" type="password" required minlength="10" maxlength="128" autocomplete="new-password" placeholder="At least 10 characters" /></div>
+          <div><label for="new-user-role">Role</label><select id="new-user-role"><option value="viewer">Viewer · Read only</option><option value="editor">Editor · Create and edit</option><option value="admin">Admin · Full access</option></select></div>
+          <button type="submit">Create user</button>
+        </form>
+        <p class="form-feedback" id="user-admin-message" role="status"></p>
+        <div id="user-admin-list" class="user-admin-list"></div>
+      </section>
       <section class="notice" aria-label="Setup status">
         <div class="notice-icon">i</div>
         <div>
@@ -207,6 +220,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./supabase-config.js"></script>
   <script src="./app.js"></script>
+  <script src="./user-admin.js"></script>
   <script src="./navigation.js?v=20261107-direct-route-no-flash1"></script>
 </body>
 </html>
