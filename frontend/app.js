@@ -91,14 +91,14 @@ async function loadUserState() {
   currentUser = session?.user || null;
   const authPanel = document.querySelector("#auth-panel");
   if (authPanel) { authPanel.dataset.signedIn = String(signedIn); authPanel.hidden = signedIn || !["overview","search"].includes((location.hash||"#overview").slice(1)); }
-  const displayName = signedIn ? (localStorage.getItem("h871_profile_display_name") || session.user.email.split("@")[0]) : "Sign in";
+  const displayName = signedIn ? (localStorage.getItem("h871_profile_display_name") || session.user.user_metadata?.username || session.user.email.split("@")[0]) : "Sign in";
   if (userStatus) userStatus.textContent = displayName;
   const avatar = document.querySelector("#account-avatar"); if (avatar) avatar.textContent = signedIn ? displayName.charAt(0).toUpperCase() : "H";
   const setText = (id,value) => { const el=document.getElementById(id); if(el) el.textContent=value; };
-  setText("account-name", signedIn ? displayName : "Guest"); setText("account-email", signedIn ? session.user.email : "Not signed in");
+  setText("account-name", signedIn ? displayName : "Guest"); setText("account-email", signedIn ? (session.user.user_metadata?.username ? "Username account" : session.user.email) : "Not signed in");
   setText("account-role", signedIn ? (currentRole || "Role not assigned") : "Public view");
   const out=document.querySelector("#menu-logout"), inn=document.querySelector("#menu-signin"); if(out)out.hidden=!signedIn;if(inn)inn.hidden=signedIn;
-  syncProfileDisplay(displayName, signedIn ? session.user.email : "Not signed in", currentRole || (signedIn ? "Role not assigned" : "Public view"));
+  syncProfileDisplay(displayName, signedIn ? (session.user.user_metadata?.username ? "Username account" : session.user.email) : "Not signed in", currentRole || (signedIn ? "Role not assigned" : "Public view"));
   if (signOutButton) signOutButton.hidden = !signedIn;
   if (signUpButton) signUpButton.hidden = signedIn;
   if (searchButton) searchButton.disabled = !signedIn;
@@ -144,10 +144,30 @@ if (!isConfigured() || !window.supabase?.createClient) {
 authForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!client) return setAuthMessage("Supabase is not configured yet.", true);
-  const email = emailInput.value.trim();
+  const identity = emailInput.value.trim();
   const password = passwordInput.value;
-  const { data, error } = await client.auth.signInWithPassword({ email, password });
-  if (error) return setAuthMessage(error.message, true);
+  if (!identity || !password) return setAuthMessage("Enter your username and password.", true);
+  let data, error;
+  if (identity.includes("@")) {
+    // Backward compatibility: existing administrator accounts can continue
+    // signing in with their original email address.
+    ({ data, error } = await client.auth.signInWithPassword({ email: identity, password }));
+  } else {
+    const result = await client.functions.invoke("username-login", {
+      body: { username: identity.toLowerCase(), password }
+    });
+    error = result.error;
+    data = result.data;
+    if (!error && data?.access_token && data?.refresh_token) {
+      ({ error } = await client.auth.setSession({
+        access_token: data.access_token,
+        refresh_token: data.refresh_token
+      }));
+    } else if (!error) {
+      error = new Error(data?.message || data?.error || "Username sign-in failed.");
+    }
+  }
+  if (error) return setAuthMessage(error.message || "Invalid username or password.", true);
   setAuthMessage("Signed in successfully.");
   await loadUserState();
 });
