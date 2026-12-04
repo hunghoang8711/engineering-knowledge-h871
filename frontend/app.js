@@ -124,6 +124,7 @@ async function loadUserState() {
     ? "Search across projects, customers, documents and approved knowledge entries."
     : "Your account has no assigned role yet. Records remain inaccessible until an administrator assigns one.", !currentRole);
   updateWriteAccess();
+  window.dispatchEvent(new Event("h871:auth-state"));
 }
 
 if (!isConfigured() || !window.supabase?.createClient) {
