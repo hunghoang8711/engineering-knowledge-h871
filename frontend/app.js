@@ -100,7 +100,7 @@ async function loadUserState() {
   const out=document.querySelector("#menu-logout"), inn=document.querySelector("#menu-signin"); if(out)out.hidden=!signedIn;if(inn)inn.hidden=signedIn;
   syncProfileDisplay(displayName, signedIn ? (session.user.user_metadata?.username ? "Username account" : session.user.email) : "Not signed in", currentRole || (signedIn ? "Role not assigned" : "Public view"));
   if (signOutButton) signOutButton.hidden = !signedIn;
-  if (signUpButton) signUpButton.hidden = signedIn;
+  if (signUpButton) signUpButton.hidden = true;
   if (searchButton) searchButton.disabled = !signedIn;
   currentRole = null;
   if (!signedIn) {
