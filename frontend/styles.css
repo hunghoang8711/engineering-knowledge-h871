@@ -541,3 +541,23 @@ body[data-start-tab]:not([data-start-tab="overview"]):not([data-start-tab="searc
 .project-cycle-chart-menu-item.danger:hover:not(:disabled){background:#451f2a}
 .project-cycle-chart-menu-item:disabled{opacity:.55;cursor:wait}
 @media(max-width:600px){.project-cycle-chart-item{padding-right:54px}.project-cycle-chart-menu-wrap{top:8px;right:8px}}
+
+
+/* H871 username account administration */
+.user-admin-panel{margin:22px 0;padding:22px;border:1px solid #29445d;border-radius:16px;background:linear-gradient(145deg,#111f32,#0c1727);box-shadow:0 12px 28px rgba(0,0,0,.16)}
+.user-admin-panel[hidden]{display:none}
+.user-admin-panel .section-heading{margin:0 0 12px}
+.user-admin-form{display:grid;grid-template-columns:1.1fr 1.2fr .9fr auto;gap:12px;align-items:end}
+.user-admin-form>div{display:grid;gap:6px;min-width:0}
+.user-admin-form label{font-size:12px;font-weight:700;color:#cbd5e1}
+.user-admin-form input,.user-admin-form select{width:100%;min-height:42px;padding:10px 12px;border:1px solid #354b65;border-radius:9px;background:#0b1626;color:#e5edf7;font:inherit}
+.user-admin-form small{color:#8295ab;font-size:11px;line-height:1.4}
+.user-admin-form button{min-height:42px;padding:10px 16px;border:1px solid #2b8192;border-radius:9px;background:#12394a;color:#b7f3fb;font:inherit;font-weight:700;cursor:pointer}
+.user-admin-form button:disabled{opacity:.55;cursor:wait}
+.user-admin-list{margin-top:14px;overflow-x:auto}
+.user-admin-table{width:100%;border-collapse:collapse;font-size:12px}
+.user-admin-table th,.user-admin-table td{padding:10px 12px;border-bottom:1px solid #26384d;text-align:left}
+.user-admin-table th{color:#8fa6bf;font-weight:700}
+.user-admin-table td{color:#dce7f5}
+@media(max-width:800px){.user-admin-form{grid-template-columns:1fr 1fr}.user-admin-form button{grid-column:1/-1}}
+@media(max-width:520px){.user-admin-form{grid-template-columns:1fr}}
