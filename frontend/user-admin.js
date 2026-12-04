@@ -58,6 +58,7 @@
     try { await refresh(); } catch (error) { say(error.message, true); }
   };
   client.auth.onAuthStateChange(() => window.setTimeout(checkAccess, 0));
+  window.addEventListener("h871:auth-state", checkAccess);
   checkAccess();
 
   form.addEventListener("submit", async (event) => {
