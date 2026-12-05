@@ -36,3 +36,22 @@
 - Verify Main Concept apply/restore history and that prior valid project summary survives failure.
 - Verify scheduled worker actually runs and processes pending jobs.
 - Verify all secrets exist only in GitHub/Supabase secret storage, never committed or sent to the browser.
+
+
+## Username authentication and controlled user administration (added 2026-12-05)
+
+- Existing Supabase Auth remains the password authority. Never store passwords in application tables.
+- Username lookup uses the private `public.hub_usernames` mapping table; it has RLS enabled and no direct anon/authenticated grants or client policies.
+- `username-login` resolves a normalized username server-side and delegates password verification to Supabase Auth. Keep the service-role key in the Edge Function secret store only.
+- `admin-manage-users` must validate the caller's signed-in Auth session and require the `admin` role before listing or creating accounts. UI hiding is not an authorization boundary.
+- Existing email login remains supported. Roles remain `admin`, `editor`, and `viewer`.
+- Migration `0012_username_auth.sql` and both Edge Functions are repository source, not proof of live Supabase deployment. Confirm migration state, function deployment, secrets, CORS origin, and RLS/ACL before acceptance.
+- Test username login with admin/editor/viewer accounts. Confirm viewer cannot write, editor has only intended write scope, admin alone can manage users, and sign-out immediately hides privileged UI. Recheck server authorization directly rather than relying only on visible controls.
+- Latest Pages workflow success on 2026-12-04 proves deployment workflow completion only; it does not prove Supabase migration/function deployment or real login behavior.
+
+## Current async worker operational evidence
+
+- Queue migrations 0007–0009, enqueue/worker source, helper tests, and the five-minute GitHub Actions worker are present in the repository.
+- Recent Actions worker invocations completed successfully. Inspect safe response status fields and durable queue/analysis records before claiming an actual analysis succeeded; an `idle` response is not a processed job.
+- User-reported synthetic success for `TEST2026-01` / `H871_Gemini_Synthetic_Test.pdf` applies only to that sample.
+- Verify `H871_GEMINI_DATA_PROCESSING_APPROVED=true`, worker secret, Supabase secrets, queue migration state, and configured free-tier model before live processing. Do not infer secret configuration from a green workflow.
