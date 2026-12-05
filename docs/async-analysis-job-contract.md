@@ -1,6 +1,15 @@
 # H871 asynchronous document analysis — implementation contract
 
-Status: design contract only; no production resources or database changes have been created.
+Status: implementation contract with repository code and workflow present. Live deployment and end-to-end acceptance must be verified separately; do not use the historical 2026-10-30 deployment snapshot below as current status.
+
+## Current implementation and evidence status — 2026-12-05
+
+- Repository source exists for the durable enqueue endpoint, queue worker, queue migrations 0007–0009, worker helper tests, and the GitHub Actions scheduled worker.
+- The workflow `.github/workflows/h871-ai-analysis-queue.yml` is configured for every five minutes and has recent successful GitHub Actions runs on 2026-12-04 and 2026-12-05. A successful workflow run proves the invocation returned successfully; it does not by itself prove a PDF was processed or an analysis result was persisted.
+- User-reported synthetic test: project `TEST2026-01`, file `H871_Gemini_Synthetic_Test.pdf`; successful analysis returned summary “Automated Sample Handling Demonstrator” and tags Pick-and-place, Six-axis Robot, Pneumatic Gripper, Automation Cell, Sample Handling. This is a user-reported result for that synthetic test only.
+- Prior user-reported deployment state included the enqueue function and scheduled worker. The current live status of all Edge Functions, migrations 0007–0009, secrets, the data-processing approval flag, and current queue records has not been independently inspected in this documentation update. Verify those before changing or relying on production behavior.
+- The original synchronous Edge Function encountered a reported 150-second execution limit, compute-resource failures, and Gemini 503 responses. The asynchronous design is intended to keep the browser request short and let the worker submit/poll a durable Gemini interaction.
+- Free-only policy remains strict: do not enable billing or a paid fallback. The worker must fail closed when external data processing is not approved or the configured model/quota is unavailable.
 
 ## Why this change is needed
 
@@ -76,13 +85,15 @@ This is a source review, not a PostgreSQL execution test. Before applying migrat
 - Do not raise the current 5 MiB synchronous endpoint limit as a workaround.
 - Do not create a local-PC worker; the required design is cloud-based.
 - Do not activate Google Cloud Billing, add a payment method, or create billable resources.
-- Do not change production Supabase schema, RLS, secrets, or deployed functions as part of this design-only increment.
+- Any production Supabase schema, RLS, secret, Edge Function, or scheduler change requires explicit approval and a read-only preflight. This contract does not authorize a production change.
 - Do not claim that a job is queued until a durable job record has actually been committed.
 - Do not report an analysis as successful until its validated result has been persisted.
 
-## Repository state at this increment
+## Historical repository/deployment snapshot — 2026-10-30 (superseded)
 
-Repository-only drafts now exist for the queue schema/RPCs, authenticated enqueue endpoint, shared-secret-protected single-job worker, and an opt-in Supabase Cron setup script, plus `supabase/operations/preflight-async-analysis.sql` (read-only checks for schema, policies, helper RPCs, extensions and bucket metadata). The proposed scheduler uses `pg_cron` + `pg_net` + Vault every two minutes and reads its URL/API key/worker secret from Vault. It must only be enabled after confirming the extensions and current Free-plan allowances in the actual project. `supabase/config.toml` enables JWT verification for enqueue and disables platform JWT verification only for the worker, which performs its own shared-secret check. No secrets have been configured and no function or cron job has been deployed. Live preflight (2026-10-30) confirms `projects.main_concept_document_id`, `projects.private_note`, `project_ai_analyses`, `project_change_history`, and the `apply_main_concept` / `restore_project_history` / `has_hub_role` RPCs already exist. All five inspected core tables have RLS enabled (force RLS is false); the private Storage bucket exists with a 50 MiB limit. The queue table and its four RPCs are absent. `supabase_vault` is installed, while `pg_cron` and `cron.job` are absent. Do not replay migration 0004. Migration 0007 has been tightened so authenticated clients have no direct table privileges on queue internals; only the service role is granted table access. It remains a repository draft pending final review and explicit user approval. No production website, Supabase database, Storage bucket, deployed Edge Function, secret, cron job, or Google Cloud resource has been changed. SQL execution and Deno type/runtime tests remain outstanding.
+The following paragraph records the state at that earlier increment. It must not be read as the current deployment state.
+
+Repository-only drafts then existed for the queue schema/RPCs, authenticated enqueue endpoint, shared-secret-protected single-job worker, and an opt-in Supabase Cron setup script, plus `supabase/operations/preflight-async-analysis.sql` (read-only checks for schema, policies, helper RPCs, extensions and bucket metadata). The proposed scheduler uses `pg_cron` + `pg_net` + Vault every two minutes and reads its URL/API key/worker secret from Vault. It must only be enabled after confirming the extensions and current Free-plan allowances in the actual project. `supabase/config.toml` enables JWT verification for enqueue and disables platform JWT verification only for the worker, which performs its own shared-secret check. No secrets have been configured and no function or cron job has been deployed. Live preflight (2026-10-30) confirms `projects.main_concept_document_id`, `projects.private_note`, `project_ai_analyses`, `project_change_history`, and the `apply_main_concept` / `restore_project_history` / `has_hub_role` RPCs already exist. All five inspected core tables have RLS enabled (force RLS is false); the private Storage bucket exists with a 50 MiB limit. The queue table and its four RPCs are absent. `supabase_vault` is installed, while `pg_cron` and `cron.job` are absent. Do not replay migration 0004. Migration 0007 has been tightened so authenticated clients have no direct table privileges on queue internals; only the service role is granted table access. It remains a repository draft pending final review and explicit user approval. No production website, Supabase database, Storage bucket, deployed Edge Function, secret, cron job, or Google Cloud resource has been changed. SQL execution and Deno type/runtime tests remain outstanding.
 ### Latest preflight hardening (repository-only)
 
 The read-only preflight now includes an explicit compatibility matrix for the live `documents` and `project_ai_analyses` columns/types used by migration 0007 and the Edge Functions, plus a diagnostic report of function owners and security-definer settings. It does not execute the migration, simulate JWT claims, or prove that the Storage RPC can read a real object; those remain controlled post-migration checks.
@@ -90,3 +101,18 @@ The read-only preflight now includes an explicit compatibility matrix for the li
 ### Automated validation
 
 A GitHub Actions workflow now runs on relevant pushes, pull requests, and manual dispatch. It type-checks the worker, result-normalization module, and tests, then runs the Deno unit tests. Formatting is not currently enforced by CI. This validates TypeScript compilation and pure helper tests only; it does not execute the Supabase Edge Function against live services or parse/execute migration 0007 against PostgreSQL. The workflow result must be inspected in GitHub Actions before treating these checks as passed.
+
+
+## Current operational verification checklist
+
+Before changing the live AI pipeline or declaring it production-ready, verify and record:
+
+1. GitHub Actions: latest scheduled run, event type, response status, and safe worker status fields. Do not log secrets or raw document content.
+2. Supabase: deployed versions of `enqueue-analysis` and `process-analysis-queue`; migration state for 0007–0009; queue RPC signatures/ownership/ACLs; required secrets and `H871_GEMINI_DATA_PROCESSING_APPROVED`.
+3. Queue: one synthetic document job from enqueue through terminal state; verify analysis row and job row consistency, lease/retry behavior, and no duplicate submission.
+4. Storage: private bucket and object ownership; verify the worker processes only the intended object path and enforces the configured size limit before download.
+5. Gemini: exact configured model and current free-tier eligibility/quota; verify no billing or paid fallback is possible.
+6. Frontend: sign in as editor and viewer; verify enqueue authorization, status polling, reopen/recovery, and safe error display.
+7. Data handling: use synthetic documents unless the owner/company has explicitly approved external AI processing for the relevant real data.
+
+Record each result as user-reported, live-verified, CI-verified, source-verified, or unverified. A successful worker invocation that returns `idle` is not a successful document analysis.
