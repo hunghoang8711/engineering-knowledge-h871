@@ -31,3 +31,20 @@
 - Do not use the username as a password or reuse an administrator password.
 - CORS is restricted to the current H871 GitHub Pages origin. If the site is moved to a custom domain, update the allowlist in both functions.
 - This source change does not itself apply the SQL migration or deploy Edge Functions. Live activation requires the deployment steps above.
+
+
+## Repository implementation and deployment status — 2026-12-05
+
+The following repository implementation is present on `main`:
+- Migration `supabase/migrations/0012_username_auth.sql` creates the private username-to-Auth-user mapping table, enables RLS, and revokes direct anon/authenticated table access.
+- Edge Functions: `username-login` and `admin-manage-users`.
+- Frontend supports username sign-in while preserving the existing email sign-in path, and includes an admin-only user management panel.
+- Usernames are 3–32 lowercase letters, digits, dot, underscore, or hyphen. Passwords remain in Supabase Auth; the mapping table stores no password.
+- The admin management function verifies the caller's Auth session and requires the `admin` role before listing or creating username accounts.
+- Public sign-up is disabled in the intended controlled-account workflow.
+
+Related source commits include `e7e02e4` (authentication foundation), `ed7c33f` (username sign-in), `e18b736` (admin UI), `9413a7c` (controlled sign-up), `d8ba90d` (deployment guide), and `cdba617` (hide admin panel immediately on sign-out).
+
+GitHub Pages deployment workflow completed successfully for commit `cdba61777e17a5177f4bedfadadad687d66d003d` on 2026-12-04. This verifies the repository deployment workflow only. The Supabase migration and both Edge Functions still require live deployment confirmation, followed by real username login and admin/editor/viewer authorization tests. Do not claim end-to-end authentication acceptance based on the Pages workflow.
+
+Security boundary: do not store passwords in application tables, expose username mappings to browser clients, or place the service-role key in frontend code.
