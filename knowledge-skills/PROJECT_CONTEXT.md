@@ -1,6 +1,34 @@
+# Current implementation update — 2026-12-05
+
+> This update supersedes older date/status statements below where repository source or later user-confirmed results provide newer evidence. Always verify the live Supabase state before backend changes.
+
+## Username authentication (source and deployment boundary)
+
+- Username + password login and admin-managed account creation/listing are committed on `main`.
+- Existing email login remains supported.
+- Migration: `supabase/migrations/0012_username_auth.sql`.
+- Edge Functions: `supabase/functions/username-login` and `supabase/functions/admin-manage-users`.
+- Username mappings are stored in private `public.hub_usernames`; passwords remain exclusively in Supabase Auth. Admin operations check the signed-in caller's `admin` role. Roles remain `admin`, `editor`, `viewer`.
+- Usernames: 3–32 lowercase letters, digits, dot, underscore, hyphen. Account creation requires admin workflow; public sign-up is not the intended path.
+- The GitHub Pages deployment workflow succeeded for the latest `main` revision on 2026-12-04. **This does not prove the SQL migration or Edge Functions were deployed to Supabase, nor that username login and role enforcement passed end-to-end.** Obtain/verify the live migration, function deployment, and real viewer/editor login tests before claiming acceptance.
+
+## AI analysis queue current source state
+
+- The repository contains enqueue and worker Edge Function source, migrations 0007–0009, and a GitHub Actions queue-worker workflow scheduled every five minutes.
+- Recent queue-worker Actions runs completed successfully on 2026-12-04/05. This proves only that the workflow invocation completed successfully; inspect the response/job state to prove a document was processed.
+- The queue worker is guarded by server-side secrets and `H871_GEMINI_DATA_PROCESSING_APPROVED=true`; never enable external processing for confidential files without owner/company approval.
+- User-reported synthetic test: project `TEST2026-01`, file `H871_Gemini_Synthetic_Test.pdf`, successful summary “Automated Sample Handling Demonstrator” and tags Pick-and-place, Six-axis Robot, Pneumatic Gripper, Automation Cell, Sample Handling. This is evidence for that synthetic test only, not general production acceptance.
+- Free-only Gemini policy remains: no billing activation or paid fallback. A successful GitHub Action does not prove quota eligibility, model completion, or correctness of analysis.
+
+## Current documentation entry points
+
+Read `knowledge-skills/START_HERE.md`, this context, `knowledge-skills/SKILL_INDEX.md`, and the latest relevant section of `docs/PROJECT_MASTER_HISTORY.md` before any new change. The root README was refreshed on 2026-12-05 to remove obsolete bootstrap status.
+
+---
+
 # H871 Project Context
 
-Last consolidated: 2026-11-15 (Asia/Ho_Chi_Minh). This is a working summary; verify all live state before changes.
+Last consolidated: 2026-12-05 (Asia/Ho_Chi_Minh). This is a working summary; verify all live state before changes.
 
 ## Purpose and owner intent
 H871 is a professional engineering knowledge hub for automation machine design and industrial automation. It should accumulate project/customer history, technical documents, engineering calculations, reusable knowledge, and lessons learned so future design work becomes faster and more accurate.
