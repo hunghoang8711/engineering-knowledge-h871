@@ -1273,3 +1273,11 @@ Time Chart-specific lessons:
 - **Hub documentation commits:** `e1d3487` refreshed the root README; `e215beb` updated `knowledge-skills/PROJECT_CONTEXT.md`; `bd7afbd` reconciled the async-analysis contract; the username-authentication deployment boundary was documented in a separate commit. No Supabase migration was executed and no live database/RLS was changed by these documentation commits.
 - **Evidence boundary:** Repository source, GitHub Actions workflow status, user-reported synthetic test, and live backend acceptance are different evidence classes. No claims of live Supabase state are inferred from repository files alone.
 - **Next actions:** (1) test Stage 05 CLEAR safely and restore `kep-dien` if needed; (2) verify username-auth migration and Edge Function deployment, then test admin/editor/viewer flows; (3) verify AI worker secrets, approval flag, queue migrations and one end-to-end synthetic job; (4) continue Time Chart browser regression tests from the latest open items in the skill package.
+
+
+### 2026-12-05 — H871 authentication and backend continuation skill update
+
+- **Username-authentication guide commit:** `fd23e6a2d4eb1514e8c43f886075e0ab2d803e75`. The guide now distinguishes repository implementation from Supabase migration/Edge Function deployment and end-to-end account acceptance.
+- **Backend skill commit:** `c0499b4ed0721e78b1821e4b1fbcc66b43ae57ca`. Added durable guidance for private username mapping, server-side Auth verification, admin-only account management, role testing, and the current async worker evidence boundary.
+- **README clarification:** Pages workflow success is tied to frontend commit `cdba617`; later audit commits were documentation-only. No claim is made that the latest documentation commit itself was deployed to Pages.
+- **Validation:** Re-fetched current files from GitHub after each commit. These are documentation-only updates; no live Supabase migration, RLS policy, Edge Function, secret, or Storage object was changed.
