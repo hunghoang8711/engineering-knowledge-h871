@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#111827" />
   <meta name="description" content="H871 Engineering Knowledge Hub for automation engineering projects, documents, calculations, and lessons learned." />
   <title>Engineering Knowledge Hub | H871</title>
-  <link rel="stylesheet" href="./styles.css?v=20261206-user-admin-align1" />
+  <link rel="stylesheet" href="./styles.css?v=20261206-auth-roadmap1" />
 <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg?v=20261110-crop1" sizes="any">
   <link rel="apple-touch-icon" href="./assets/brand/logo.png?v=20261109-logo2">
   </head>
@@ -179,7 +179,7 @@
               <tr><th scope="row"><span class="plan-step">03</span>Customer management</th><td><span class="plan-status is-done">Implemented</span></td><td>Customer profiles; end-user and intermediary types; link customers to projects; customer detail view with a project register and update dates.</td><td>Validate customer creation, project links and data visibility using real authorized sessions.</td></tr>
               <tr><th scope="row"><span class="plan-step">04</span>Search, filters and UI consistency</th><td><span class="plan-status is-done">Implemented</span></td><td>Compact Search and icon-only Filter for Projects and Customers; search by relevant record fields; filter by project status/tags or customer type; aligned dimensions and styling.</td><td>Confirm both pages visually after hard refresh and test combined search/filter, clear-filter and mobile layouts.</td></tr>
               <tr><th scope="row"><span class="plan-step">05</span>Knowledge and document workflow</th><td><span class="plan-status is-progress">In progress</span></td><td>Knowledge entry form with category/confidence and approved-entry listing; document metadata and project document storage flow are present in the source.</td><td>Build and verify document batch import, extraction/AI suggestions, review-queue actions and end-to-end approval before treating this milestone as complete.</td></tr>
-              <tr><th scope="row"><span class="plan-step">06</span>Release readiness</th><td><span class="plan-status is-next">Next</span></td><td>Not yet marked complete.</td><td>Complete a test checklist for authentication/RLS, storage permissions, error handling, data backup and responsive browser behavior; then import a small approved sample batch.</td></tr>
+              <tr><th scope="row"><span class="plan-step">06</span>Authentication & authorization validation</th><td><span class="plan-status is-progress">In progress</span></td><td>Username + Password login deployed; existing email Admin login retained; Admin-only account creation/listing deployed; private username mapping and RLS-backed role model in place.</td><td>Complete live Viewer negative-write test, Editor write test, Admin regression test, non-admin Edge Function denial, duplicate username and session/logout checks. Track results in docs/username-authentication.md.</td></tr>
             </tbody>
           </table>
         </div>
