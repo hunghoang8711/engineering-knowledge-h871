@@ -608,3 +608,20 @@ body[data-start-tab]:not([data-start-tab="overview"]):not([data-start-tab="searc
   .user-admin-form small{min-height:0}
   .user-admin-form button{grid-column:auto;width:100%;margin-top:0}
 }
+
+
+/* H871 User Management V2 */
+.user-admin-action{border:1px solid #31566d;border-radius:7px;background:#132b3d;color:#b9edf5;padding:7px 10px;font:inherit;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+.user-admin-action:disabled{opacity:.5;cursor:wait}
+.user-admin-inline-select{min-width:92px;max-width:110px;margin-right:6px;padding:7px;border:1px solid #354b65;border-radius:7px;background:#0b1626;color:#e5edf7}
+.user-admin-row-actions{min-width:230px}
+.user-admin-reset{display:flex;gap:6px;margin-top:7px}
+.user-admin-reset input{width:145px;min-width:0;padding:7px 8px;border:1px solid #354b65;border-radius:7px;background:#0b1626;color:#e5edf7;font:inherit;font-size:11px}
+.user-admin-status{display:inline-flex;border-radius:20px;padding:5px 9px;font-size:10px;font-weight:700}
+.user-admin-status.is-active{background:#12352f;color:#6ee7b7}
+.user-admin-status.is-disabled{background:#3b2028;color:#fda4af}
+.user-admin-audit-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:24px 0 8px}
+.user-admin-audit-heading h3{font-size:14px;margin:0;color:#e2e8f0}
+.user-admin-list{max-width:100%}
+.user-admin-table{min-width:760px}
+@media(max-width:650px){.user-admin-row-actions{min-width:200px}.user-admin-audit-heading{align-items:flex-start}}
