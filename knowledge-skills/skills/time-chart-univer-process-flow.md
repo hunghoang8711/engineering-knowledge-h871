@@ -106,3 +106,12 @@ Build and maintain an editable cycle-time tool where spreadsheet data is the sou
 - Determine adjacency from the full recognized record sequence, not the cluster-filtered visible rows. Use visible rows only to decide whether both endpoints can currently be drawn.
 - This filter must never delete or modify the actual formula/manual dependency graph or simulation semantics.
 - Regression cases: adjacent exact/rounded continuity; adjacent idle gap; adjacent overlap; non-adjacent exact continuity; reverse dependency; blank worksheet rows; hidden cluster endpoint; manual and formula-derived edges.
+
+ 
+## Stepped connector geometry (2026-12-06)
+- Follow the supplied yellow reference: source bar endpoint → horizontal escape to a vertical rail → vertical travel → short horizontal segment in a lane immediately above the target bar → vertical target approach → arrow into the target endpoint.
+- Preserve the established colors and stroke patterns; this is a geometry change only.
+- Choose the source rail from candidate x-coordinates, rejecting positions that intersect intermediate Operation bars; penalize reuse of nearby rails to reduce overlap.
+- Give multiple incoming edges to the same target separate small approach-lane offsets.
+- Keep adjacent-continuous suppression and the Process Flow dependency source unchanged.
+- Browser QA: long source-target span, several intervening bars, same-target multiple incoming links, reverse-time dependency, hidden cluster endpoint, horizontal/vertical scroll and resize. Check that approach lanes remain above the destination bar and SVG bounds do not clip.
