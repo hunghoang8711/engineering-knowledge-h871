@@ -1400,3 +1400,12 @@ Time Chart-specific lessons:
 - **Validation:** Both inline JavaScript blocks passed syntax parsing (2/2). Source checks confirmed a single dependency renderer, AND node generation, multi-prerequisite retention, adjustable spacing control, and no changes to allFlowDependencies or Process Flow dependency storage.
 - **Not yet verified:** Live browser visual QA. Test two and three incoming prerequisites, mixed manual/formula links, same-pair merged links, continuous adjacent prerequisites feeding an AND target, hidden source clusters, targets at the left edge of the timeline, and slider changes at narrow/wide settings. Confirm the AND node and outgoing arrow do not cover bar labels or timeline ticks.
 - **Commit:** 80f672bc544cd2423d917c1c268ad7e8d14e834c (AND prerequisite retention and gate placement); preceding UI/routing implementation commit: 1abd67a91244ecc9636a8296eb1deac9c085a464.
+
+### 2026-12-06 — Roll Back AND Junction and Routing Spacing UI
+
+- **User feedback:** The AND-node and adjustable-spacing iteration made the Time Chart arrows look worse. User requested restoring the previous version.
+- **Rollback:** Restored frontend/cycle-time-univer.html to the exact content from commit ab2b9dee (blob SHA 65df40bb4cb5e83b2da86a00f0c92b8b83c52d77), before the AND-junction and spacing-control changes. The restored version retains the prior dashed manual/formula arrow styling and existing step-routing implementation.
+- **Removed from active frontend:** Compact AND junction rendering, AND output connector, route-spacing slider/control, and its session-only state. No Process Flow dependency records or spreadsheet data were changed.
+- **Commit:** 5b130ac486697300e12477662aed1a3c83e8cca2.
+- **Verification:** Confirmed the active frontend no longer contains the AND-node or route-spacing control markers and matches the previously saved frontend blob exactly.
+- **Documentation note:** The AND-junction/spacing implementation remains documented as a tested experiment, not as the active production design. Do not reapply it without a separate design review and user approval.
