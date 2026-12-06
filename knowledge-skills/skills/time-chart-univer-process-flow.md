@@ -96,3 +96,13 @@ Build and maintain an editable cycle-time tool where spreadsheet data is the sou
 - If no safe internal channel exists, use the nearer outer track edge. Avoid full-width bottom rails and artificial bottom padding.
 - Keep the renderer read-only and derive edges exclusively from `allFlowDependencies(records)`.
 - Validate with screenshot/browser tests; syntax checks alone do not establish visual correctness.
+
+ 
+## Semantic arrow filtering — adjacent continuous operations (2026-12-06)
+- Do not render every Process Flow edge blindly. Keep Process Flow as the dependency source of truth, but apply a presentation-only redundancy filter on the Time Chart.
+- Suppress an edge only when its target is the immediately following recognized worksheet/Time Chart record and target Start matches source End within 0.01 seconds.
+- Keep non-adjacent dependencies even when target Start equals source End (e.g. Operation 10 → Operation 15); that non-local relationship is exactly what the arrow should communicate.
+- Keep adjacent links visible if there is a real idle gap, temporal overlap, or reverse dependency.
+- Determine adjacency from the full recognized record sequence, not the cluster-filtered visible rows. Use visible rows only to decide whether both endpoints can currently be drawn.
+- This filter must never delete or modify the actual formula/manual dependency graph or simulation semantics.
+- Regression cases: adjacent exact/rounded continuity; adjacent idle gap; adjacent overlap; non-adjacent exact continuity; reverse dependency; blank worksheet rows; hidden cluster endpoint; manual and formula-derived edges.
