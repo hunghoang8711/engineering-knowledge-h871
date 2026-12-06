@@ -625,3 +625,7 @@ body[data-start-tab]:not([data-start-tab="overview"]):not([data-start-tab="searc
 .user-admin-list{max-width:100%}
 .user-admin-table{min-width:760px}
 @media(max-width:650px){.user-admin-row-actions{min-width:200px}.user-admin-audit-heading{align-items:flex-start}}
+
+
+/* Security: never allow CSS layout rules to reveal a hidden admin panel. */
+#user-admin-panel[hidden]{display:none!important}
