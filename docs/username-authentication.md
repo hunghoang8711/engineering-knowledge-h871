@@ -170,3 +170,19 @@ The V2 source code and migration are committed to GitHub, but they are not live 
 - Audit logging currently records username-account lifecycle actions. It does not yet cover every authentication event or all workspace data edits.
 - Legacy email-only accounts are preserved but are outside the current username account listing and lifecycle controls.
 - Add login rate limiting / abuse protection before broad organizational rollout.
+
+
+## User Management V2 frontend bug fix — 2026-12-06
+
+Production troubleshooting identified that the role/status/password action buttons invoked the callback without passing the target username. This caused the request body to omit `username`, so the Edge Function could not resolve the target account. The frontend now closes over each rendered user's username and explicitly includes it in `update_role`, `set_status`, and `reset_password` requests. Cancelled confirmation dialogs no longer trigger an unnecessary list/audit refresh.
+
+The admin panel access check now hides the panel before each asynchronous session/role verification, ignores stale overlapping checks, and reveals the panel only after a verified Admin role. A specific `#user-admin-panel[hidden]` CSS rule with `!important` reinforces the initial hidden state. Frontend asset query versions were bumped to force GitHub Pages/browser cache refresh.
+
+### Production verification still required
+- Wait for the GitHub Pages workflow to complete, then hard-refresh the site (Ctrl+F5).
+- As Admin, change a dedicated test account from Viewer to Editor and verify the role persists after refresh.
+- Disable that same test account, verify its status changes to Disabled, then Enable it again.
+- Test password reset only with a dedicated test account; share the temporary password securely and do not record it in chat or source control.
+- Sign in as Viewer and Editor, navigate between pages, and confirm the User Management / Create user panel never appears, including during initial load.
+
+These frontend changes do not require another SQL migration or Edge Function deployment. The already-deployed `admin-manage-users` and `username-login` functions remain the backend for these actions.
