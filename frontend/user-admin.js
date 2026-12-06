@@ -19,14 +19,21 @@
     if (data?.error) throw new Error(data.message || data.error);
     return data;
   };
-  const actionButton = (label, action, username, extra = {}) => {
+  const actionButton = (label, action) => {
     const button = document.createElement("button");
     button.type = "button"; button.textContent = label; button.className = "user-admin-action";
     button.addEventListener("click", async () => {
       button.disabled = true;
-      try { await action(username, extra); await refresh(); await refreshAudit(); }
-      catch (error) { say(error.message, true); }
-      finally { button.disabled = false; }
+      try {
+        const shouldRefresh = await action();
+        if (shouldRefresh === false) return;
+        await refresh();
+        await refreshAudit();
+      } catch (error) {
+        say(error.message, true);
+      } finally {
+        button.disabled = false;
+      }
     });
     return button;
   };
@@ -68,35 +75,57 @@
       for (const [value,label] of [["viewer","Viewer"],["editor","Editor"],["admin","Admin"]]) { const option=document.createElement("option"); option.value=value; option.textContent=label; role.append(option); }
       role.value=user.role; role.disabled=user.status==="disabled";
       roleCell.append(role);
-      roleCell.append(actionButton("Save role", async (username) => { await invoke({action:"update_role",username,role:role.value}); say("Role updated for "+username+"."); }));
+      roleCell.append(actionButton("Save role", async () => {
+        await invoke({ action: "update_role", username: user.username, role: role.value });
+        say("Role updated for " + user.username + ".");
+      }));
       tr.append(roleCell);
       const statusCell=document.createElement("td"); const status=document.createElement("span"); status.className="user-admin-status "+(user.status==="disabled"?"is-disabled":"is-active"); status.textContent=user.status==="disabled"?"Disabled":"Active"; statusCell.append(status); tr.append(statusCell);
       const created=document.createElement("td"); created.textContent=new Date(user.created_at).toLocaleDateString(); tr.append(created);
       const actions=document.createElement("td"); actions.className="user-admin-row-actions";
-      actions.append(actionButton(user.status==="disabled"?"Enable":"Disable", async (username) => {
-        if(user.status==="active" && !confirm("Disable "+username+"? Active sessions will lose H871 data access and new sign-ins will be blocked.")) return;
-        await invoke({action:"set_status",username,status:user.status==="disabled"?"active":"disabled"});
-        say(username+" is now "+(user.status==="disabled"?"active":"disabled")+".");
+      actions.append(actionButton(user.status === "disabled" ? "Enable" : "Disable", async () => {
+        if (user.status === "active" && !confirm("Disable " + user.username + "? Active sessions will lose H871 data access and new sign-ins will be blocked.")) return false;
+        await invoke({
+          action: "set_status",
+          username: user.username,
+          status: user.status === "disabled" ? "active" : "disabled"
+        });
+        say(user.username + " is now " + (user.status === "disabled" ? "active" : "disabled") + ".");
       }));
       const reset=document.createElement("div"); reset.className="user-admin-reset";
       const password=document.createElement("input"); password.type="password"; password.autocomplete="new-password"; password.minLength=10; password.maxLength=128; password.placeholder="New temp password"; password.setAttribute("aria-label","Temporary password for "+user.username);
       reset.append(password);
-      reset.append(actionButton("Reset", async (username) => {
-        if(password.value.length<10 || password.value.length>128) throw new Error("Temporary password must be 10–128 characters.");
-        if(!confirm("Reset password for "+username+"? The new password must be shared securely.")) return;
-        await invoke({action:"reset_password",username,password:password.value}); password.value=""; say("Password reset for "+username+". Share it securely.");
+      reset.append(actionButton("Reset", async () => {
+        if (password.value.length < 10 || password.value.length > 128) throw new Error("Temporary password must be 10–128 characters.");
+        if (!confirm("Reset password for " + user.username + "? The new password must be shared securely.")) return false;
+        await invoke({ action: "reset_password", username: user.username, password: password.value });
+        password.value = "";
+        say("Password reset for " + user.username + ". Share it securely.");
       }));
       actions.append(reset); tr.append(actions); tbody.append(tr);
     }
     table.append(tbody); list.append(table);
   };
+  let accessCheckId = 0;
   const checkAccess = async () => {
-    const {data:{session}}=await client.auth.getSession();
-    if(!session?.user){panel.hidden=true;return;}
-    const {data,error}=await client.from("user_roles").select("role").eq("user_id",session.user.id).maybeSingle();
-    if(error||data?.role!=="admin"){panel.hidden=true;return;}
-    panel.hidden=false;
-    try { await refresh(); await refreshAudit(); } catch(error) { say(error.message,true); }
+    const checkId = ++accessCheckId;
+    // Fail closed while the current session and role are being verified.
+    panel.hidden = true;
+    try {
+      const { data: { session } } = await client.auth.getSession();
+      if (checkId !== accessCheckId || !session?.user) return;
+      const { data, error } = await client.from("user_roles")
+        .select("role").eq("user_id", session.user.id).maybeSingle();
+      if (checkId !== accessCheckId || error || data?.role !== "admin") return;
+      panel.hidden = false;
+      await refresh();
+      await refreshAudit();
+    } catch (error) {
+      if (checkId === accessCheckId) {
+        panel.hidden = true;
+        say(error.message, true);
+      }
+    }
   };
   client.auth.onAuthStateChange(()=>window.setTimeout(checkAccess,0));
   window.addEventListener("h871:auth-state",checkAccess);
