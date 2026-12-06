@@ -23,7 +23,7 @@ html,body{min-height:100%;} .uv-page{display:grid;gap:16px;min-width:0}.uv-head{
 /* Time Chart inspection enhancements: fixed values, precision grid, cursor and tooltip */
 .tc-chart{position:relative;gap:0;overflow:auto;isolation:isolate}
 /* Time Chart dependency arrows mirrored from Process Flow */
-.tc-dependency-overlay{position:absolute;left:0;top:0;z-index:5;overflow:visible;pointer-events:none}.tc-dependency-path{fill:none;stroke:#91a4b7;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:4 4;opacity:.82}.tc-dependency-path.formula{stroke-dasharray:4 4;stroke:#67b9d8;opacity:.86}.tc-dependency-path.and-output{stroke:#91a4b7;stroke-dasharray:4 4;opacity:.78}.tc-dependency-and-node rect{fill:#704b12;stroke:#fbbf24;stroke-width:1.2}.tc-dependency-and-node text{fill:#fff7d6;font-size:8px;font-weight:800;text-anchor:middle;pointer-events:none}.tc-axis,.tc-row{grid-template-columns:minmax(155px,205px) 72px 76px 72px minmax(300px,1fr);gap:8px;min-width:900px}.tc-axis{position:sticky;top:0;z-index:3;background:#101d2e;padding:8px 0}.tc-axis-track{position:relative;display:block;height:18px}.tc-axis-track .tc-tick-label{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}.tc-axis-track .tc-tick-label.zero{color:#fbbf24;font-weight:800}.tc-axis-track .tc-tick-label.major{color:#e2e8f0;font-weight:700}.tc-axis-operation{color:#9fb3c9}.tc-col-heading{font-size:10px;color:#9fb3c9;text-align:right}.tc-row{padding:3px 0;border-bottom:1px solid rgba(56,81,107,.35)}.tc-value{font-size:11px;text-align:right;color:#dceafa;font-variant-numeric:tabular-nums;white-space:nowrap}.tc-value.duration{color:#a7f3d0;font-weight:700}.tc-track{background:#14243a;overflow:visible;border:1px solid #30435b}.tc-gridline{position:absolute;z-index:0;top:-1px;bottom:-1px;width:1px;background:rgba(148,163,184,.26);pointer-events:none}.tc-gridline.major{background:rgba(203,213,225,.42);width:1px}.tc-gridline.zero{background:#fbbf24;width:2px;opacity:.9}.tc-bar{z-index:1;cursor:crosshair;outline-offset:2px}.tc-bar:focus-visible{outline:2px solid #f8fafc}.tc-cursor-line{position:absolute;z-index:4;top:0;bottom:0;width:1px;background:#f8fafc;box-shadow:0 0 0 1px rgba(15,23,42,.45);pointer-events:none;display:none}.tc-cursor-line::before{content:attr(data-time);position:sticky;top:4px;display:block;transform:translate(-50%,0);width:max-content;padding:3px 6px;border-radius:5px;background:#f8fafc;color:#0f172a;font-size:10px;font-weight:800;font-variant-numeric:tabular-nums}.tc-smart-tooltip{position:fixed;z-index:20000;display:none;min-width:190px;max-width:280px;padding:11px 13px;border:1px solid #55708e;border-radius:9px;background:#081525;color:#e5edf7;box-shadow:0 12px 32px rgba(0,0,0,.42);pointer-events:none;font-size:11px;line-height:1.5}.tc-smart-tooltip strong{display:block;font-size:13px;color:#fff;margin-bottom:7px}.tc-tooltip-grid{display:grid;grid-template-columns:1fr auto;gap:3px 12px}.tc-tooltip-grid span:nth-child(odd){color:#91a8c1}.tc-tooltip-grid span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums;color:#e2e8f0}.tc-tooltip-remark{border-top:1px solid #30435b;margin-top:7px;padding-top:7px;color:#cbd5e1;white-space:pre-wrap;overflow-wrap:anywhere}.tc-tooltip-source{margin-top:5px;color:#fbbf24;font-size:10px}
+.tc-dependency-overlay{position:absolute;left:0;top:0;z-index:5;overflow:visible;pointer-events:none}.tc-dependency-path{fill:none;stroke:#91a4b7;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:4 4;opacity:.82}.tc-dependency-path.formula{stroke-dasharray:4 4;stroke:#67b9d8;opacity:.86}.tc-axis,.tc-row{grid-template-columns:minmax(155px,205px) 72px 76px 72px minmax(300px,1fr);gap:8px;min-width:900px}.tc-axis{position:sticky;top:0;z-index:3;background:#101d2e;padding:8px 0}.tc-axis-track{position:relative;display:block;height:18px}.tc-axis-track .tc-tick-label{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}.tc-axis-track .tc-tick-label.zero{color:#fbbf24;font-weight:800}.tc-axis-track .tc-tick-label.major{color:#e2e8f0;font-weight:700}.tc-axis-operation{color:#9fb3c9}.tc-col-heading{font-size:10px;color:#9fb3c9;text-align:right}.tc-row{padding:3px 0;border-bottom:1px solid rgba(56,81,107,.35)}.tc-value{font-size:11px;text-align:right;color:#dceafa;font-variant-numeric:tabular-nums;white-space:nowrap}.tc-value.duration{color:#a7f3d0;font-weight:700}.tc-track{background:#14243a;overflow:visible;border:1px solid #30435b}.tc-gridline{position:absolute;z-index:0;top:-1px;bottom:-1px;width:1px;background:rgba(148,163,184,.26);pointer-events:none}.tc-gridline.major{background:rgba(203,213,225,.42);width:1px}.tc-gridline.zero{background:#fbbf24;width:2px;opacity:.9}.tc-bar{z-index:1;cursor:crosshair;outline-offset:2px}.tc-bar:focus-visible{outline:2px solid #f8fafc}.tc-cursor-line{position:absolute;z-index:4;top:0;bottom:0;width:1px;background:#f8fafc;box-shadow:0 0 0 1px rgba(15,23,42,.45);pointer-events:none;display:none}.tc-cursor-line::before{content:attr(data-time);position:sticky;top:4px;display:block;transform:translate(-50%,0);width:max-content;padding:3px 6px;border-radius:5px;background:#f8fafc;color:#0f172a;font-size:10px;font-weight:800;font-variant-numeric:tabular-nums}.tc-smart-tooltip{position:fixed;z-index:20000;display:none;min-width:190px;max-width:280px;padding:11px 13px;border:1px solid #55708e;border-radius:9px;background:#081525;color:#e5edf7;box-shadow:0 12px 32px rgba(0,0,0,.42);pointer-events:none;font-size:11px;line-height:1.5}.tc-smart-tooltip strong{display:block;font-size:13px;color:#fff;margin-bottom:7px}.tc-tooltip-grid{display:grid;grid-template-columns:1fr auto;gap:3px 12px}.tc-tooltip-grid span:nth-child(odd){color:#91a8c1}.tc-tooltip-grid span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums;color:#e2e8f0}.tc-tooltip-remark{border-top:1px solid #30435b;margin-top:7px;padding-top:7px;color:#cbd5e1;white-space:pre-wrap;overflow-wrap:anywhere}.tc-tooltip-source{margin-top:5px;color:#fbbf24;font-size:10px}
 @media(max-width:760px){.tc-axis,.tc-row{grid-template-columns:145px 64px 68px 64px minmax(260px,1fr);min-width:760px}}
 
 /* Per-cluster idle-gap inspection */
@@ -76,8 +76,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
 .h871-export .tc-flow-marquee,.h871-export .tc-flow-align-guide{display:none!important}
 .h871-export .tc-cycle-menu,.h871-export .tc-cycle-menu-toggle,.h871-export .tc-cursor-line{display:none!important}
 @media print{body.h871-export{padding:0!important}.h871-export .export-document{max-width:none!important}.h871-export .export-heading{break-after:avoid}}
-\n.tc-dependency-details{margin:10px 0;border:1px solid #293f56;border-radius:8px;background:#0c1929;overflow:hidden}.tc-dependency-details>summary{display:flex;align-items:center;gap:8px;padding:10px 12px;color:#dceafa;font-size:12px;font-weight:700;cursor:pointer;list-style:none;user-select:none}.tc-dependency-details>summary::-webkit-details-marker{display:none}.tc-dependency-details>summary:before{content:"▸";color:#8fb4d4;font-size:13px;transition:transform .15s ease}.tc-dependency-details[open]>summary:before{transform:rotate(90deg)}.tc-dependency-details>summary:hover{background:#14263a}.tc-dependency-details>summary:focus-visible{outline:2px solid #38bdf8;outline-offset:-2px}.tc-dependency-details #logic-dependency-list{padding:0 12px 12px}
-.tc-connection-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 10px;padding:8px 11px;border:1px solid #293f56;border-radius:8px;background:#0c1929;color:#cbd8e6;font-size:11px}.tc-connection-controls label{font-weight:700;color:#e2e8f0}.tc-connection-controls input{width:150px;accent-color:#38bdf8}.tc-connection-controls output{min-width:42px;color:#7dd3fc;font-variant-numeric:tabular-nums}.tc-connection-controls span{color:#8da4ba;font-size:10px}\n</style>
+\n.tc-dependency-details{margin:10px 0;border:1px solid #293f56;border-radius:8px;background:#0c1929;overflow:hidden}.tc-dependency-details>summary{display:flex;align-items:center;gap:8px;padding:10px 12px;color:#dceafa;font-size:12px;font-weight:700;cursor:pointer;list-style:none;user-select:none}.tc-dependency-details>summary::-webkit-details-marker{display:none}.tc-dependency-details>summary:before{content:"▸";color:#8fb4d4;font-size:13px;transition:transform .15s ease}.tc-dependency-details[open]>summary:before{transform:rotate(90deg)}.tc-dependency-details>summary:hover{background:#14263a}.tc-dependency-details>summary:focus-visible{outline:2px solid #38bdf8;outline-offset:-2px}.tc-dependency-details #logic-dependency-list{padding:0 12px 12px}\n</style>
 <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg?v=20261110-crop1" sizes="any">
   <link rel="apple-touch-icon" href="./assets/brand/logo.png?v=20261109-logo2">
   </head>
@@ -668,7 +667,6 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
   let operationIdentityWarnings = [];
   let formulaDependencies = [];
   let simulationVisibleClusters = null;
-  let timeChartRouteSpacing=28;
   let cycleLogic={entrySourceRow:null,completionSourceRow:null,layoutDirection:'TB',dependencies:[],resources:{}};
   // Shared event contract: both sequential repeat and future resource-constrained overlap
   // use the same cycle/event shape. Resource rules are intentionally not inferred yet.
@@ -1414,24 +1412,23 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     const chart=document.getElementById('tc-chart-viewport');
     if(!chart)return;
     chart.querySelector('.tc-dependency-overlay')?.remove();
+    chart.style.paddingBottom='';
     const rows=[...chart.querySelectorAll('.tc-row[data-source-row]')];
     const rowIndex=new Map(rows.map((row,index)=>[Number(row.dataset.sourceRow),index]));
     const recordIndex=new Map(records.map((record,index)=>[record.sourceRow,index]));
     const recordBySource=new Map(records.map(record=>[record.sourceRow,record]));
     const tolerance=0.01;
-    const allEdges=allFlowDependencies(records),dependencyIncomingCount=new Map();
-    allEdges.forEach(edge=>dependencyIncomingCount.set(Number(edge.to),(dependencyIncomingCount.get(Number(edge.to))||0)+1));
-    const edges=allEdges.filter(edge=>{
+    const edges=allFlowDependencies(records).filter(edge=>{
       const from=Number(edge.from),to=Number(edge.to);
       if(!rowIndex.has(from)||!rowIndex.has(to))return false;
-      if((dependencyIncomingCount.get(to)||0)>1)return true;
       const source=recordBySource.get(from),target=recordBySource.get(to);
       const adjacent=recordIndex.get(to)===recordIndex.get(from)+1;
       const continuous=source&&target&&Math.abs(target.start-source.end)<=tolerance;
       return !(adjacent&&continuous);
     });
     if(!edges.length)return;
-    const chartRect=chart.getBoundingClientRect(),rowInfo=new Map();
+    const chartRect=chart.getBoundingClientRect();
+    const rowInfo=new Map();
     rows.forEach(row=>{
       const bar=row.querySelector('.tc-bar'),track=row.querySelector('.tc-track');
       if(!bar||!track)return;
@@ -1458,49 +1455,20 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
       const r=bar.getBoundingClientRect();
       return{left:r.left-chartRect.left+chart.scrollLeft,right:r.right-chartRect.left+chart.scrollLeft};
     });
-    const incoming=new Map();
-    edges.forEach(edge=>{
-      const key=Number(edge.to);
-      if(!incoming.has(key))incoming.set(key,[]);
-      incoming.get(key).push(edge);
-    });
-    const andGates=new Map();
-    incoming.forEach((list,targetKey)=>{
-      if((dependencyIncomingCount.get(targetKey)||0)<2)return;
-      const target=rowInfo.get(targetKey);
-      if(!target)return;
-      const width=28,height=Math.max(22,Math.min(46,list.length*8+6));
-      const leftX=target.left-width-9,placeLeft=leftX>=trackRect.left-chartRect.left+chart.scrollLeft+3;
-      const x=placeLeft?leftX:target.right+9;
-      andGates.set(targetKey,{x,y:target.y-height/2,width,height,centerY:target.y,inputs:list,side:placeLeft?'left':'right'});
-    });
-    const spacing=Math.max(12,Math.min(72,Number(timeChartRouteSpacing)||28));
-    const usedRails=[],paths=[],gateMarkup=[];
+    const incomingLaneCount=new Map(),usedRails=[],paths=[];
     edges.forEach(edge=>{
       const from=rowInfo.get(Number(edge.from)),to=rowInfo.get(Number(edge.to));
       if(!from||!to)return;
-      const gate=andGates.get(Number(edge.to));
-      const targetCenter=gate?gate.x+gate.width/2:to.center;
-      const direction=targetCenter>=from.center?1:-1;
+      const direction=to.center>=from.center?1:-1;
       const sourceX=direction>0?from.right:from.left;
-      let targetX,targetY,gateSide=null;
-      if(gate){
-        const inputIndex=gate.inputs.indexOf(edge);
-        const portGap=Math.min(9,Math.max(5,(gate.height-8)/Math.max(1,gate.inputs.length-1)));
-        targetY=gate.centerY+(inputIndex-(gate.inputs.length-1)/2)*portGap;
-        gateSide=from.center<=gate.x+gate.width/2?'left':'right';
-        targetX=gateSide==='left'?gate.x:gate.x+gate.width;
-      }else{
-        targetX=direction>0?to.left:to.right;
-        targetY=to.y;
-      }
-      const sourceExit=sourceX+direction*14,targetEntry=targetX-direction*10;
+      const targetX=direction>0?to.left:to.right;
+      const sourceExit=sourceX+direction*14;
+      const targetEntry=targetX-direction*11;
       const low=Math.min(from.index,to.index),high=Math.max(from.index,to.index);
       const obstacles=bars.slice(low+1,high).filter(Boolean);
       const minRail=trackLeft+5,maxRail=trackRight-5;
       const candidates=[sourceExit,sourceExit+direction*10,targetEntry-direction*8,targetEntry,trackLeft+8,trackRight-8];
       obstacles.forEach(o=>candidates.push(o.left-8,o.right+8));
-      usedRails.forEach(x=>candidates.push(x-spacing,x+spacing));
       const unique=[...new Set(candidates.map(x=>Math.round(x*10)/10))];
       const valid=unique.filter(x=>
         x>=minRail&&x<=maxRail&&
@@ -1510,7 +1478,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
       let rail=null,best=Infinity;
       valid.forEach(x=>{
         const length=Math.abs(x-sourceX)+Math.abs(x-targetEntry);
-        const congestion=usedRails.reduce((sum,v)=>sum+Math.max(0,spacing-Math.abs(v-x))*18,0);
+        const congestion=usedRails.reduce((sum,v)=>sum+Math.max(0,24-Math.abs(v-x))*3,0);
         const score=length+congestion;
         if(score<best){best=score;rail=x;}
       });
@@ -1519,22 +1487,18 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
         rail=Math.abs(sourceX-left)+Math.abs(targetEntry-left)<=Math.abs(sourceX-right)+Math.abs(targetEntry-right)?left:right;
       }
       usedRails.push(rail);
-      const d='M '+sourceX+' '+from.y+' H '+rail+' V '+targetY+' H '+targetX;
-      const formula=String(edge.type||'').includes('formula');
+      const laneIndex=incomingLaneCount.get(Number(edge.to))||0;
+      incomingLaneCount.set(Number(edge.to),laneIndex+1);
+      const approachY=to.top-3-laneIndex*3;
+      const d='M '+sourceX+' '+from.y+' H '+rail+
+        ' V '+approachY+' H '+targetEntry+' V '+to.y+' H '+targetX;
+      const formula=edge.type==='formula';
       paths.push('<path class="tc-dependency-path'+(formula?' formula':'')+'" d="'+d+'" marker-end="url(#tc-dependency-arrow)" data-from="'+edge.from+'" data-to="'+edge.to+'"></path>');
-    });
-    andGates.forEach((gate,targetKey)=>{
-      const target=rowInfo.get(targetKey);
-      if(!target)return;
-      const x=gate.x,y=gate.y,w=gate.width,h=gate.height;
-      const outputStart=gate.side==='left'?x+w:x,outputEnd=gate.side==='left'?target.left:target.right;
-      gateMarkup.push('<path class="tc-dependency-path and-output" d="M '+outputStart+' '+gate.centerY+' H '+outputEnd+'" marker-end="url(#tc-dependency-arrow)"></path>');
-      gateMarkup.push('<g class="tc-dependency-and-node" data-and-target="'+targetKey+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="6"></rect><text x="'+(x+w/2)+'" y="'+(gate.centerY+3)+'">AND</text></g>');
     });
     if(!paths.length)return;
     const width=Math.max(chart.scrollWidth,chart.clientWidth,trackRight+12);
     const height=Math.max(chart.scrollHeight,chart.clientHeight);
-    chart.insertAdjacentHTML('beforeend','<svg class="tc-dependency-overlay" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'" aria-hidden="true"><defs><marker id="tc-dependency-arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L6,3 L0,6 Z" fill="#91a4b7"></path></marker></defs>'+paths.join('')+gateMarkup.join('')+'</svg>');
+    chart.insertAdjacentHTML('beforeend','<svg class="tc-dependency-overlay" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'" aria-hidden="true"><defs><marker id="tc-dependency-arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L6,3 L0,6 Z" fill="#91a4b7"></path></marker></defs>'+paths.join('')+'</svg>');
   }
   function renderTimeChart() {
     const target=document.getElementById('time-chart-output');
@@ -1575,10 +1539,8 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     const longest=visibleRecords.length?fmt(Math.max(...visibleRecords.map(r=>r.duration)))+' s':'—';
     const summary='<div class="tc-summary"><div class="tc-stat"><strong>'+visibleRecords.length+' / '+records.length+'</strong>Visible operations</div><div class="tc-stat"><strong>'+visibleGroups.length+' / '+groups.length+'</strong>Visible clusters</div><div class="tc-stat"><strong>'+fmt(min)+'–'+fmt(max)+' s</strong>Full time range</div><div class="tc-stat"><strong>'+longest+'</strong>Longest visible duration</div><div class="tc-stat"><strong>'+shownIdleCount+'</strong>Visible idle gaps</div></div>';
     const chartBody=visibleRecords.length?axis+renderTimelineRows(visibleRecords,min,span,fmt,gridTicks,idleGapsBySourceRow):'<div class="tc-empty">No clusters selected. Enable one or more clusters in the filter above to display their activities.</div>';
-    target.innerHTML=summary+'<div class="tc-connection-controls"><label for="tc-route-spacing">Vertical line spacing</label><input id="tc-route-spacing" type="range" min="12" max="72" step="4" value="'+timeChartRouteSpacing+'"><output id="tc-route-spacing-value">'+timeChartRouteSpacing+' px</output><span>AND junctions are generated automatically for Operations with multiple prerequisites.</span></div><div class="tc-chart" id="tc-chart-viewport" data-time-min="'+min+'" data-time-max="'+max+'">'+chartBody+(visibleRecords.length?'<div class="tc-cursor-line" id="tc-cursor-line"></div>':'')+'</div>';
+    target.innerHTML=summary+'<div class="tc-chart" id="tc-chart-viewport" data-time-min="'+min+'" data-time-max="'+max+'">'+chartBody+(visibleRecords.length?'<div class="tc-cursor-line" id="tc-cursor-line"></div>':'')+'</div>';
     updateCycleHighlightGeometry();
-    const routeSpacingControl=target.querySelector('#tc-route-spacing');
-    routeSpacingControl?.addEventListener('input',()=>{timeChartRouteSpacing=Number(routeSpacingControl.value)||28;const output=target.querySelector('#tc-route-spacing-value');if(output)output.textContent=timeChartRouteSpacing+' px';renderTimeChartConnections(records);});
     renderTimeChartConnections(records);
     renderClusterColorControls(groups);
     setStatus('Time Chart generated with '+visibleRecords.length+' of '+records.length+' operations visible. Cluster colors are shared across all activities; save to project to retain them.');
@@ -1594,7 +1556,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
   async function exportStandaloneHtml(filename,title,sourceNode,subtitle){
     if(!sourceNode)throw new Error('The requested view is not currently rendered.');
     const clone=sourceNode.cloneNode(true);
-    clone.querySelectorAll('.tc-connection-controls,.tc-cycle-menu-wrap,.tc-cycle-menu-toggle,.tc-cycle-menu,.tc-cursor-line,.tc-smart-tooltip,.tc-flow-marquee,.tc-flow-align-guide').forEach(node=>node.remove());
+    clone.querySelectorAll('.tc-cycle-menu-wrap,.tc-cycle-menu-toggle,.tc-cycle-menu,.tc-cursor-line,.tc-smart-tooltip,.tc-flow-marquee,.tc-flow-align-guide').forEach(node=>node.remove());
     const localStyle=document.querySelector('style')?.textContent||'';
     let sharedStyle='';
     try{const response=await fetch('./styles.css');if(response.ok)sharedStyle=await response.text();}catch(_){}
