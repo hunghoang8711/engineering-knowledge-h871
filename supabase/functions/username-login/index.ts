@@ -29,6 +29,10 @@ Deno.serve(async (req) => {
     .from("hub_usernames").select("user_id").eq("username", username).maybeSingle();
   if (mapError || !mapping) return json({ error: "INVALID_LOGIN" }, 401);
 
+  const { data: account, error: accountError } = await admin.from("hub_user_accounts")
+    .select("status").eq("user_id", mapping.user_id).maybeSingle();
+  if (accountError || account?.status === "disabled") return json({ error: "INVALID_LOGIN" }, 401);
+
   const { data: authUser, error: userError } = await admin.auth.admin.getUserById(mapping.user_id);
   if (userError || !authUser.user?.email) return json({ error: "INVALID_LOGIN" }, 401);
 
