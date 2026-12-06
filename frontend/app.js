@@ -136,10 +136,65 @@ if (!isConfigured() || !window.supabase?.createClient) {
 } else {
   client = window.supabase.createClient(config.url, config.anonKey);
   connectionStatus && (connectionStatus.textContent = "Supabase configured");
+
+  // A disabled account may still hold an unexpired access token in another browser.
+  // Revalidate against the trusted Edge Function on startup, focus, tab return,
+  // and periodically. Database RLS remains the authoritative data-access barrier.
+  let accountCheckInFlight = false;
+  let disabledLogoutInProgress = false;
+  const clearPrivateWorkspace = () => {
+    ["#module-records", "#search-results", "#user-admin-list", "#user-admin-audit"].forEach(selector => {
+      document.querySelector(selector)?.replaceChildren();
+    });
+    ["#module-workspace", "#profile-workspace", "#user-admin-panel", ".workspace-editor"].forEach(selector => {
+      const element = document.querySelector(selector);
+      if (element) element.hidden = true;
+    });
+    const authPanel = document.querySelector("#auth-panel");
+    if (authPanel) authPanel.hidden = false;
+    setSearchMessage("This account is disabled. Sign in with an active H871 account.");
+  };
+  const forceDisabledLogout = async () => {
+    if (disabledLogoutInProgress) return;
+    disabledLogoutInProgress = true;
+    clearPrivateWorkspace();
+    try { await client.auth.signOut({ scope: "local" }); } catch (_) {}
+    currentUser = null;
+    currentRole = null;
+    clearPrivateWorkspace();
+    setAuthMessage("Your H871 account has been disabled by an administrator. You have been signed out.", true);
+    const status = document.querySelector("#user-status");
+    if (status) status.textContent = "Account disabled";
+    const connection = document.querySelector("#connection-status");
+    if (connection) connection.textContent = "Account disabled · Sign-in blocked";
+  };
+  const verifyActiveAccount = async () => {
+    if (!client || accountCheckInFlight || disabledLogoutInProgress) return;
+    accountCheckInFlight = true;
+    try {
+      const { data: { session } } = await client.auth.getSession();
+      if (!session?.user) return;
+      const { error } = await client.functions.invoke("check-account-status", { body: {} });
+      const status = error?.context?.status;
+      if (status === 401 || status === 403) await forceDisabledLogout();
+      else if (error && status) console.warn("H871 account status check failed:", status, error.message);
+    } catch (error) {
+      console.warn("H871 account status check unavailable:", error?.message || error);
+    } finally {
+      accountCheckInFlight = false;
+    }
+  };
+
   loadUserState();
+  verifyActiveAccount();
+  window.setInterval(verifyActiveAccount, 15000);
+  window.addEventListener("focus", verifyActiveAccount);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") verifyActiveAccount();
+  });
   client.auth.onAuthStateChange(() => {
     // Defer follow-up API calls so they do not run inside the auth callback.
-    window.setTimeout(loadUserState, 0);
+    window.setTimeout(() => { loadUserState(); verifyActiveAccount(); }, 0);
   });
 }
 
