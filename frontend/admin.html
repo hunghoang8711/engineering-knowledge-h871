@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a1321">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="H871 administrator access and account management.">
+  <title>Administration | Engineering Knowledge Hub H871</title>
+  <link rel="stylesheet" href="./styles.css?v=20261206-admin-page-v1">
+  <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg?v=20261110-crop1">
+</head>
+<body class="admin-page">
+  <main class="admin-page-shell">
+    <header class="admin-page-topbar">
+      <div class="admin-page-brand">
+        <img src="./assets/brand/logo.png" alt="H871">
+        <div><strong>Engineering Hub / H871</strong><span>Administration workspace</span></div>
+      </div>
+      <div class="admin-page-actions">
+        <a class="admin-page-link" href="./index.html">← Back to workspace</a>
+        <button class="admin-page-logout" id="admin-logout" type="button">Sign out</button>
+      </div>
+    </header>
+    <section class="admin-page-intro">
+      <p class="eyebrow">SYSTEM ADMINISTRATION / H871</p>
+      <h1>Administration</h1>
+      <p>Manage workspace identities, access levels and account security from a dedicated, restricted console.</p>
+    </section>
+    <p class="admin-access-state" id="admin-access-state" role="status" aria-live="polite">Verifying administrator session…</p>
+    <div class="admin-app" id="admin-app" hidden>
+      <section class="user-admin-panel" id="user-admin-panel" hidden aria-label="Administrator user and access management" aria-hidden="true">
+        <header class="user-admin-header">
+          <div class="user-admin-heading-mark" aria-hidden="true">H</div>
+          <div class="user-admin-heading-copy">
+            <p class="eyebrow">SECURITY &amp; ACCESS CONTROL</p>
+            <h2>User &amp; Access Management</h2>
+            <p>Provision workspace accounts, manage role assignments and review account activity.</p>
+          </div>
+          <span class="user-admin-access-state"><span></span> Admin access verified</span>
+        </header>
+        <div class="user-admin-create-section">
+          <div class="user-admin-subheading"><div><h3>Create workspace account</h3><p>Set a username, temporary password and initial access level.</p></div><span class="user-admin-section-index">01</span></div>
+          <form class="user-admin-form" id="user-admin-form">
+            <div><label for="new-username">Username</label><input id="new-username" required minlength="3" maxlength="32" pattern="[a-z0-9._-]+" autocomplete="off" placeholder="engineer01"><small>3–32 characters: a–z, 0–9, dot, underscore or hyphen.</small></div>
+            <div><label for="new-user-password">Temporary password</label><input id="new-user-password" type="password" required minlength="10" maxlength="128" autocomplete="new-password" placeholder="At least 10 characters"></div>
+            <div><label for="new-user-role">Role</label><select id="new-user-role"><option value="viewer">Viewer · Read only</option><option value="editor">Editor · Create and edit</option><option value="admin">Admin · Full access</option></select></div>
+            <button type="submit">Create user</button>
+          </form>
+          <p class="form-feedback user-admin-feedback" id="user-admin-message" role="status" aria-live="polite"></p>
+          <div class="user-admin-subheading user-admin-list-heading"><div><h3>Workspace accounts</h3><p>Review status and manage role or account access.</p></div><span class="user-admin-section-index">02</span></div>
+          <div id="user-admin-list" class="user-admin-list"></div>
+          <div class="user-admin-audit-heading"><div><h3>Account activity</h3><p>Security events and administrator actions.</p></div><button type="button" id="user-admin-refresh-audit" class="user-admin-action">Refresh audit</button></div>
+          <div id="user-admin-audit" class="user-admin-list"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
+  <script src="./admin-access.js?v=20261206-admin-page-v1"></script>
+  <script src="./user-admin.js?v=20261206-admin-page-v1"></script>
+</body>
+</html>
