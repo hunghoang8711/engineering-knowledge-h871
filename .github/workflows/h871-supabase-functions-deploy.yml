@@ -61,18 +61,18 @@ jobs:
 
           case "${DEPLOY_TARGET}" in
             both)
-              supabase functions deploy enqueue-analysis --project-ref "${PROJECT_REF}"
-              supabase functions deploy process-analysis-queue --project-ref "${PROJECT_REF}"
+              supabase functions deploy enqueue-analysis --project-ref "${PROJECT_REF}" --yes
+              supabase functions deploy process-analysis-queue --project-ref "${PROJECT_REF}" --yes
               ;;
             enqueue-analysis|process-analysis-queue)
-              supabase functions deploy "${DEPLOY_TARGET}" --project-ref "${PROJECT_REF}"
+              supabase functions deploy "${DEPLOY_TARGET}" --project-ref "${PROJECT_REF}" --yes
               ;;
             analyze-document-disabled)
-              supabase functions deploy analyze-document --project-ref "${PROJECT_REF}"
+              supabase functions deploy analyze-document --project-ref "${PROJECT_REF}" --yes
               ;;
             auth-and-admin)
-              supabase functions deploy admin-manage-users --project-ref "${PROJECT_REF}"
-              supabase functions deploy username-login --project-ref "${PROJECT_REF}"
+              supabase functions deploy admin-manage-users --project-ref "${PROJECT_REF}" --yes
+              supabase functions deploy username-login --project-ref "${PROJECT_REF}" --yes
               ;;
             *)
               echo "Unsupported deployment target."
