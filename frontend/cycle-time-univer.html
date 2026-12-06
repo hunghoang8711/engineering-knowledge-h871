@@ -1414,84 +1414,88 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     chart.querySelector('.tc-dependency-overlay')?.remove();
     chart.style.paddingBottom='';
     const rows=[...chart.querySelectorAll('.tc-row[data-source-row]')];
-    const rowBySource=new Map(rows.map((row,index)=>[Number(row.dataset.sourceRow),{row,index}]));
-    // Suppress visually redundant links for immediately consecutive worksheet operations
-    // when the next operation starts as soon as the previous one finishes.
-    // Keep non-adjacent dependencies visible (for example Operation 10 -> Operation 15).
-    const recordOrder=new Map(records.map((record,index)=>[record.sourceRow,index]));
+    const rowIndex=new Map(rows.map((row,index)=>[Number(row.dataset.sourceRow),index]));
+    const recordIndex=new Map(records.map((record,index)=>[record.sourceRow,index]));
     const recordBySource=new Map(records.map(record=>[record.sourceRow,record]));
-    const continuityToleranceSeconds=0.01;
+    const tolerance=0.01;
     const edges=allFlowDependencies(records).filter(edge=>{
       const from=Number(edge.from),to=Number(edge.to);
-      if(!rowBySource.has(from)||!rowBySource.has(to))return false;
+      if(!rowIndex.has(from)||!rowIndex.has(to))return false;
       const source=recordBySource.get(from),target=recordBySource.get(to);
-      const sourceIndex=recordOrder.get(from),targetIndex=recordOrder.get(to);
-      const immediatelyNext=Number.isInteger(sourceIndex)&&targetIndex===sourceIndex+1;
-      const timeContinuous=source&&target&&Math.abs(target.start-source.end)<=continuityToleranceSeconds;
-      return !(immediatelyNext&&timeContinuous);
+      const adjacent=recordIndex.get(to)===recordIndex.get(from)+1;
+      const continuous=source&&target&&Math.abs(target.start-source.end)<=tolerance;
+      return !(adjacent&&continuous);
     });
     if(!edges.length)return;
     const chartRect=chart.getBoundingClientRect();
-    const infos=new Map();
+    const rowInfo=new Map();
     rows.forEach(row=>{
       const bar=row.querySelector('.tc-bar'),track=row.querySelector('.tc-track');
       if(!bar||!track)return;
       const br=bar.getBoundingClientRect(),tr=track.getBoundingClientRect(),key=Number(row.dataset.sourceRow);
-      infos.set(key,{
-        index:rowBySource.get(key).index,
+      rowInfo.set(key,{
+        index:rowIndex.get(key),
         left:br.left-chartRect.left+chart.scrollLeft,
         right:br.right-chartRect.left+chart.scrollLeft,
         center:(br.left+br.right)/2-chartRect.left+chart.scrollLeft,
+        top:br.top-chartRect.top+chart.scrollTop,
         y:(br.top+br.bottom)/2-chartRect.top+chart.scrollTop,
         trackLeft:tr.left-chartRect.left+chart.scrollLeft,
         trackRight:tr.right-chartRect.left+chart.scrollLeft
       });
     });
-    const track=chart.querySelector('.tc-track');
-    const trackRect=track?.getBoundingClientRect();
-    if(!trackRect)return;
+    const firstTrack=chart.querySelector('.tc-track');
+    if(!firstTrack)return;
+    const trackRect=firstTrack.getBoundingClientRect();
     const trackLeft=trackRect.left-chartRect.left+chart.scrollLeft;
     const trackRight=trackRect.right-chartRect.left+chart.scrollLeft;
-    const allBars=rows.map(row=>{
+    const bars=rows.map(row=>{
       const bar=row.querySelector('.tc-bar');
       if(!bar)return null;
       const r=bar.getBoundingClientRect();
       return{left:r.left-chartRect.left+chart.scrollLeft,right:r.right-chartRect.left+chart.scrollLeft};
     });
-    const prepared=edges.map(edge=>{
-      const from=infos.get(Number(edge.from)),to=infos.get(Number(edge.to));
-      if(!from||!to)return null;
-      const forward=to.center>=from.center;
-      return{edge,from,to,sourceX:forward?from.right:from.left,targetX:forward?to.left:to.right};
-    }).filter(Boolean);
-    const usedChannels=[],paths=[];
-    prepared.forEach(({edge,from,to,sourceX,targetX})=>{
+    const incomingLaneCount=new Map(),usedRails=[],paths=[];
+    edges.forEach(edge=>{
+      const from=rowInfo.get(Number(edge.from)),to=rowInfo.get(Number(edge.to));
+      if(!from||!to)return;
+      const direction=to.center>=from.center?1:-1;
+      const sourceX=direction>0?from.right:from.left;
+      const targetX=direction>0?to.left:to.right;
+      const sourceExit=sourceX+direction*14;
+      const targetEntry=targetX-direction*11;
       const low=Math.min(from.index,to.index),high=Math.max(from.index,to.index);
-      const obstacles=allBars.slice(low+1,high).filter(Boolean);
-      const minX=Math.min(sourceX,targetX),maxX=Math.max(sourceX,targetX);
-      const candidates=[(sourceX+targetX)/2,sourceX,targetX,trackLeft+8,trackRight-8];
-      obstacles.forEach(o=>candidates.push(o.left-7,o.right+7));
-      const valid=[...new Set(candidates.map(x=>Math.round(x*10)/10))].filter(x=>
-        x>=trackLeft+3&&x<=trackRight-3&&
-        !obstacles.some(o=>x>o.left-4&&x<o.right+4)
+      const obstacles=bars.slice(low+1,high).filter(Boolean);
+      const minRail=trackLeft+5,maxRail=trackRight-5;
+      const candidates=[sourceExit,sourceExit+direction*10,targetEntry-direction*8,targetEntry,trackLeft+8,trackRight-8];
+      obstacles.forEach(o=>candidates.push(o.left-8,o.right+8));
+      const unique=[...new Set(candidates.map(x=>Math.round(x*10)/10))];
+      const valid=unique.filter(x=>
+        x>=minRail&&x<=maxRail&&
+        direction*(x-sourceX)>=10&&
+        !obstacles.some(o=>x>o.left-5&&x<o.right+5)
       );
-      let channel=null,best=Infinity;
+      let rail=null,best=Infinity;
       valid.forEach(x=>{
-        const travel=Math.abs(sourceX-x)+Math.abs(targetX-x);
-        const congestion=usedChannels.reduce((sum,v)=>sum+Math.max(0,16-Math.abs(v-x))*2,0);
-        const score=travel+congestion;
-        if(score<best){best=score;channel=x;}
+        const length=Math.abs(x-sourceX)+Math.abs(x-targetEntry);
+        const congestion=usedRails.reduce((sum,v)=>sum+Math.max(0,24-Math.abs(v-x))*3,0);
+        const score=length+congestion;
+        if(score<best){best=score;rail=x;}
       });
-      if(channel===null){
-        const leftCost=Math.abs(sourceX-(trackLeft-7))+Math.abs(targetX-(trackLeft-7));
-        const rightCost=Math.abs(sourceX-(trackRight+7))+Math.abs(targetX-(trackRight+7));
-        channel=leftCost<=rightCost?trackLeft-7:trackRight+7;
+      if(rail===null){
+        const left=trackLeft-8,right=trackRight+8;
+        rail=Math.abs(sourceX-left)+Math.abs(targetEntry-left)<=Math.abs(sourceX-right)+Math.abs(targetEntry-right)?left:right;
       }
-      usedChannels.push(channel);
-      const d='M '+sourceX+' '+from.y+' H '+channel+' V '+to.y+' H '+targetX;
+      usedRails.push(rail);
+      const laneIndex=incomingLaneCount.get(Number(edge.to))||0;
+      incomingLaneCount.set(Number(edge.to),laneIndex+1);
+      const approachY=to.top-3-laneIndex*3;
+      const d='M '+sourceX+' '+from.y+' H '+rail+
+        ' V '+approachY+' H '+targetEntry+' V '+to.y+' H '+targetX;
       const formula=edge.type==='formula';
       paths.push('<path class="tc-dependency-path'+(formula?' formula':'')+'" d="'+d+'" marker-end="url(#tc-dependency-arrow)" data-from="'+edge.from+'" data-to="'+edge.to+'"></path>');
     });
+    if(!paths.length)return;
     const width=Math.max(chart.scrollWidth,chart.clientWidth,trackRight+12);
     const height=Math.max(chart.scrollHeight,chart.clientHeight);
     chart.insertAdjacentHTML('beforeend','<svg class="tc-dependency-overlay" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'" aria-hidden="true"><defs><marker id="tc-dependency-arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L6,3 L0,6 Z" fill="#91a4b7"></path></marker></defs>'+paths.join('')+'</svg>');
