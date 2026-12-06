@@ -103,6 +103,8 @@ async function loadUserState() {
   if (signUpButton) signUpButton.hidden = true;
   if (searchButton) searchButton.disabled = !signedIn;
   currentRole = null;
+  const adminNavLink = document.querySelector("#admin-nav-link");
+  if (adminNavLink) adminNavLink.hidden = true;
   if (!signedIn) {
     window.dispatchEvent(new Event("h871:auth-state"));
     connectionStatus && (connectionStatus.textContent = "Supabase connected · Sign in required");
@@ -117,6 +119,7 @@ async function loadUserState() {
     return;
   }
   currentRole = roleRow?.role || null;
+  if (adminNavLink) adminNavLink.hidden = currentRole !== "admin";
   connectionStatus && (connectionStatus.textContent = currentRole ? "Connected · " + currentRole : "Connected · role not assigned");
   setAuthMessage(currentRole
     ? "Signed in. Your workspace role is: " + currentRole + "."
