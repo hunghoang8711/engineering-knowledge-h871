@@ -711,4 +711,5 @@ body[data-start-tab]:not([data-start-tab="overview"]):not([data-start-tab="searc
 .admin-access-state[data-state="error"]{border-color:#7f3544;color:#fecdd3}
 .admin-access-state[hidden],.admin-app[hidden]{display:none!important}
 .admin-nav-item{margin-top:8px;border:1px solid rgba(45,212,191,.18)}
+.admin-nav-item[hidden]{display:none!important}
 @media(max-width:640px){.admin-page-shell{padding:18px 13px 36px}.admin-page-topbar{align-items:flex-start;flex-direction:column}.admin-page-actions{width:100%;flex-wrap:wrap}.admin-page-intro{padding-top:24px}}
