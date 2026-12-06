@@ -124,29 +124,60 @@
     table.append(tbody); list.append(table);
   };
   let accessCheckId = 0;
+  const concealPanel = () => {
+    panel.hidden = true;
+    panel.setAttribute("aria-hidden", "true");
+    delete panel.dataset.adminAuthorized;
+    list.replaceChildren();
+    auditList?.replaceChildren();
+  };
   const checkAccess = async () => {
     const checkId = ++accessCheckId;
-    // Fail closed while the current session and role are being verified.
-    panel.hidden = true;
+    // Fail closed: hide the console before every asynchronous authorization check.
+    concealPanel();
     try {
       const { data: { session } } = await client.auth.getSession();
       if (checkId !== accessCheckId || !session?.user) return;
-      // Do not trust a client-side role lookup to expose privileged controls.
-      // The Edge Function independently verifies the caller's Admin role.
-      await invoke({ action: "list" });
+
+      // The Edge Function is the authority: it independently validates the
+      // session and Admin role. A client-side role value never grants visibility.
+      const result = await invoke({ action: "list" });
       if (checkId !== accessCheckId) return;
+
+      // Re-read the session after the privileged request to avoid revealing the
+      // console if the account changed while authorization was in flight.
+      const { data: { session: verifiedSession } } = await client.auth.getSession();
+      if (checkId !== accessCheckId || !verifiedSession?.user ||
+          verifiedSession.user.id !== session.user.id) return;
+
+      render(result.users || []);
+      panel.dataset.adminAuthorized = "true";
       panel.hidden = false;
-      await refresh();
+      panel.setAttribute("aria-hidden", "false");
       await refreshAudit();
     } catch (error) {
       if (checkId === accessCheckId) {
-        panel.hidden = true;
+        concealPanel();
         say(error.message, true);
       }
     }
   };
-  client.auth.onAuthStateChange(()=>window.setTimeout(checkAccess,0));
-  window.addEventListener("h871:auth-state",checkAccess);
+
+  // Hide synchronously on every auth transition, before the next async check.
+  client.auth.onAuthStateChange(() => {
+    concealPanel();
+    window.setTimeout(checkAccess, 0);
+  });
+  window.addEventListener("h871:auth-state", () => {
+    concealPanel();
+    checkAccess();
+  });
+  window.addEventListener("focus", checkAccess);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") checkAccess();
+  });
+  window.setInterval(checkAccess, 30000);
+  concealPanel();
   checkAccess();
 
   form.addEventListener("submit",async(event)=>{
