@@ -1309,3 +1309,10 @@ Time Chart-specific lessons:
 - Both `admin-manage-users` and `username-login` source files are updated. The allowlist is exact-origin only; no wildcard CORS is used.
 - These are Supabase Edge Function source changes only. Deploy both functions to project `hwynbpvorlusicgafuxs` before testing username sign-in or the dedicated Administration page on Workers.
 - GitHub Pages Actions workflow for the frontend change completed successfully. This does not prove the separate Cloudflare Worker deployment or Supabase Edge Function deployment.
+
+
+### Cloudflare Workers Static Assets source-of-truth — 2026-12-06
+
+- Added root `wrangler.jsonc` for Worker `engineering-knowledge-h871`, with `assets.directory: ./frontend`. This makes the intended static asset directory explicit for Workers Builds and prevents the deployment from depending on an implicit/manual asset upload.
+- Cloudflare Workers production URL remains the existing `workers.dev` origin. GitHub Pages workflow is retained as a fallback and was not disabled.
+- Source configuration is committed; the Cloudflare deployment itself still requires a successful latest Workers Build and a browser check of both `/` and `/admin.html`.
