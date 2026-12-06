@@ -186,3 +186,8 @@ The admin panel access check now hides the panel before each asynchronous sessio
 - Sign in as Viewer and Editor, navigate between pages, and confirm the User Management / Create user panel never appears, including during initial load.
 
 These frontend changes do not require another SQL migration or Edge Function deployment. The already-deployed `admin-manage-users` and `username-login` functions remain the backend for these actions.
+
+
+### Edge Function error diagnostics — 2026-12-06
+
+The User Management frontend now reads the JSON response body from Supabase `FunctionsHttpError.context` and displays the Edge Function's actual error code/message and HTTP status. This replaces the generic SDK non-2xx message, allowing production failures such as `USER_NOT_FOUND`, `ADMIN_REQUIRED`, `ROLE_UPDATE_FAILED`, or `LAST_ACTIVE_ADMIN` to be distinguished. This is a frontend-only diagnostic change; it does not modify database data or Edge Function behavior.
