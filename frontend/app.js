@@ -288,3 +288,22 @@ document.querySelector("#account-toggle")?.addEventListener("click",()=>{const m
 document.addEventListener("click",e=>{if(!e.target.closest(".account-area")){const menu=document.querySelector("#account-menu");if(menu)menu.hidden=true;}});
 document.querySelectorAll("[data-account-action]").forEach(b=>b.addEventListener("click",async()=>{const action=b.dataset.accountAction;document.querySelector("#account-menu").hidden=true;if(action==="signin"){document.querySelector("#auth-panel").hidden=false;document.querySelector("#auth-panel").scrollIntoView({behavior:"smooth"});}if(action==="logout"&&client){const {error}=await client.auth.signOut();if(error)setAuthMessage(error.message,true);else{await loadUserState();window.scrollTo({top:0,behavior:"smooth"});}}if(action==="profile"||action==="settings"){document.querySelector("#profile-workspace").hidden=false;document.querySelector("#module-workspace").hidden=true;document.querySelectorAll(".main-content > section,.main-content > .workspace-editor,.main-content > .metric-grid,.main-content > .lower-grid,.main-content > .section-heading").forEach(el=>el.hidden=true);document.querySelector("#profile-title").textContent=action==="settings"?"Profile settings":"Profile overview";}}));
 document.querySelector("#profile-form")?.addEventListener("submit",e=>{e.preventDefault();const name=document.querySelector("#profile-name").value.trim();const msg=document.querySelector("#profile-feedback");if(!name){msg.textContent="Enter a display name.";return;}localStorage.setItem("h871_profile_display_name",name);syncProfileDisplay(name,currentUser?.email||"",currentRole||"Role not assigned");document.querySelector("#user-status").textContent=name;document.querySelector("#account-name").textContent=name;document.querySelector("#account-avatar").textContent=name.charAt(0).toUpperCase();msg.textContent="Display name saved in this browser.";});
+
+
+// H871 account self-service: password changes are performed through Supabase Auth.
+document.querySelector("#profile-password-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const feedback = document.querySelector("#profile-password-feedback");
+  const password = document.querySelector("#profile-new-password").value;
+  const confirmation = document.querySelector("#profile-confirm-password").value;
+  const say = (text, error = false) => { feedback.textContent = text; feedback.classList.toggle("error", error); };
+  if (!client) return say("Supabase is not configured.", true);
+  if (password.length < 10 || password.length > 128) return say("Password must be 10–128 characters.", true);
+  if (password !== confirmation) return say("Passwords do not match.", true);
+  const { data: { session } } = await client.auth.getSession();
+  if (!session?.user) return say("Please sign in again.", true);
+  const { error } = await client.auth.updateUser({ password });
+  if (error) return say(error.message, true);
+  event.currentTarget.reset();
+  say("Password updated successfully.");
+});
