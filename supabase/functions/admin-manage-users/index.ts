@@ -67,6 +67,21 @@ Deno.serve(async (req) => {
     return ids.filter((id) => !disabled.has(id)).length;
   };
 
+  if (body.action === "audit_list") {
+    const { data: logs, error } = await admin.from("hub_user_audit_log")
+      .select("id,actor_user_id,target_user_id,action,details,created_at")
+      .order("created_at", { ascending: false }).limit(100);
+    if (error) return json({ error: "AUDIT_LIST_FAILED" }, 500);
+    const ids = [...new Set((logs || []).flatMap((row) => [row.actor_user_id, row.target_user_id]).filter(Boolean))];
+    const { data: mappings } = await admin.from("hub_usernames").select("username,user_id")
+      .in("user_id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
+    const names = new Map((mappings || []).map((row) => [row.user_id, row.username]));
+    return json({ logs: (logs || []).map((row) => ({
+      ...row, actor_username: names.get(row.actor_user_id) || (row.actor_user_id === actorId ? "Current admin" : "Legacy account"),
+      target_username: names.get(row.target_user_id) || "Legacy / deleted account",
+    })) });
+  }
+
   if (body.action === "list") {
     const { data: mappings, error: listError } = await admin.from("hub_usernames")
       .select("username,user_id,created_at").order("created_at", { ascending: true });
