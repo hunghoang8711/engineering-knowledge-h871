@@ -191,3 +191,20 @@ These frontend changes do not require another SQL migration or Edge Function dep
 ### Edge Function error diagnostics — 2026-12-06
 
 The User Management frontend now reads the JSON response body from Supabase `FunctionsHttpError.context` and displays the Edge Function's actual error code/message and HTTP status. This replaces the generic SDK non-2xx message, allowing production failures such as `USER_NOT_FOUND`, `ADMIN_REQUIRED`, `ROLE_UPDATE_FAILED`, or `LAST_ACTIVE_ADMIN` to be distinguished. This is a frontend-only diagnostic change; it does not modify database data or Edge Function behavior.
+
+
+## Disabled-account session enforcement (Migration 0014)
+
+Migration `0014_enforce_disabled_account_access.sql` replaces permissive authenticated-read policies with active-role checks for workspace records, project AI analyses/history, Time Charts, project/customer links, and private document downloads. A disabled account therefore cannot continue reading workspace data using an already-issued JWT.
+
+The `check-account-status` Edge Function validates the current bearer session against the account lifecycle table. The frontend calls it on startup, browser focus/tab return, and every 15 seconds. A disabled or invalid session is signed out locally and cached workspace content is cleared. This frontend check improves user experience; Supabase RLS is the authoritative data-access control.
+
+Deployment and verification:
+1. Apply `supabase/migrations/0014_enforce_disabled_account_access.sql` in the H871 Supabase SQL Editor.
+2. Deploy `npx.cmd supabase@latest functions deploy check-account-status`.
+3. Wait for the GitHub Pages workflow to finish deploying the updated frontend.
+4. Sign in as a test user in Browser B. From Browser A, disable that user.
+5. In Browser B, attempt a direct table read and refresh/navigate. Reads must return no protected records / an RLS denial, and the session guard must sign Browser B out on its next check (within approximately 15 seconds while active, or when the tab regains focus).
+6. Confirm the disabled account cannot sign in again. Re-enable it from an Admin account to restore access.
+
+Note: previously generated, unexpired signed storage URLs are bearer links and may remain usable until their expiry. Do not distribute long-lived signed URLs for confidential files.
