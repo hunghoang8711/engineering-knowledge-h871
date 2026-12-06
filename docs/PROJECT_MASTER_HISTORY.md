@@ -1281,3 +1281,12 @@ Time Chart-specific lessons:
 - **Backend skill commit:** `c0499b4ed0721e78b1821e4b1fbcc66b43ae57ca`. Added durable guidance for private username mapping, server-side Auth verification, admin-only account management, role testing, and the current async worker evidence boundary.
 - **README clarification:** Pages workflow success is tied to frontend commit `cdba617`; later audit commits were documentation-only. No claim is made that the latest documentation commit itself was deployed to Pages.
 - **Validation:** Re-fetched current files from GitHub after each commit. These are documentation-only updates; no live Supabase migration, RLS policy, Edge Function, secret, or Storage object was changed.
+
+
+## 2026-12-06 — H871 Admin Console visibility hardening (Cloudflare production issue)
+
+- User-reported production issue: Cloudflare-hosted H871 displayed the User Management / Administration panel while the sign-in form was visible and the sidebar indicated sign-in was required.
+- Source audit: Current GitHub main already had the panel HTML hidden attribute and a server-verified admin-manage-users authorization check. The screenshot is inconsistent with the inspected source and indicates a stale or mismatched deployed asset/version, or an incomplete initial visibility guard; it does not establish that server-side Edge Function authorization was bypassed.
+- Frontend hardening: Admin panel starts hidden in HTML. CSS enforces hidden-by-default visibility and permits display only when the client marks successful server authorization. The authorization flow clears the panel immediately before checks, calls the Admin Edge Function, re-reads the session to ensure the same user is still active, and reveals the panel only after both checks succeed. Auth transitions, focus, tab return and periodic checks re-conceal the panel before revalidation.
+- UI refinement: User Management is presented as a dedicated Security & Access Control console with a verified-admin state, create-account section, workspace-account list and account-activity section. Existing form/control IDs and backend actions are preserved.
+- Verification boundary: Source changes are committed here. Cloudflare production deployment and browser acceptance for guest, Viewer, Editor, Admin, logout and role-revocation states remain pending user verification. No Supabase schema, RLS, Edge Function, secrets, user records or GitHub repository visibility settings were changed.
