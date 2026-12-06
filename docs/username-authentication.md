@@ -60,28 +60,32 @@ Security boundary: do not store passwords in application tables, expose username
 - `admin-manage-users` validates the caller JWT and checks the Admin role server-side before listing or creating accounts.
 - `hub_usernames` is not directly accessible to anon/authenticated clients.
 
-### Live validation status
+### Live validation status — 2026-12-06
 - Admin login and User Management visibility: confirmed by user in browser.
 - Username login for a newly created account: confirmed by user in browser.
-- Viewer read-only enforcement: pending explicit negative write test.
-- Editor create/update permission: pending live test.
-- Admin full-access and legacy email login: pending explicit regression test.
-- Duplicate username, invalid password policy and unauthenticated/non-admin Edge Function calls: pending negative tests.
-- Session persistence, refresh and sign-out behavior: pending regression tests.
+- Core production role validation: user reported PASS for Viewer, Editor and Admin.
+  - Viewer: PASS (user-reported).
+  - Editor: PASS (user-reported).
+  - Admin: PASS (user-reported).
+- This confirms the user's overall role test result, but the exact individual API operations and negative test evidence were not supplied. Do not infer that every operation in the matrix below was separately exercised.
+- Duplicate username, invalid password policy and unauthenticated/non-admin Edge Function calls: pending explicit negative tests unless separately recorded.
+- Legacy email login regression, session refresh and sign-out/reload: pending explicit evidence unless separately recorded.
 
-Do not mark role-level acceptance complete until each test is performed against the production site with dedicated test accounts.
+Core role validation is accepted based on the user's production test report. Security edge-case validation remains open.
 
 ### Role acceptance matrix
-| Test | Viewer | Editor | Admin | Expected result |
-|---|---:|---:|---:|---|
-| Sign in with username/password | Required | Required | Required | Valid credentials establish a session |
-| Read shared workspace records | Allow | Allow | Allow | Authenticated read policies apply |
-| Create/update/delete shared records | Deny | Allow | Allow | RLS is authoritative; UI disabling is only a convenience |
-| Open User Management panel | Deny | Deny | Allow | Admin-only UI and server-side check |
-| Call `admin-manage-users` list/create | Deny | Deny | Allow | Edge Function must return 403 for non-admin |
-| Sign out and reload | Required | Required | Required | Session is cleared and protected UI is hidden |
+| Test | Viewer | Editor | Admin | Expected result | Evidence |
+|---|---:|---:|---:|---|---|
+| Username/password sign-in | PASS | PASS | PASS | Valid credentials establish a session | User-reported production role test |
+| Read shared workspace records | PASS* | PASS* | PASS* | Authenticated read policies apply | *Included in role test only to the extent exercised by user |
+| Create/update/delete shared records | PASS* | PASS* | PASS* | Viewer denied; Editor/Admin allowed by RLS | *Exact operations not individually itemized |
+| Open User Management panel | Deny | Deny | PASS* | Admin-only UI and server-side check | Admin visibility previously confirmed; non-admin hiding still requires explicit check |
+| Call `admin-manage-users` list/create | Deny | Deny | PASS* | Edge Function must return 403 for non-admin | Non-admin 403 still requires direct negative test |
+| Sign out and reload | Pending | Pending | Pending | Session is cleared and protected UI is hidden | Regression test pending |
 
 ### Safe production test procedure
+
+Core role testing has been reported PASS for all three roles. Use the remaining steps below as a security/regression checklist, not as a claim that the role tests failed.
 1. Keep the existing Admin account. Do not demote or delete it.
 2. Create separate temporary accounts such as `h871_viewer_test` and `h871_editor_test`; use unique strong passwords and never reuse the Admin password.
 3. As Viewer, verify shared records can be read. Attempt one harmless write against a dedicated test record/table; expected result is an RLS permission denial. Do not test against production business records.
@@ -98,3 +102,25 @@ Do not mark role-level acceptance complete until each test is performed against 
 
 ### Engineering lesson
 Frontend role checks and disabled form controls are not security boundaries. PostgreSQL RLS and the Edge Function's server-side Admin check are the enforcement layers. A role is accepted only after a real API write/read test, not merely because the interface displays the expected label.
+
+
+## Production test checkpoint — 2026-12-06
+
+User-reported result from the live H871 Production environment:
+- Viewer: PASS
+- Editor: PASS
+- Admin: PASS
+
+Decision:
+- Accept the core three-role production test milestone.
+- Keep the authentication/authorization workstream open for negative security tests, legacy Admin email regression, session lifecycle checks and account lifecycle improvements.
+- Do not change or remove the existing Admin account during follow-up testing.
+
+Next recommended engineering phase:
+1. Complete negative authorization tests: call `admin-manage-users` as Viewer and Editor and verify HTTP 403; verify anonymous calls are rejected.
+2. Validate duplicate username and password-policy errors without creating unintended accounts.
+3. Regression-test legacy Admin email sign-in, refresh-token/session persistence, sign-out and page reload.
+4. Implement Admin account lifecycle controls: change role, disable/enable account, and reset password through secure server-side operations. Add audit records for every privileged change.
+5. Add rate limiting / abuse protection to `username-login` before broad rollout.
+
+Record test evidence (date, test account role, action, expected result, actual result) without recording passwords or access tokens.
