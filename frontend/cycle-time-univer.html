@@ -1419,9 +1419,12 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     const recordIndex=new Map(records.map((record,index)=>[record.sourceRow,index]));
     const recordBySource=new Map(records.map(record=>[record.sourceRow,record]));
     const tolerance=0.01;
-    const edges=allFlowDependencies(records).filter(edge=>{
+    const allEdges=allFlowDependencies(records),dependencyIncomingCount=new Map();
+    allEdges.forEach(edge=>dependencyIncomingCount.set(Number(edge.to),(dependencyIncomingCount.get(Number(edge.to))||0)+1));
+    const edges=allEdges.filter(edge=>{
       const from=Number(edge.from),to=Number(edge.to);
       if(!rowIndex.has(from)||!rowIndex.has(to))return false;
+      if((dependencyIncomingCount.get(to)||0)>1)return true;
       const source=recordBySource.get(from),target=recordBySource.get(to);
       const adjacent=recordIndex.get(to)===recordIndex.get(from)+1;
       const continuous=source&&target&&Math.abs(target.start-source.end)<=tolerance;
@@ -1463,11 +1466,13 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     });
     const andGates=new Map();
     incoming.forEach((list,targetKey)=>{
-      if(list.length<2)return;
+      if((dependencyIncomingCount.get(targetKey)||0)<2)return;
       const target=rowInfo.get(targetKey);
       if(!target)return;
       const width=28,height=Math.max(22,Math.min(46,list.length*8+6));
-      andGates.set(targetKey,{x:target.left-width-9,y:target.y-height/2,width,height,centerY:target.y,inputs:list});
+      const leftX=target.left-width-9,placeLeft=leftX>=trackRect.left-chartRect.left+chart.scrollLeft+3;
+      const x=placeLeft?leftX:target.right+9;
+      andGates.set(targetKey,{x,y:target.y-height/2,width,height,centerY:target.y,inputs:list,side:placeLeft?'left':'right'});
     });
     const spacing=Math.max(12,Math.min(72,Number(timeChartRouteSpacing)||28));
     const usedRails=[],paths=[],gateMarkup=[];
@@ -1522,7 +1527,8 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
       const target=rowInfo.get(targetKey);
       if(!target)return;
       const x=gate.x,y=gate.y,w=gate.width,h=gate.height;
-      gateMarkup.push('<path class="tc-dependency-path and-output" d="M '+(x+w)+' '+gate.centerY+' H '+target.left+'" marker-end="url(#tc-dependency-arrow)"></path>');
+      const outputStart=gate.side==='left'?x+w:x,outputEnd=gate.side==='left'?target.left:target.right;
+      gateMarkup.push('<path class="tc-dependency-path and-output" d="M '+outputStart+' '+gate.centerY+' H '+outputEnd+'" marker-end="url(#tc-dependency-arrow)"></path>');
       gateMarkup.push('<g class="tc-dependency-and-node" data-and-target="'+targetKey+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="6"></rect><text x="'+(x+w/2)+'" y="'+(gate.centerY+3)+'">AND</text></g>');
     });
     if(!paths.length)return;
