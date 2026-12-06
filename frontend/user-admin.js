@@ -131,9 +131,10 @@
     try {
       const { data: { session } } = await client.auth.getSession();
       if (checkId !== accessCheckId || !session?.user) return;
-      const { data, error } = await client.from("user_roles")
-        .select("role").eq("user_id", session.user.id).maybeSingle();
-      if (checkId !== accessCheckId || error || data?.role !== "admin") return;
+      // Do not trust a client-side role lookup to expose privileged controls.
+      // The Edge Function independently verifies the caller's Admin role.
+      await invoke({ action: "list" });
+      if (checkId !== accessCheckId) return;
       panel.hidden = false;
       await refresh();
       await refreshAudit();
