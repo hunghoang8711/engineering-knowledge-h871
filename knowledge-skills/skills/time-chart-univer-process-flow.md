@@ -122,3 +122,12 @@ Build and maintain an editable cycle-time tool where spreadsheet data is the sou
 - `allFlowDependencies(records)` merges manual `cycleLogic.dependencies` and formula-derived suggestions. Manual links are real user-authored graph data, not obsolete display remnants; never delete them merely to remove solid lines.
 - Render both link types dashed on Time Chart to keep a consistent visual language: manual links muted gray dashed, formula suggestions cyan dashed. Preserve their underlying classifications and Process Flow editability.
 - Before removing any line, trace its `data-from` / `data-to` edge to the source dependency collection. A visual duplicate and a legitimate manual dependency are not the same thing.
+
+ 
+## Compact AND junctions and adjustable Time Chart routing (2026-12-06)
+- Derive dependencies only from allFlowDependencies(records); do not create duplicate link data or change Process Flow semantics.
+- Count all incoming dependencies per target before applying the visual rule that hides a single adjacent, time-continuous link. If a target has two or more prerequisites, retain all visible prerequisite edges and render a compact AND junction. Otherwise the chart could hide one required input and misrepresent the AND condition.
+- Route each prerequisite into a compact amber AND node, then draw one outgoing connector from that node to the target Operation. Keep the gate near the target and avoid placing it over the timeline's left boundary/metadata columns; if there is no room before the target, place it just after the target.
+- Use separate vertical routing rails for unrelated links. Expose a user control for preferred vertical-rail spacing (default 28 px, 12–72 px range); changing it redraws only the SVG overlay and does not mutate Process Flow data.
+- Preserve manual gray dashed and formula cyan dashed styling. Do not delete dependencies to improve appearance.
+- Visual QA: two/three prerequisites, mixed manual/formula inputs, continuous adjacent prerequisite feeding AND, hidden clusters, left-edge target, slider extremes, export view, scrolling and resize.
