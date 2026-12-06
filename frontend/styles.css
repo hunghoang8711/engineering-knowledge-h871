@@ -690,3 +690,25 @@ body[data-start-tab]:not([data-start-tab="overview"]):not([data-start-tab="searc
   .user-admin-access-state{margin-left:58px}
   .user-admin-form{padding:13px}
 }
+
+
+/* H871 dedicated Administration page */
+.admin-page{min-height:100vh;background:#0a1321;color:#e5edf7}
+.admin-page-shell{max-width:1440px;margin:0 auto;padding:28px clamp(16px,3vw,42px) 56px}
+.admin-page-topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 0 22px;border-bottom:1px solid #26384d}
+.admin-page-brand{display:flex;align-items:center;gap:13px;min-width:0}
+.admin-page-brand img{width:42px;height:42px;object-fit:contain}
+.admin-page-brand strong{display:block;color:#edf5ff;font-size:15px}
+.admin-page-brand span{display:block;margin-top:3px;color:#8197b1;font-size:11px}
+.admin-page-actions{display:flex;align-items:center;gap:10px}
+.admin-page-link,.admin-page-logout{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 13px;border:1px solid #344b63;border-radius:9px;background:#101f32;color:#d6e4f4;text-decoration:none;font:inherit;font-size:12px;cursor:pointer}
+.admin-page-link:hover,.admin-page-logout:hover{border-color:#2c9bb4;background:#123047}
+.admin-page-intro{padding:30px 0 8px}
+.admin-page-intro .eyebrow{margin:0 0 8px;color:#67e8f9;font-size:10px;font-weight:800;letter-spacing:.14em}
+.admin-page-intro h1{margin:0;color:#f1f5f9;font-size:clamp(25px,3vw,34px);letter-spacing:-.035em}
+.admin-page-intro p:last-child{max-width:700px;margin:9px 0 0;color:#91a5bd;font-size:13px;line-height:1.6}
+.admin-access-state{margin:18px 0;padding:14px 16px;border:1px solid #29445d;border-radius:12px;background:#101f32;color:#b8c9dc;font-size:12px}
+.admin-access-state[data-state="error"]{border-color:#7f3544;color:#fecdd3}
+.admin-access-state[hidden],.admin-app[hidden]{display:none!important}
+.admin-nav-item{margin-top:8px;border:1px solid rgba(45,212,191,.18)}
+@media(max-width:640px){.admin-page-shell{padding:18px 13px 36px}.admin-page-topbar{align-items:flex-start;flex-direction:column}.admin-page-actions{width:100%;flex-wrap:wrap}.admin-page-intro{padding-top:24px}}
