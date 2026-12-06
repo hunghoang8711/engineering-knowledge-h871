@@ -1,0 +1,61 @@
+# Cloudflare Workers deployment — H871
+
+## Production target
+
+- Worker: `engineering-knowledge-h871`
+- Production URL: https://engineering-knowledge-h871.hunghoang87121.workers.dev/
+- GitHub source: `hunghoang8711/engineering-knowledge-h871`, branch `main`
+- Static frontend directory: `frontend/`
+
+## Workers Static Assets
+
+Root `wrangler.jsonc` declares the Worker name and serves static assets from `./frontend`. There is no frontend build step: H871 is a static HTML/CSS/JavaScript application that calls Supabase directly from the browser and through Supabase Edge Functions.
+
+Workers Builds settings:
+- Build command: leave blank.
+- Deploy command: `npx wrangler deploy`.
+- Root directory: repository root.
+- Production branch: `main`.
+
+Do not change the Worker name in Wrangler config unless intentionally migrating the production Worker. Do not upload the repository root as public assets; only `frontend/` is the asset directory.
+
+## Dedicated Administration route
+
+- Main workspace: `/index.html`.
+- Admin console: `/admin.html`.
+- The main workspace does not embed the account-management panel.
+- Admin navigation is hidden by default and shown only after the existing role lookup returns `admin`.
+- Direct access to `admin.html` requires a valid Supabase session and a successful `admin-manage-users` Edge Function `list` call. Anonymous, non-admin, disabled, or unverified sessions are denied.
+- The admin Edge Function remains the authorization boundary. Hiding a navigation link or page is not a substitute for server authorization.
+
+## Supabase Edge Function origin allowlist
+
+The following functions now explicitly allow both the legacy GitHub Pages origin and the current Workers production origin:
+- `admin-manage-users`
+- `username-login`
+
+After source changes, deploy both functions to the H871 Supabase project:
+
+Windows Command Prompt / PowerShell:
+```powershell
+npx.cmd supabase@latest functions deploy admin-manage-users --project-ref hwynbpvorlusicgafuxs
+npx.cmd supabase@latest functions deploy username-login --project-ref hwynbpvorlusicgafuxs
+```
+
+This requires the Supabase CLI to be authenticated for the correct project. Do not expose or commit the service-role key. No SQL migration is required for these CORS-only function changes.
+
+## Release checklist
+
+1. Confirm the latest Cloudflare Workers Build for branch `main` is Ready and references the latest Git commit.
+2. Open the production root and hard-refresh. The Overview must not contain User Management.
+3. Open `/admin.html` while signed out; it must deny access and return to the workspace.
+4. Deploy the two Edge Functions above.
+5. Sign in as Admin and open Administration; account list and audit log must load.
+6. Sign in as Viewer and Editor; the Administration navigation item must remain hidden and direct `/admin.html` access must be denied.
+7. Sign out from the admin console; the page must return to the main workspace.
+8. Confirm account creation, role change, disable/enable, reset-password and audit actions only with a dedicated test account.
+9. Keep GitHub Pages available until the Cloudflare + Supabase acceptance checks pass.
+
+## Evidence boundary
+
+A successful GitHub Pages Actions run proves only the GitHub Pages workflow. A successful GitHub commit proves only source changes. Cloudflare Workers Build status proves Worker deployment, and live browser tests prove the corresponding frontend behavior. Supabase Edge Function deployment must be verified separately.
