@@ -1301,3 +1301,11 @@ Time Chart-specific lessons:
 - CORS: `admin-manage-users` now uses an explicit allowlist for the legacy GitHub Pages origin and the current H871 Cloudflare Workers production origin. No wildcard origin is introduced.
 - Deployment boundary: GitHub source changes do not deploy the Supabase Edge Function automatically. The updated function must be deployed to the H871 Supabase project before admin-page acceptance. The Cloudflare Worker must also be connected to Git-based deployments or have its static assets updated; the previously observed deployment was marked manually deployed, so GitHub pushes alone are not yet proven to update Worker production.
 - No database migration, RLS policy, account, password, secret, Storage object, or repository visibility setting was changed.
+
+
+### Cloudflare authentication CORS follow-up — 2026-12-06
+
+- The username sign-in Edge Function `username-login` also previously allowed only the legacy GitHub Pages origin. Its CORS policy now explicitly allows the H871 Workers production origin while retaining the legacy origin.
+- Both `admin-manage-users` and `username-login` source files are updated. The allowlist is exact-origin only; no wildcard CORS is used.
+- These are Supabase Edge Function source changes only. Deploy both functions to project `hwynbpvorlusicgafuxs` before testing username sign-in or the dedicated Administration page on Workers.
+- GitHub Pages Actions workflow for the frontend change completed successfully. This does not prove the separate Cloudflare Worker deployment or Supabase Edge Function deployment.
