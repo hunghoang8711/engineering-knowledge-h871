@@ -1316,3 +1316,10 @@ Time Chart-specific lessons:
 - Added root `wrangler.jsonc` for Worker `engineering-knowledge-h871`, with `assets.directory: ./frontend`. This makes the intended static asset directory explicit for Workers Builds and prevents the deployment from depending on an implicit/manual asset upload.
 - Cloudflare Workers production URL remains the existing `workers.dev` origin. GitHub Pages workflow is retained as a fallback and was not disabled.
 - Source configuration is committed; the Cloudflare deployment itself still requires a successful latest Workers Build and a browser check of both `/` and `/admin.html`.
+
+
+### Supabase deployment workflow extension — 2026-12-06
+
+- Inspected the existing manual workflow `.github/workflows/h871-supabase-functions-deploy.yml`. It was restricted to queue/AI Edge Functions and did not offer a deployment target for the authentication functions.
+- Added a manual `auth-and-admin` target to deploy `admin-manage-users` and `username-login` to the dedicated H871 Supabase project. The workflow still requires the GitHub Actions secret `SUPABASE_ACCESS_TOKEN`, remains manual-only, and is restricted to `main`.
+- No deployment was triggered from this session because the available GitHub connection is read/write for repository contents but does not expose workflow-dispatch. User must run the workflow from GitHub Actions and confirm its result.
