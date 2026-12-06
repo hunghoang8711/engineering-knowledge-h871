@@ -15,7 +15,24 @@
   };
   const invoke = async (body) => {
     const { data, error } = await client.functions.invoke("admin-manage-users", { body });
-    if (error) throw new Error(data?.message || error.message || "Request failed");
+    if (error) {
+      // Supabase FunctionsHttpError keeps the Edge Function Response in error.context.
+      // Read its JSON body so the UI shows the actual backend reason instead of
+      // the generic "Edge Function returned a non-2xx status code" message.
+      let backendMessage = "";
+      const response = error.context;
+      if (response && typeof response.clone === "function") {
+        try {
+          const payload = await response.clone().json();
+          backendMessage = payload?.message || payload?.error || "";
+          if (payload?.error && payload?.message) backendMessage = payload.error + ": " + payload.message;
+        } catch (_) {
+          try { backendMessage = await response.clone().text(); } catch (_) {}
+        }
+      }
+      const status = response?.status ? " (HTTP " + response.status + ")" : "";
+      throw new Error((backendMessage || data?.message || error.message || "Request failed") + status);
+    }
     if (data?.error) throw new Error(data.message || data.error);
     return data;
   };
