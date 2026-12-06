@@ -1415,7 +1415,21 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     chart.style.paddingBottom='';
     const rows=[...chart.querySelectorAll('.tc-row[data-source-row]')];
     const rowBySource=new Map(rows.map((row,index)=>[Number(row.dataset.sourceRow),{row,index}]));
-    const edges=allFlowDependencies(records).filter(edge=>rowBySource.has(Number(edge.from))&&rowBySource.has(Number(edge.to)));
+    // Suppress visually redundant links for immediately consecutive worksheet operations
+    // when the next operation starts as soon as the previous one finishes.
+    // Keep non-adjacent dependencies visible (for example Operation 10 -> Operation 15).
+    const recordOrder=new Map(records.map((record,index)=>[record.sourceRow,index]));
+    const recordBySource=new Map(records.map(record=>[record.sourceRow,record]));
+    const continuityToleranceSeconds=0.01;
+    const edges=allFlowDependencies(records).filter(edge=>{
+      const from=Number(edge.from),to=Number(edge.to);
+      if(!rowBySource.has(from)||!rowBySource.has(to))return false;
+      const source=recordBySource.get(from),target=recordBySource.get(to);
+      const sourceIndex=recordOrder.get(from),targetIndex=recordOrder.get(to);
+      const immediatelyNext=Number.isInteger(sourceIndex)&&targetIndex===sourceIndex+1;
+      const timeContinuous=source&&target&&Math.abs(target.start-source.end)<=continuityToleranceSeconds;
+      return !(immediatelyNext&&timeContinuous);
+    });
     if(!edges.length)return;
     const chartRect=chart.getBoundingClientRect();
     const infos=new Map();
@@ -1523,7 +1537,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     const chartBody=visibleRecords.length?axis+renderTimelineRows(visibleRecords,min,span,fmt,gridTicks,idleGapsBySourceRow):'<div class="tc-empty">No clusters selected. Enable one or more clusters in the filter above to display their activities.</div>';
     target.innerHTML=summary+'<div class="tc-chart" id="tc-chart-viewport" data-time-min="'+min+'" data-time-max="'+max+'">'+chartBody+(visibleRecords.length?'<div class="tc-cursor-line" id="tc-cursor-line"></div>':'')+'</div>';
     updateCycleHighlightGeometry();
-    renderTimeChartConnections(visibleRecords);
+    renderTimeChartConnections(records);
     renderClusterColorControls(groups);
     setStatus('Time Chart generated with '+visibleRecords.length+' of '+records.length+' operations visible. Cluster colors are shared across all activities; save to project to retain them.');
   }
