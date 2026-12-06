@@ -131,3 +131,9 @@ Build and maintain an editable cycle-time tool where spreadsheet data is the sou
 - Use separate vertical routing rails for unrelated links. Expose a user control for preferred vertical-rail spacing (default 28 px, 12–72 px range); changing it redraws only the SVG overlay and does not mutate Process Flow data.
 - Preserve manual gray dashed and formula cyan dashed styling. Do not delete dependencies to improve appearance.
 - Visual QA: two/three prerequisites, mixed manual/formula inputs, continuous adjacent prerequisite feeding AND, hidden clusters, left-edge target, slider extremes, export view, scrolling and resize.
+
+ 
+## Rollback note — AND junction / spacing iteration (2026-12-06)
+- The first compact AND-junction and adjustable routing-spacing implementation was rolled back after user visual feedback that arrow routing became worse.
+- Active Time Chart frontend was restored to the pre-AND version (same content as commit ab2b9dee). The earlier orthogonal routing and dashed manual/formula styles remain active.
+- Treat AND-node rendering and the spacing slider described above as a rejected experiment, not current behavior. Do not reintroduce unless a revised design is reviewed and explicitly approved.
