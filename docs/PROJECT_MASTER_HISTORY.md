@@ -1379,3 +1379,12 @@ Time Chart-specific lessons:
 - **Code commit:** fdf8a7101aafccfcc06b0214d4142b5f756c38d7; frontend blob SHA: c3c63e0744cfd3f4b132b33fa8c05f3dc49927bf.
 - **Validation:** Both inline JavaScript blocks passed syntax parsing (2/2) after commit.
 - **Not yet verified:** No live browser visual test. Confirm route lanes do not overlap target bars, vertical rails avoid intermediate bars, multiple incoming links remain legible, and arrows stay aligned after scrolling/resizing. The routing is a geometry heuristic, not a full graph-wide obstacle-avoiding router.
+
+### 2026-12-06 — Remove Solid-Line Appearance from Time Chart Dependency Arrows
+
+- **User observation:** The Time Chart still showed some solid gray connectors alongside dashed cyan connectors, appearing like an older rendering style.
+- **Source inspection:** Confirmed there is exactly one `renderTimeChartConnections(records)` renderer and one `.tc-dependency-overlay` SVG layer. The solid gray paths were not stale duplicate SVGs or a second legacy renderer. They represented actual manual Process Flow dependencies (`cycleLogic.dependencies`); formula-derived suggestions were already rendered dashed cyan. `allFlowDependencies(records)` merges both kinds into the single renderer and preserves formula suppression and same-pair merge behavior.
+- **Change:** Kept all dependency records and the single renderer. Added `stroke-dasharray:4 4` to the base `.tc-dependency-path` style so manual links are now dashed gray, while formula suggestions remain dashed cyan. This removes the solid-line appearance without deleting legitimate manual links or altering Process Flow data.
+- **Validation:** Both inline JavaScript blocks passed syntax parsing (2/2). Source inspection confirmed exactly one Time Chart dependency renderer and that manual/formula classification remains intact.
+- **Code commit:** `ab2b9deeebaa3c7cbf8c39f2c51514a654d417b7`; frontend blob SHA: `65df40bb4cb5e83b2da86a00f0c92b8b83c52d77`.
+- **Pending:** Visual browser confirmation that all manual connectors now appear dashed and that no unexpected non-dependency line remains.
