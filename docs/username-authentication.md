@@ -124,3 +124,49 @@ Next recommended engineering phase:
 5. Add rate limiting / abuse protection to `username-login` before broad rollout.
 
 Record test evidence (date, test account role, action, expected result, actual result) without recording passwords or access tokens.
+
+
+## User Management V2 — implementation and rollout
+
+### Implemented in repository
+- Migration `0013_user_management_v2.sql` adds private `hub_user_accounts` lifecycle state and `hub_user_audit_log`; direct browser access is revoked and RLS is enabled.
+- `public.has_hub_role(text[])` now excludes accounts whose lifecycle status is `disabled`. Existing accounts without a lifecycle row remain active for backward compatibility.
+- `username-login` rejects disabled username accounts before password sign-in.
+- `admin-manage-users` now supports:
+  - `list`: username, role and account status.
+  - `update_role`: change Viewer / Editor / Admin.
+  - `set_status`: disable or re-enable an account.
+  - `reset_password`: Admin sets a new 10–128 character temporary password.
+  - `audit_list`: view the latest 100 account events.
+- Admin UI includes role editing, status toggle, password reset and recent audit activity.
+- Signed-in users can change their own password from Profile overview using Supabase Auth.
+- The existing email-based Admin account is preserved. The current management table enumerates username-mapped accounts; legacy email-only accounts are not yet listed or lifecycle-managed through this panel.
+
+### Disable / enable behavior
+- Disable sets lifecycle status to `disabled` and applies a long Supabase Auth ban.
+- The updated `has_hub_role` function makes existing JWT sessions lose role-derived database access immediately, even if the access token has not yet expired.
+- Auth ban blocks new sign-ins and token refresh while disabled.
+- Enable removes the Auth ban and returns lifecycle status to `active`.
+- The UI/backend prevents self-disable and prevents demoting or disabling the last active Admin account.
+- Account rows and authored business records are not deleted.
+
+### Deployment — required before using V2 in Production
+1. Back up the Supabase database.
+2. Run `supabase/migrations/0013_user_management_v2.sql` in the H871 Supabase SQL Editor. Do not run it before the earlier username-auth migration.
+3. Deploy both updated functions:
+   - `npx.cmd supabase@latest functions deploy admin-manage-users`
+   - `npx.cmd supabase@latest functions deploy username-login`
+4. Wait for the GitHub Pages deployment from `main`, then hard-refresh the site.
+5. Sign in as Admin and verify the account list shows Active status and role controls.
+6. Test on a dedicated non-critical username account: change role, disable, verify username login is rejected and existing session cannot read/write role-protected data, then enable and sign in again.
+7. Test password reset and user self-service password change. Do not send temporary passwords in chat, source control or audit details.
+8. Verify audit events are created for account creation, role change, disable/enable and password reset.
+
+### Important release boundary
+The V2 source code and migration are committed to GitHub, but they are not live until the migration, updated Edge Functions and GitHub Pages frontend have all been deployed. Do not operate the new controls before migration 0013 and both function deployments are complete.
+
+### Remaining hardening
+- Last-Admin protection is checked in the Edge Function; simultaneous concurrent Admin changes should be prevented by a future transactional database RPC/lock if multiple administrators routinely manage accounts at the same time.
+- Audit logging currently records username-account lifecycle actions. It does not yet cover every authentication event or all workspace data edits.
+- Legacy email-only accounts are preserved but are outside the current username account listing and lifecycle controls.
+- Add login rate limiting / abuse protection before broad organizational rollout.
