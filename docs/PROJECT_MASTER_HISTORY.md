@@ -1369,3 +1369,13 @@ Time Chart-specific lessons:
 - **Code commit:** `4df046874e42fbdae99d1f487c6912cee0785ed8`; frontend blob SHA: `77461031a1f47aa77e8b7c883ac334d1c3945852`.
 - **Validation:** Both inline JavaScript blocks passed syntax parsing (2/2). Six rule cases passed: exact adjacent continuity (suppressed), adjacent continuity within tolerance (suppressed), adjacent overlap (kept), adjacent idle gap (kept), non-adjacent continuity (kept), and backward dependency (kept).
 - **Still required:** Browser acceptance using the user's actual Time Chart, especially the Operation 10 → Operation 15 dependency, cluster filters, blank rows, and links created manually. Syntax and rule tests do not prove final visual quality.
+
+### 2026-12-06 — Step-Routed Time Chart Dependency Arrows
+
+- **User reference:** The user supplied two screenshots. The first showed long dashed connectors spanning many rows and visually colliding; the second showed the desired yellow connector style: a clean stepped orthogonal route with a source exit, a vertical rail, a short horizontal approach segment near the destination, and a final turn into the target bar.
+- **Requirement:** Keep the existing arrow colors and line styles (solid Manual Link, dashed Formula Link); change only the route geometry to match the stepped style.
+- **Implementation:** Replaced the previous single-rail direct route with a stepped path: source bar endpoint → selected vertical rail → a dedicated approach lane just above the target bar → target-side approach rail → target bar endpoint. The source rail is selected from candidate coordinates and checked against intermediate Operation bars; used rails receive a congestion penalty to reduce overlap. Multiple incoming links to the same target receive separate approach-lane offsets.
+- **Preserved:** Existing dependency merger function, adjacent-continuous link suppression (0.01 s tolerance), formula/manual distinction, cluster visibility behavior, and all Process Flow records. No workbook, formula, simulation, Supabase schema, or RLS changes.
+- **Code commit:** fdf8a7101aafccfcc06b0214d4142b5f756c38d7; frontend blob SHA: c3c63e0744cfd3f4b132b33fa8c05f3dc49927bf.
+- **Validation:** Both inline JavaScript blocks passed syntax parsing (2/2) after commit.
+- **Not yet verified:** No live browser visual test. Confirm route lanes do not overlap target bars, vertical rails avoid intermediate bars, multiple incoming links remain legible, and arrows stay aligned after scrolling/resizing. The routing is a geometry heuristic, not a full graph-wide obstacle-avoiding router.
