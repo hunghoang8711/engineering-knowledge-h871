@@ -64,3 +64,12 @@ This requires the Supabase CLI to be authenticated for the correct project. Do n
 ## Evidence boundary
 
 A successful GitHub Pages Actions run proves only the GitHub Pages workflow. A successful GitHub commit proves only source changes. Cloudflare Workers Build status proves Worker deployment, and live browser tests prove the corresponding frontend behavior. Supabase Edge Function deployment must be verified separately.
+
+
+## 2026-12-06 rollout checkpoint
+
+- Supabase deployment workflow `H871 deploy Supabase Edge Functions` completed successfully (GitHub Actions run ID `47623593035`).
+- The job logs confirm both `admin-manage-users` and `username-login` were deployed to project `hwynbpvorlusicgafuxs`.
+- The earlier failed run (ID `47622010467`) was caused by an invalid `SUPABASE_ACCESS_TOKEN`; the user replaced the GitHub Actions secret with a valid Supabase Personal Access Token before the successful run. Never store the token itself in repository files.
+- User reports the Cloudflare site and separate Administration route now behave as expected. Treat this as user-reported browser verification; continue the Guest / Viewer / Editor / Admin and account-lifecycle acceptance matrix before changing repository visibility.
+- GitHub Pages remains enabled as fallback. Repository visibility remains Public pending explicit user approval and verification of Cloudflare and ChatGPT GitHub connector access after any future Private switch.
