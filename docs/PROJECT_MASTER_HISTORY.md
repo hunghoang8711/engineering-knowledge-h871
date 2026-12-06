@@ -1323,3 +1323,36 @@ Time Chart-specific lessons:
 - Inspected the existing manual workflow `.github/workflows/h871-supabase-functions-deploy.yml`. It was restricted to queue/AI Edge Functions and did not offer a deployment target for the authentication functions.
 - Added a manual `auth-and-admin` target to deploy `admin-manage-users` and `username-login` to the dedicated H871 Supabase project. The workflow still requires the GitHub Actions secret `SUPABASE_ACCESS_TOKEN`, remains manual-only, and is restricted to `main`.
 - No deployment was triggered from this session because the available GitHub connection is read/write for repository contents but does not expose workflow-dispatch. User must run the workflow from GitHub Actions and confirm its result.
+
+
+## 2026-12-06 — H871 Cloudflare Administration rollout checkpoint
+
+### Implemented and committed
+- Dedicated administration route: `frontend/admin.html`.
+- Independent frontend gate: `frontend/admin-access.js`, which requires a valid Supabase session and a successful server-side `admin-manage-users` list/authorization response before revealing the admin application.
+- Overview no longer embeds the User Management panel. The Administration navigation item is hidden by default and shown only after the existing role lookup resolves to `admin`.
+- Existing account-management controls and backend action contract were retained in the dedicated page.
+- Exact-origin CORS allowlists were updated in both Supabase Edge Functions: `admin-manage-users` and `username-login`. The allowlist includes the legacy GitHub Pages origin and `https://engineering-knowledge-h871.hunghoang87121.workers.dev`; wildcard CORS is not used.
+- Root `wrangler.jsonc` configures Cloudflare Worker `engineering-knowledge-h871` to serve static assets from `./frontend`.
+- GitHub Actions workflow `.github/workflows/h871-supabase-functions-deploy.yml` has a manual `auth-and-admin` target and non-interactive `--yes` confirmation on deploy commands.
+
+### Production deployment evidence
+- GitHub Actions workflow run ID: `47623593035`, conclusion: `success`.
+- Job `deploy` completed successfully.
+- Logs explicitly confirm successful deployment of `admin-manage-users` and `username-login` to Supabase project `hwynbpvorlusicgafuxs`.
+- The previous run ID `47622010467` failed because the old GitHub Actions `SUPABASE_ACCESS_TOKEN` was invalid. User updated the secret; the subsequent run succeeded. Do not record or expose the token value.
+- User reports that the Cloudflare-hosted H871 workspace and the dedicated Administration flow now appear to operate as expected. This is user-reported browser acceptance, not an automated end-to-end browser test performed by the assistant.
+
+### Current deployment and rollback posture
+- Production URL: `https://engineering-knowledge-h871.hunghoang87121.workers.dev/`.
+- Admin route: `https://engineering-knowledge-h871.hunghoang87121.workers.dev/admin.html`.
+- GitHub Pages workflow remains enabled as fallback; do not disable it until the user explicitly approves after further observation.
+- Repository visibility remains Public at this checkpoint. Do not switch to Private until the user explicitly asks and Cloudflare's GitHub App plus ChatGPT GitHub connector access have been confirmed to retain repository access.
+- No Supabase schema migration, RLS change, user/account mutation, credential rotation beyond the user-provided PAT replacement, or repository visibility change was performed as part of the rollout.
+
+### Remaining recommended verification before repository privacy change
+- Confirm behavior with Guest, Viewer, Editor and Admin accounts, including direct `/admin.html` access for non-admins.
+- Confirm logout, disabled account, and Admin-role revocation invalidate the admin session and conceal/deny the console.
+- Confirm account create, role update, disable/enable, password reset and audit log with a dedicated test account.
+- Confirm latest Cloudflare Worker deployment is based on the intended `main` commit and that GitHub-to-Cloudflare automatic deployment is configured as expected.
+- Once all checks pass, user may authorize changing the GitHub repository to Private, followed by verification of Cloudflare Git integration and ChatGPT GitHub connector access.
