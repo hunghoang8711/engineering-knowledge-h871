@@ -131,13 +131,15 @@
     list.replaceChildren();
     auditList?.replaceChildren();
   };
-  const checkAccess = async () => {
+  const checkAccess = async ({ hideFirst = true } = {}) => {
     const checkId = ++accessCheckId;
-    // Fail closed: hide the console before every asynchronous authorization check.
-    concealPanel();
+    // Hide immediately for auth/focus transitions. Periodic rechecks can retain
+    // the verified console while the request runs to avoid unnecessary flicker.
+    if (hideFirst) concealPanel();
     try {
       const { data: { session } } = await client.auth.getSession();
-      if (checkId !== accessCheckId || !session?.user) return;
+      if (checkId !== accessCheckId) return;
+      if (!session?.user) { concealPanel(); return; }
 
       // The Edge Function is the authority: it independently validates the
       // session and Admin role. A client-side role value never grants visibility.
@@ -176,7 +178,7 @@
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") checkAccess();
   });
-  window.setInterval(checkAccess, 30000);
+  window.setInterval(() => checkAccess({ hideFirst: false }), 30000);
   concealPanel();
   checkAccess();
 
