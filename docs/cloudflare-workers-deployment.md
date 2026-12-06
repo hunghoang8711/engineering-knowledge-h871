@@ -34,9 +34,14 @@ The following functions now explicitly allow both the legacy GitHub Pages origin
 - `admin-manage-users`
 - `username-login`
 
-After source changes, deploy both functions to the H871 Supabase project:
+After source changes, deploy both functions to the H871 Supabase project. The repository's existing manual GitHub Actions workflow now includes an `auth-and-admin` target:
 
-Windows Command Prompt / PowerShell:
+1. Open GitHub repository → **Actions** → **H871 deploy Supabase Edge Functions**.
+2. Select **Run workflow**, branch `main`, target `auth-and-admin`.
+3. Confirm the run deploys both `admin-manage-users` and `username-login` successfully.
+4. The workflow requires the repository Actions secret `SUPABASE_ACCESS_TOKEN`. If it is missing, add it in Settings → Secrets and variables → Actions. Never paste the token into chat or commit it.
+
+Alternatively, use Windows Command Prompt / PowerShell:
 ```powershell
 npx.cmd supabase@latest functions deploy admin-manage-users --project-ref hwynbpvorlusicgafuxs
 npx.cmd supabase@latest functions deploy username-login --project-ref hwynbpvorlusicgafuxs
