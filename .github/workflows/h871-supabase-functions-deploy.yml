@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       deploy_target:
-        description: Which H871 AI function(s) should be deployed
+        description: Which H871 Edge Function group should be deployed
         required: true
         type: choice
         options:
@@ -12,6 +12,7 @@ on:
           - enqueue-analysis
           - process-analysis-queue
           - analyze-document-disabled
+          - auth-and-admin
 
 permissions:
   contents: read
@@ -68,6 +69,10 @@ jobs:
               ;;
             analyze-document-disabled)
               supabase functions deploy analyze-document --project-ref "${PROJECT_REF}"
+              ;;
+            auth-and-admin)
+              supabase functions deploy admin-manage-users --project-ref "${PROJECT_REF}"
+              supabase functions deploy username-login --project-ref "${PROJECT_REF}"
               ;;
             *)
               echo "Unsupported deployment target."
