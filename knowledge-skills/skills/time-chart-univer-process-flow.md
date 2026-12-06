@@ -115,3 +115,10 @@ Build and maintain an editable cycle-time tool where spreadsheet data is the sou
 - Give multiple incoming edges to the same target separate small approach-lane offsets.
 - Keep adjacent-continuous suppression and the Process Flow dependency source unchanged.
 - Browser QA: long source-target span, several intervening bars, same-target multiple incoming links, reverse-time dependency, hidden cluster endpoint, horizontal/vertical scroll and resize. Check that approach lanes remain above the destination bar and SVG bounds do not clip.
+
+ 
+## Solid vs dashed Time Chart dependency styles (2026-12-06)
+- There is one Time Chart dependency SVG renderer: `renderTimeChartConnections(records)`. Do not add a parallel legacy overlay.
+- `allFlowDependencies(records)` merges manual `cycleLogic.dependencies` and formula-derived suggestions. Manual links are real user-authored graph data, not obsolete display remnants; never delete them merely to remove solid lines.
+- Render both link types dashed on Time Chart to keep a consistent visual language: manual links muted gray dashed, formula suggestions cyan dashed. Preserve their underlying classifications and Process Flow editability.
+- Before removing any line, trace its `data-from` / `data-to` edge to the source dependency collection. A visual duplicate and a legitimate manual dependency are not the same thing.
