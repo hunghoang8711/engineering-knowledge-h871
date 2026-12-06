@@ -1356,3 +1356,16 @@ Time Chart-specific lessons:
 - Confirm account create, role update, disable/enable, password reset and audit log with a dedicated test account.
 - Confirm latest Cloudflare Worker deployment is based on the intended `main` commit and that GitHub-to-Cloudflare automatic deployment is configured as expected.
 - Once all checks pass, user may authorize changing the GitHub repository to Private, followed by verification of Cloudflare Git integration and ChatGPT GitHub connector access.
+
+ 
+## 2026-12-06 — Semantic Filtering for Time Chart Dependency Arrows
+
+- **User feedback and requirement:** The chart remains visually cluttered because it draws every dependency, including obvious sequential relationships between adjacent Time Chart rows. User proposed omitting arrows for adjacent continuous operations while retaining a non-adjacent dependency such as Operation 10 completing before Operation 15 starts.
+- **Rule implemented:** Build dependency edges from the full worksheet record order. Suppress only an edge where the target is the immediately following recognized Time Chart record and `abs(target.start - source.end) <= 0.01` seconds. This removes visually redundant arrows for adjacent Finish-to-Start continuity.
+- **Keep visible:** Non-adjacent dependencies remain visible even if their timestamps are exactly contiguous (e.g. Operation 10 → Operation 15); adjacent dependencies with overlap, a real idle gap, or reverse direction also remain visible.
+- **Filtering behavior:** The renderer now receives the full record list to determine true worksheet adjacency, while its existing visible-row lookup still prevents drawing edges whose endpoints are hidden by cluster filtering. Blank worksheet rows do not break adjacency because recognized Time Chart records are used in their displayed order.
+- **Scope:** This is a presentation-only filter. It does not delete or alter manual Process Flow links, formula-derived suggestions, stable Operation IDs, spreadsheet formulas, simulation dependencies, or saved chart data.
+- **Tolerance:** 0.01 seconds accommodates small floating-point/rounding differences in time values. This is currently a fixed display threshold.
+- **Code commit:** `4df046874e42fbdae99d1f487c6912cee0785ed8`; frontend blob SHA: `77461031a1f47aa77e8b7c883ac334d1c3945852`.
+- **Validation:** Both inline JavaScript blocks passed syntax parsing (2/2). Six rule cases passed: exact adjacent continuity (suppressed), adjacent continuity within tolerance (suppressed), adjacent overlap (kept), adjacent idle gap (kept), non-adjacent continuity (kept), and backward dependency (kept).
+- **Still required:** Browser acceptance using the user's actual Time Chart, especially the Operation 10 → Operation 15 dependency, cluster filters, blank rows, and links created manually. Syntax and rule tests do not prove final visual quality.
