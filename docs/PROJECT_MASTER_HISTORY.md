@@ -1446,3 +1446,24 @@ Time Chart-specific lessons:
 ### Documentation and code impact
 - This audit changed documentation only. No frontend/backend code, Supabase schema/RLS, user records, Storage objects, secrets, Cloudflare configuration, GitHub Pages settings, or repository visibility was changed.
 - All statements in the new status document are labelled by evidence level; live production behavior not rechecked is explicitly marked unverified.
+
+
+### 2026-12-20 — Documentation refresh commit index
+
+The repository-wide status consolidation was documentation-only and was committed incrementally on `main`. The source-code baseline was not changed.
+
+| Commit | Updated artifact |
+|---|---|
+| `00e58569741c6a8114f9b895447e4b0a9e187057` | Added `docs/PROJECT_STATUS_2026-12-20.md` |
+| `8cc3195ba541b0b75b8d94df8d0aafc0ab0ace14` | Refreshed root README current status |
+| `967d41a11c4f6a77545a7f693740d957114bd096` | Refreshed current Project Context |
+| `ac1f7ad2545ad4c013cf05e9b33cfa7a9d700452` | Linked current status from Start Here |
+| `5fb3f47407a4cd68b27fe42c78163413d3e6b7cc`, `5e0dd1ee1564d327a9676d8d7e2311857a90e786` | Refreshed Skill Index and corrected its Markdown table |
+| `4b27a87944acf23f08473918f77a044657061d82` | Clarified active Time Chart baseline and rejected experiment |
+| `de91d12271b2f17bfee1af0cdbaecd1ee3be2f54` | Added Time Chart routing lessons and failure patterns |
+| `78fefde289dfc07c07bce216be885cac8a7f1b38` | Added Cloudflare origin/security source-audit findings |
+| `c3897b84aad5381c949d852aed15e180a28a9a0a` | Added AI queue CORS and disabled-account findings |
+| `f9459f64cefa67c70827e870a2153c260899895a` | Consolidated authentication evidence and open checks |
+| `050b634de37c15683ac46a2449b6e61363420c2f` | Appended repository-wide audit to this master history |
+
+The comparison from the pre-audit HEAD `fbee1ada23b8e8d91bda87edeea6fbc32669f729` to `5e0dd1ee1564d327a9676d8d7e2311857a90e786` showed 12 commits ahead, 0 behind, and changes limited to documentation files. No frontend, backend, migration, workflow, Wrangler, or configuration source was changed by this consolidation.
