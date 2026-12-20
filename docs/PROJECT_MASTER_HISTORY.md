@@ -1467,3 +1467,28 @@ The repository-wide status consolidation was documentation-only and was committe
 | `050b634de37c15683ac46a2449b6e61363420c2f` | Appended repository-wide audit to this master history |
 
 The comparison from the pre-audit HEAD `fbee1ada23b8e8d91bda87edeea6fbc32669f729` to `5e0dd1ee1564d327a9676d8d7e2311857a90e786` showed 12 commits ahead, 0 behind, and changes limited to documentation files. No frontend, backend, migration, workflow, Wrangler, or configuration source was changed by this consolidation.
+
+---
+
+## 2026-12-20 — Fix F-01 and F-02 in enqueue-analysis (source committed)
+
+### F-01 — Cloudflare CORS
+- Added supabase/functions/enqueue-analysis/access-control.ts with a strict exact-origin allowlist: GitHub Pages and the Cloudflare Workers production origin.
+- enqueue-analysis now builds CORS headers from the request Origin, includes Vary: Origin, does not reflect unknown origins, and rejects requests with an unlisted Origin (HTTP 403). Origin-less server-to-server requests remain supported.
+- No wildcard CORS was introduced.
+
+### F-02 — Disabled-account authorization
+- After validating the bearer JWT with Supabase Auth, enqueue-analysis now reads hub_user_accounts.status before the privileged role lookup and before the enqueue RPC.
+- Disabled or unexpected non-active lifecycle states are rejected with HTTP 403 ACCOUNT_DISABLED.
+- Lifecycle lookup errors fail closed with HTTP 500 ACCOUNT_STATUS_LOOKUP_FAILED; no AI job is created.
+- Missing lifecycle rows remain active for legacy email-account compatibility, consistent with migration 0013.
+
+### Tests and CI
+- Added access-control_test.ts for exact-origin allowlisting, unlisted-origin rejection, origin-less server calls, and active/disabled/legacy lifecycle status.
+- Updated h871-ai-analysis-validation.yml to run on main, type-check enqueue and its helper/tests, and execute the new unit tests with the existing AI worker tests.
+- The local environment did not have Deno installed. A GitHub Actions run has not yet been observed for the final validation commit; do not report CI as passed until its result is checked.
+
+### Deployment boundary
+- Source changes are committed to main; the live Supabase Edge Function has not yet been deployed or production-tested.
+- Next step: run the existing manual workflow H871 deploy Supabase Edge Functions with target enqueue-analysis, then test OPTIONS/POST from both allowed origins and verify a disabled user's existing JWT cannot create/reuse an AI queue job.
+- No database migration, secret, user record, Storage object, frontend, Cloudflare deployment or repository visibility setting was changed.
