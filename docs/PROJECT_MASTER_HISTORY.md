@@ -1492,3 +1492,10 @@ The comparison from the pre-audit HEAD `fbee1ada23b8e8d91bda87edeea6fbc32669f729
 - Source changes are committed to main; the live Supabase Edge Function has not yet been deployed or production-tested.
 - Next step: run the existing manual workflow H871 deploy Supabase Edge Functions with target enqueue-analysis, then test OPTIONS/POST from both allowed origins and verify a disabled user's existing JWT cannot create/reuse an AI queue job.
 - No database migration, secret, user record, Storage object, frontend, Cloudflare deployment or repository visibility setting was changed.
+
+ 
+### Follow-up — enqueue syntax validation finding
+- The first validation run (50619160819) failed during Deno check because the existing enqueue worker URL expression contained an invalid regular-expression literal.
+- Corrected the trailing slash removal expression in enqueue-analysis/index.ts. This is an additional source correction required for the function to pass syntax/type validation.
+- The validation workflow's failed run was on the pre-correction commit. No post-correction passing CI result has yet been observed.
+- Final code commit for this correction: f3a6f0943e4aba3f25a6d1d2ecd76fea196ac101.
