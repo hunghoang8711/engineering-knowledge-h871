@@ -208,3 +208,29 @@ Deployment and verification:
 6. Confirm the disabled account cannot sign in again. Re-enable it from an Admin account to restore access.
 
 Note: previously generated, unexpired signed storage URLs are bearer links and may remain usable until their expiry. Do not distribute long-lived signed URLs for confidential files.
+
+ 
+## Consolidated authentication status and source audit — 2026-12-20
+
+### Evidence carried forward
+- User-reported production core role tests: Viewer PASS, Editor PASS, Admin PASS.
+- GitHub Actions run `47623593035` on 2026-12-06 confirmed successful deployment of `admin-manage-users` and `username-login` to H871 Supabase project `hwynbpvorlusicgafuxs`.
+- User-reported migration 0013 execution succeeded. Do not infer migration 0014 was applied; verify the live migration history and resulting policies.
+- The Cloudflare Workers production rollout was user-reported working on 2026-12-06. No fresh live browser or Supabase verification was performed on 2026-12-20.
+
+### Current source-level findings
+- `username-login` and `admin-manage-users` have exact-origin CORS entries for both GitHub Pages and the Cloudflare Workers production URL.
+- `check-account-status` currently has a GitHub Pages-only CORS origin. The inspected primary frontend modules did not show a direct call to this function; verify intended integration before claiming automatic client-side sign-out enforcement.
+- The manual Supabase deployment workflow does not expose a `check-account-status` deployment target.
+- `enqueue-analysis` also has Pages-only CORS and does not check `hub_user_accounts.status` before its service-role Admin/Editor role lookup. See [async analysis contract](async-analysis-job-contract.md).
+- Migration 0014 defines active-role read policies for workspace data and private document downloads. Its live deployment was not checked in the 2026-12-20 audit.
+
+### Required acceptance before broad rollout
+1. Verify migration 0014 is applied and active-role RLS policies exist; do not blindly rerun the migration.
+2. Test disabling a user in Browser A while Browser B holds an existing session. Browser B must lose direct protected table reads and private document access immediately through RLS; the client may sign out on its next verified status check.
+3. Verify disabled username login is rejected, and re-enable restores access.
+4. Verify Guest, Viewer and Editor receive 401/403 from Admin-only function actions; preserve the existing Admin account.
+5. Confirm legacy email Admin login, sign-out, refresh and page reload.
+6. Add rate limiting for username login and transactional last-Admin protection before broad organizational rollout.
+
+Do not store passwords, tokens, user UUIDs or sensitive audit payloads in project documentation.
