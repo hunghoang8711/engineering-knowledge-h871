@@ -126,3 +126,11 @@ Record each result as user-reported, live-verified, CI-verified, source-verified
 - Required follow-up before production acceptance from Cloudflare: add exact-origin CORS allowlisting; reject disabled lifecycle accounts before enqueue; deploy the function; test with an active Editor and a disabled account with an existing session.
 - Upload limit and AI processing limit are different: frontend Storage upload allows up to 50 MB for supported PDF/Office formats, but the current AI analysis flow is PDF-only and both frontend and worker enforce 5 MiB. Office files are stored but skipped for AI analysis.
 - No live Supabase state, queue records, secret values, approval flag or Gemini free-tier quota was inspected in the 2026-12-20 documentation audit. Do not infer these from repository source or a green scheduled workflow.
+
+ 
+## Enqueue authorization hardening — 2026-12-20
+
+- enqueue-analysis/access-control.ts now owns the exact GitHub Pages + Cloudflare Workers origin allowlist. Unlisted Origin headers are rejected; CORS does not use wildcard or arbitrary origin reflection. Requests without Origin remain valid for trusted server-to-server invocation.
+- Before the service-role role lookup and queue RPC, enqueue-analysis now checks hub_user_accounts.status. Disabled/unexpected non-active statuses return 403; lifecycle lookup errors fail closed. Missing lifecycle rows remain active for legacy email-account compatibility under migration 0013.
+- Unit tests cover the origin allowlist and lifecycle-status decisions. The main-branch validation workflow now type-checks and runs these tests.
+- Deployment is still required: these commits update GitHub source only. Deploy the enqueue-analysis Edge Function with the manual Supabase workflow and perform the Cloudflare-origin + disabled-existing-session acceptance tests before marking production fixed.
