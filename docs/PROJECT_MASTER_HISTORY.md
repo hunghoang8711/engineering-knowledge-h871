@@ -3,11 +3,12 @@
 > **Purpose:** This is the canonical handover/context file for future H871 work. Read it before starting a new task or a new ChatGPT conversation. After every implementation, correction, configuration change, migration, deployment, or meaningful decision, append a dated entry to **Development log** and update the relevant status sections.
 >
 > **Timezone:** Asia/Ho_Chi_Minh (UTC+07:00). Record timestamps with timezone.
-> **Last consolidated:** 2026-11-15 11:37 +07:00.
+> **Last consolidated:** 2026-12-20 17:55 +07:00.
 > **Repository:** https://github.com/hunghoang8711/engineering-knowledge-h871
-> **Live site:** https://hunghoang8711.github.io/engineering-knowledge-h871/
+> **Primary production URL (last documented):** https://engineering-knowledge-h871.hunghoang87121.workers.dev/  
+> **GitHub Pages fallback:** https://hunghoang8711.github.io/engineering-knowledge-h871/
 >
-> **Completeness note:** This file consolidates the H871 context available from retained project conversations, project memories, existing repository documentation, and GitHub commit/workflow history inspected on 2026-11-08. It is not a verbatim export of every ChatGPT message ever exchanged; some early conversation details and exact dates are not available. Where facts came from user-reported dashboard/SQL observations, they are labelled as such. Never convert an unverified report or design draft into a claim of live deployment.
+> **Completeness note:** This file consolidates the H871 context available from retained project conversations, project memories, existing repository documentation, and GitHub commit/workflow history inspected and reconciled on 2026-12-20. It is not a verbatim export of every ChatGPT message ever exchanged; some early conversation details and exact dates are not available. Where facts came from user-reported dashboard/SQL observations, they are labelled as such. Never convert an unverified report or design draft into a claim of live deployment.
 
 ---
 
@@ -1409,3 +1410,39 @@ Time Chart-specific lessons:
 - **Commit:** 5b130ac486697300e12477662aed1a3c83e8cca2.
 - **Verification:** Confirmed the active frontend no longer contains the AND-node or route-spacing control markers and matches the previously saved frontend blob exactly.
 - **Documentation note:** The AND-junction/spacing implementation remains documented as a tested experiment, not as the active production design. Do not reapply it without a separate design review and user approval.
+
+
+---
+
+## 2026-12-20 — Repository-wide H871 audit and handover consolidation
+
+### Audit scope
+- Inspected repository metadata, current main tree (96 entries), latest commit history, README, architecture/security/deployment documents, project context and skill package.
+- Inspected current Time Chart frontend source and dependency renderer; authentication frontend and Edge Functions; AI enqueue/worker source; migrations 0010–0014; GitHub Actions workflows and Wrangler configuration.
+- Added canonical current-state document: `docs/PROJECT_STATUS_2026-12-20.md`.
+- Refreshed README, Project Context, Start Here, Skill Index, Time Chart skill, known-failure catalogue, Cloudflare deployment notes, async analysis contract and username-authentication notes.
+
+### Current baseline decisions
+- Repository remains Public on `main`; Cloudflare Workers is the documented primary hosting target and GitHub Pages remains a fallback. Do not change visibility or disable Pages without explicit owner approval and a separate integration/access check.
+- Supabase project remains the dedicated H871 project `hwynbpvorlusicgafuxs`, region `ap-southeast-1`. Do not run migrations from source without read-only live schema/migration reconciliation.
+- Authentication core roles Viewer / Editor / Admin were reported PASS by the user. The 2026-12-06 deployment workflow run `47623593035` confirmed `admin-manage-users` and `username-login` deployment. Migration 0013 was user-reported applied. Migration 0014 and full second-browser disable enforcement remain unverified.
+- AI pipeline source is asynchronous and durable (migrations 0007–0009, enqueue endpoint, queue worker, scheduled GitHub Actions). PDF-only AI processing has a 5 MiB limit, distinct from the 50 MB upload/storage limit. A synthetic test was user-reported successful; current live queue/secrets/data-processing approval were not inspected.
+- Active Time Chart baseline is the pre-AND version restored in commit `5b130ac486697300e12477662aed1a3c83e8cca2`, with frontend blob `65df40bb4cb5e83b2da86a00f0c92b8b83c52d77`. Keep the stepped orthogonal arrow routing, adjacent-continuous suppression (0.01 s), and dashed gray Manual / dashed cyan Formula styling.
+- Time Chart AND junctions and the vertical routing-spacing slider are a rejected experiment. They were rolled back after user feedback that the result looked worse. Do not treat the experiment as active functionality.
+
+### Source-audit findings
+1. `enqueue-analysis` is invoked by `frontend/navigation.js`, but its CORS response currently allows only the legacy GitHub Pages origin, not the documented Cloudflare Workers production origin. PDF analysis requests from the Workers-hosted app may therefore fail CORS.
+2. `enqueue-analysis` uses a service-role query to `user_roles` for Admin/Editor authorization but does not also check `hub_user_accounts.status`. An already-issued session belonging to a disabled user may still enqueue analysis unless a separate guard blocks it.
+3. `check-account-status` source also allows only the GitHub Pages origin. The inspected primary frontend modules did not show a direct call site, and the manual Supabase deployment workflow does not include this function as a target. Verify whether it is still the intended client-side session guard before claiming periodic logout enforcement.
+4. Migration 0014 is present in source, but its live application and resulting policies were not queried in this audit.
+
+### Evidence boundaries and remaining work
+- The audit did not query live Supabase, Cloudflare, secrets, queue rows, or deployed function versions; it did not run a browser acceptance test.
+- Resolve the CORS and disabled-account enqueue findings before treating AI analysis as fully accepted from Cloudflare.
+- Verify migration 0014, direct RLS reads, private document access, and the second-browser disable scenario.
+- Run one synthetic PDF end-to-end from the Cloudflare production origin and inspect the durable job/analysis records.
+- Continue Time Chart visual QA on the active baseline; do not reintroduce the rolled-back AND node or spacing control without a new design review.
+
+### Documentation and code impact
+- This audit changed documentation only. No frontend/backend code, Supabase schema/RLS, user records, Storage objects, secrets, Cloudflare configuration, GitHub Pages settings, or repository visibility was changed.
+- All statements in the new status document are labelled by evidence level; live production behavior not rechecked is explicitly marked unverified.
