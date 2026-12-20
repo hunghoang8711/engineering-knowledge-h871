@@ -14,7 +14,7 @@ function wakeQueueWorker(supabaseUrl: string, workerSecret: string, jobId: strin
   EdgeRuntime.waitUntil((async () => {
     try {
       const response = await fetch(
-        `${supabaseUrl.replace(/\\/$/, "")}/functions/v1/process-analysis-queue`,
+        `${supabaseUrl.replace(/\/$/, "")}/functions/v1/process-analysis-queue`,
         {
           method: "POST",
           headers: {
