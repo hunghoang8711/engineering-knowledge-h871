@@ -2,15 +2,19 @@
 
 A free-first engineering knowledge base for automation machine design: projects, customers, technical documents, calculations, lessons learned, and searchable knowledge.
 
-## Current project status — 2026-12-05
+## Current project status — 2026-12-20
 
-The repository has progressed beyond the initial bootstrap. The current continuation guide is [H871 Engineering Knowledge & Skills Package](knowledge-skills/README.md); the root README is only a short orientation, not the full project history.
+The canonical current-state audit and continuation handover is [H871 Project Status & Engineering Handover](docs/PROJECT_STATUS_2026-12-20.md). It supersedes older status snapshots where later source inspection or user-confirmed evidence exists.
 
-- **Frontend:** `frontend/` is the static site source. GitHub Pages remains configured as a fallback deployment. Cloudflare Workers production hosting is configured through root `wrangler.jsonc` with Static Assets pointing to `./frontend`; confirm the latest Workers Build deployment before treating a GitHub commit as live.
-- **Authentication:** Existing email authentication is preserved. Username + password sign-in, admin-managed username account creation/listing, and role assignment (`admin`, `editor`, `viewer`) are implemented in repository source. Migration `0012_username_auth.sql` and Edge Functions `username-login` / `admin-manage-users` are committed. **Do not assume the migration and both Edge Functions are deployed to Supabase or that end-to-end username login has passed until the live deployment and test are explicitly confirmed.**
-- **AI analysis:** The repository contains durable enqueue/worker code, queue migrations, and a GitHub Actions worker scheduled every five minutes. Recent worker workflow runs completed successfully. A successful workflow run proves the endpoint returned an accepted response; it does not by itself prove that a real document job was processed successfully. A synthetic test was user-reported successful for project `TEST2026-01`; verify the current job record and deployed functions before relying on production behavior.
-- **Time Chart:** Univer spreadsheet and Process Flow features are present. Spreadsheet data/formulas remain the source of truth. Review the latest master history and run browser acceptance tests before changing chart or dependency behavior.
-- **Data safety:** Keep company/customer documents and credentials out of this public repository. Protect existing Supabase data and RLS. Do not apply migrations merely because a file exists.
+- **Repository:** `hunghoang8711/engineering-knowledge-h871`, branch `main`, currently Public. Keep it Public until the owner explicitly authorizes a visibility change.
+- **Frontend:** `frontend/`; Cloudflare Worker `engineering-knowledge-h871` with Static Assets configured to serve `./frontend`. Last documented production URL: https://engineering-knowledge-h871.hunghoang87121.workers.dev/. GitHub Pages remains a fallback. The 2026-12-06 Cloudflare rollout was user-reported; a fresh live deployment check was not performed in the 2026-12-20 documentation audit.
+- **Backend:** dedicated Supabase project `hwynbpvorlusicgafuxs`, region `ap-southeast-1`; private Storage bucket `h871-project-documents`. Live schema/functions/secrets were not queried in this audit.
+- **Authentication:** username login and separate Administration route exist in source. User reported Viewer, Editor and Admin core tests PASS. The 2026-12-06 GitHub Actions run documented in the deployment notes confirmed deployment of `admin-manage-users` and `username-login`. Disabled-account enforcement still needs full second-browser acceptance and confirmation of migration 0014.
+- **AI:** durable enqueue/worker source, migrations 0007–0009 and a five-minute scheduled workflow exist. PDF analysis is limited to 5 MiB; upload/storage accepts supported Office/PDF formats up to 50 MB. A synthetic test was user-reported successful; current live queue, secrets and approval flag were not rechecked.
+- **Time Chart:** current active baseline is the pre-AND rollback version of `frontend/cycle-time-univer.html`. Both Manual and Formula arrows are dashed (muted gray / cyan); adjacent continuous links are hidden within 0.01 s; stepped orthogonal routing is active. Time Chart AND nodes and the vertical-spacing slider were rolled back and must not be reintroduced without approval.
+- **Open source-audit findings:** `enqueue-analysis` and `check-account-status` still have GitHub Pages-only CORS in source; `enqueue-analysis` also does not check disabled account lifecycle status before its service-role role lookup. See the status audit §8 before relying on those paths from Cloudflare.
+
+Start every new task with [Start Here](knowledge-skills/START_HERE.md), [Project Context](knowledge-skills/PROJECT_CONTEXT.md), [Skill Index](knowledge-skills/SKILL_INDEX.md), and the latest relevant [Project Master History](docs/PROJECT_MASTER_HISTORY.md).
 
 ## Safety principles
 
