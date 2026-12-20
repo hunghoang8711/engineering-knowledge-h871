@@ -85,3 +85,6 @@ The initial bootstrap documentation and early setup instructions are retained in
 - Added unit tests and main-branch CI coverage for the access-control helpers.
 - The updated Edge Function still needs deployment and production acceptance. F-03 (check-account-status) and F-04 (migration 0014 live state) remain open.
 - Details: docs/PROJECT_STATUS_2026-12-20.md and docs/async-analysis-job-contract.md.
+
+ 
+- Validation: GitHub Actions run 50619360072 passed Deno type-check, frontend syntax check and unit tests for the enqueue access-control changes. Production deployment and live acceptance remain outstanding.
