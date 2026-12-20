@@ -134,3 +134,8 @@ Record each result as user-reported, live-verified, CI-verified, source-verified
 - Before the service-role role lookup and queue RPC, enqueue-analysis now checks hub_user_accounts.status. Disabled/unexpected non-active statuses return 403; lifecycle lookup errors fail closed. Missing lifecycle rows remain active for legacy email-account compatibility under migration 0013.
 - Unit tests cover the origin allowlist and lifecycle-status decisions. The main-branch validation workflow now type-checks and runs these tests.
 - Deployment is still required: these commits update GitHub source only. Deploy the enqueue-analysis Edge Function with the manual Supabase workflow and perform the Cloudflare-origin + disabled-existing-session acceptance tests before marking production fixed.
+
+ 
+### Enqueue syntax correction — 2026-12-20
+- The first Deno validation attempt exposed an invalid regex literal in the existing Supabase URL trailing-slash normalization expression.
+- Corrected it to a valid slash-escaped regex in enqueue-analysis/index.ts. The first CI failure belongs to the pre-correction commit; a post-fix CI result is still pending.
