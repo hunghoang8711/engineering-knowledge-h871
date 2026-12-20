@@ -10,7 +10,7 @@ Build and maintain an editable cycle-time tool where spreadsheet data is the sou
 4. Preserve Excel order in the operation list and timeline.
 5. Keep saved chart compatibility; use existing `chart_data` unless a schema change is demonstrably essential.
 6. Do not silently overwrite user-authored formulas or manual links when regenerating automatic suggestions.
-7. Separate formula-derived suggestions (dashed) from user-created dependencies (solid).
+7. Keep Process Flow dependency types distinct in data, but render both dependency types dashed on the Time Chart: Manual muted gray, Formula cyan. Do not confuse Time Chart styling with Process Flow editor styling.
 
 ## Spreadsheet and import workflow
 - Inspect current workbook/sheet lifecycle before changing import code. A recurring bug pattern was reading data from an imported workbook while the visible Univer instance still displayed a different/blank workbook.
@@ -137,3 +137,17 @@ Build and maintain an editable cycle-time tool where spreadsheet data is the sou
 - The first compact AND-junction and adjustable routing-spacing implementation was rolled back after user visual feedback that arrow routing became worse.
 - Active Time Chart frontend was restored to the pre-AND version (same content as commit ab2b9dee). The earlier orthogonal routing and dashed manual/formula styles remain active.
 - Treat AND-node rendering and the spacing slider described above as a rejected experiment, not current behavior. Do not reintroduce unless a revised design is reviewed and explicitly approved.
+
+ 
+## Active production baseline — 2026-12-20 (supersedes earlier routing experiments)
+
+- Active file: `frontend/cycle-time-univer.html`; current baseline blob SHA at audit: `65df40bb4cb5e83b2da86a00f0c92b8b83c52d77`.
+- Dependency source remains `allFlowDependencies(records)`; it merges manual `cycleLogic.dependencies` and formula-derived dependencies, respects dismissed formula suggestions by stable Operation IDs, and merges same-pair formula/manual relationships.
+- Both dependency types render dashed on Time Chart: Manual muted gray; Formula cyan. The underlying dependency type remains distinct for Process Flow editing.
+- Presentation filter: hide an edge only when its target is the immediately next recognized Time Chart record and target Start equals source End within 0.01 s. Keep non-adjacent edges even when their times are contiguous; keep adjacent edges with gap, overlap or reverse timing.
+- Active routing is stepped orthogonal: source bar side → horizontal escape → selected vertical rail → short approach lane above target → final vertical/horizontal entry into target. Candidate rails are checked against intermediate visible bars and penalized for reuse/crowding. This is a heuristic, not a global obstacle-free graph router.
+- The renderer is a read-only SVG projection. It must not change formulas, manual dependency records, stable IDs, saved chart JSON or simulation state.
+- The Time Chart AND-node plus adjustable vertical-spacing slider experiment was rolled back after user feedback that the chart looked worse. It is not active and must not be reintroduced without explicit user approval.
+- The Process Flow editor's own AND-gate behavior is a separate feature and remains part of the existing flow editor. Do not remove or conflate it with the rejected Time Chart overlay experiment.
+- Browser visual QA is mandatory; JavaScript syntax checks alone are insufficient. Record the exact workbook case, screenshots, expected route, actual route and commit.
+
