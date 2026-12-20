@@ -116,3 +116,13 @@ Before changing the live AI pipeline or declaring it production-ready, verify an
 7. Data handling: use synthetic documents unless the owner/company has explicitly approved external AI processing for the relevant real data.
 
 Record each result as user-reported, live-verified, CI-verified, source-verified, or unverified. A successful worker invocation that returns `idle` is not a successful document analysis.
+
+ 
+## Cloudflare-origin and disabled-account source audit — 2026-12-20
+
+- Current frontend source `frontend/navigation.js` invokes `enqueue-analysis` for PDF documents.
+- The current `enqueue-analysis` Edge Function CORS header is fixed to `https://hunghoang8711.github.io`; it does not include the documented Workers production origin `https://engineering-knowledge-h871.hunghoang87121.workers.dev`. This is a source-level CORS defect/risk for analysis requests from the primary Workers-hosted app.
+- The function authenticates the caller and queries `user_roles` through a service-role client for Admin/Editor, but does not check `hub_user_accounts.status`. A disabled user with a still-valid access token may therefore pass this endpoint's role check unless another control blocks it.
+- Required follow-up before production acceptance from Cloudflare: add exact-origin CORS allowlisting; reject disabled lifecycle accounts before enqueue; deploy the function; test with an active Editor and a disabled account with an existing session.
+- Upload limit and AI processing limit are different: frontend Storage upload allows up to 50 MB for supported PDF/Office formats, but the current AI analysis flow is PDF-only and both frontend and worker enforce 5 MiB. Office files are stored but skipped for AI analysis.
+- No live Supabase state, queue records, secret values, approval flag or Gemini free-tier quota was inspected in the 2026-12-20 documentation audit. Do not infer these from repository source or a green scheduled workflow.
