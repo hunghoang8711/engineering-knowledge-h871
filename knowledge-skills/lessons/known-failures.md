@@ -50,3 +50,26 @@ This is a curated failure catalogue. It is not a list of blame; it prevents repe
 - CSS pointer-events and event delegation can silently disable interactive SVG paths.
 - Distinguish network/CDN failures, syntax failures, data/config failures, auth/RLS failures, and render failures. Instrument each stage separately.
 - Before a change, reproduce and identify the failing layer. Do not make speculative schema or UI rewrites.
+
+ 
+## Time Chart dependency-arrow design lessons (2026-12-20 audit)
+
+### Midpoint and full-width detour routing made the chart noisy
+- Direct midpoint connectors crossed unrelated Operation bars and were visually ambiguous.
+- Routing every fallback along the full track edge and across the bottom created long horizontal rails that looked like timeline grid lines.
+- The user-provided yellow reference established the preferred geometry: short horizontal source escape, a vertical routing rail, a short approach near the destination, then a final 90-degree turn into the target.
+- The active implementation uses this stepped orthogonal geometry with candidate rail selection and intermediate-bar checks. It is still heuristic; do not claim global obstacle avoidance.
+- Keep colors/strokes separate from route geometry. Current Time Chart Manual and Formula connectors are both dashed (gray / cyan).
+
+### Manual solid connectors were not stale duplicate graphics
+- The solid gray paths originally represented real manual dependencies in `cycleLogic.dependencies`, not a duplicate SVG overlay.
+- Removing the line visually by deleting the dependency would destroy user-authored Process Flow data.
+- Trace `data-from` / `data-to` back to `allFlowDependencies(records)` before removing any edge.
+- The accepted visual cleanup changed the base stroke to dashed; keep the underlying manual/formula classification intact.
+
+### Time Chart AND node + route-spacing slider experiment was rejected
+- A compact AND junction and adjustable vertical-rail spacing control were briefly implemented.
+- User feedback: the resulting arrows looked worse; the frontend was rolled back to the pre-AND baseline in commit `5b130ac`.
+- Do not reintroduce the Time Chart AND overlay or spacing slider without a new design proposal and explicit approval.
+- The Process Flow editor's own AND gate is a separate, existing behavior and must be preserved.
+
