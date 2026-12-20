@@ -3,9 +3,11 @@ name: H871 AI analysis validation
 on:
   push:
     branches:
+      - main
       - feature/cloud-ai-job-queue-20261030
       - feat/gemini-background-interactions
     paths:
+      - "supabase/functions/enqueue-analysis/**"
       - "supabase/functions/process-analysis-queue/**"
       - "supabase/functions/analyze-document/**"
       - "frontend/navigation.js"
@@ -16,6 +18,7 @@ on:
       - ".github/workflows/h871-ai-analysis-queue.yml"
   pull_request:
     paths:
+      - "supabase/functions/enqueue-analysis/**"
       - "supabase/functions/process-analysis-queue/**"
       - "supabase/functions/analyze-document/**"
       - "frontend/navigation.js"
@@ -32,7 +35,7 @@ permissions:
 jobs:
   validate-analysis-result:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -47,11 +50,25 @@ jobs:
         with:
           deno-version: v2.x
 
-      - name: Type-check worker and pure result module
-        run: deno check supabase/functions/analyze-document/index.ts supabase/functions/process-analysis-queue/index.ts supabase/functions/process-analysis-queue/analysis-result.ts supabase/functions/process-analysis-queue/analysis-result_test.ts supabase/functions/process-analysis-queue/storage-path.ts supabase/functions/process-analysis-queue/storage-path_test.ts
+      - name: Type-check enqueue endpoint, worker and pure modules
+        run: >-
+          deno check
+          supabase/functions/enqueue-analysis/index.ts
+          supabase/functions/enqueue-analysis/access-control.ts
+          supabase/functions/enqueue-analysis/access-control_test.ts
+          supabase/functions/analyze-document/index.ts
+          supabase/functions/process-analysis-queue/index.ts
+          supabase/functions/process-analysis-queue/analysis-result.ts
+          supabase/functions/process-analysis-queue/analysis-result_test.ts
+          supabase/functions/process-analysis-queue/storage-path.ts
+          supabase/functions/process-analysis-queue/storage-path_test.ts
 
       - name: Check frontend JavaScript syntax
         run: node --check frontend/navigation.js
 
       - name: Run unit tests
-        run: deno test --allow-net supabase/functions/process-analysis-queue/analysis-result_test.ts supabase/functions/process-analysis-queue/storage-path_test.ts
+        run: >-
+          deno test --allow-net
+          supabase/functions/enqueue-analysis/access-control_test.ts
+          supabase/functions/process-analysis-queue/analysis-result_test.ts
+          supabase/functions/process-analysis-queue/storage-path_test.ts
