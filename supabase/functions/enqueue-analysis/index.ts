@@ -5,6 +5,11 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders, isAccountActive, isAllowedOrigin } from "./access-control.ts";
 
+// Supabase Edge Runtime provides this global; declare it for standalone Deno checks.
+declare const EdgeRuntime: {
+  waitUntil(promise: Promise<unknown>): void;
+};
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function wakeQueueWorker(supabaseUrl: string, workerSecret: string, jobId: string) {
