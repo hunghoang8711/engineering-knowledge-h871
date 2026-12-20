@@ -289,3 +289,8 @@ Not performed:
 - No repository visibility change.
 
 This document is a current-state and continuation reference. The chronological source of decisions remains `docs/PROJECT_MASTER_HISTORY.md`; reusable methods remain in `knowledge-skills/`.
+
+ 
+### Validation update — 2026-12-20
+- First CI run (50619160819) failed at Deno type-check because the enqueue worker URL trailing-slash regex was already malformed in the source baseline. Corrected the expression in enqueue-analysis/index.ts to use the valid slash-escape pattern.
+- The final corrected commit is f3a6f0943e4aba3f25a6d1d2ecd76fea196ac101. A post-fix CI run has not yet been observed; tests must remain marked pending.
