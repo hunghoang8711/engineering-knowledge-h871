@@ -77,3 +77,11 @@ The initial bootstrap documentation and early setup instructions are retained in
 - Workers Builds deploy command: `npx wrangler deploy`; build command remains empty because the frontend is static HTML/CSS/JavaScript.
 - Keep the GitHub Pages workflow intact as a fallback until Cloudflare and Supabase acceptance checks are complete.
 - See [Cloudflare Workers deployment](docs/cloudflare-workers-deployment.md) for the deployment boundary and verification checklist.
+
+ 
+### Latest F-01/F-02 source fixes (2026-12-20)
+
+- enqueue-analysis now has exact GitHub Pages + Cloudflare CORS allowlisting and rejects disabled lifecycle accounts before privileged role lookup/job creation.
+- Added unit tests and main-branch CI coverage for the access-control helpers.
+- The updated Edge Function still needs deployment and production acceptance. F-03 (check-account-status) and F-04 (migration 0014 live state) remain open.
+- Details: docs/PROJECT_STATUS_2026-12-20.md and docs/async-analysis-job-contract.md.
