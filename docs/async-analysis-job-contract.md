@@ -139,3 +139,9 @@ Record each result as user-reported, live-verified, CI-verified, source-verified
 ### Enqueue syntax correction — 2026-12-20
 - The first Deno validation attempt exposed an invalid regex literal in the existing Supabase URL trailing-slash normalization expression.
 - Corrected it to a valid slash-escaped regex in enqueue-analysis/index.ts. The first CI failure belongs to the pre-correction commit; a post-fix CI result is still pending.
+
+ 
+### Validation result — 2026-12-20
+- GitHub Actions run 50619360072 (run number 88) passed: Deno type-check, frontend JavaScript syntax check, and all unit tests including enqueue access-control tests.
+- The EdgeRuntime.waitUntil global is explicitly declared for standalone Deno type-checking; Supabase Edge Runtime supplies it at runtime.
+- Production deployment and live tests from Cloudflare/GitHub Pages remain outstanding.
