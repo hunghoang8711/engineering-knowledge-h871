@@ -3,18 +3,7 @@
 // It then wakes the queue worker in the Edge Runtime background; the worker owns
 // private-file access and Gemini submission/polling.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://hunghoang8711.github.io",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
+import { getCorsHeaders, isAccountActive, isAllowedOrigin } from "./access-control.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -56,6 +45,17 @@ function wakeQueueWorker(supabaseUrl: string, workerSecret: string, jobId: strin
 }
 
 Deno.serve(async (req) => {
+  const origin = req.headers.get("Origin");
+  const corsHeaders = getCorsHeaders(origin);
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+
+  // CORS allowlisting is not authentication. Reject browser requests carrying
+  // an unlisted Origin, while preserving origin-less trusted server calls.
+  if (!isAllowedOrigin(origin)) return json({ error: "ORIGIN_NOT_ALLOWED" }, 403);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "METHOD_NOT_ALLOWED" }, 405);
 
@@ -103,6 +103,20 @@ Deno.serve(async (req) => {
 
   const { data: userData, error: userError } = await userClient.auth.getUser();
   if (userError || !userData.user) return json({ error: "INVALID_SESSION" }, 401);
+
+  // Check account lifecycle before the privileged role lookup and queue RPC.
+  // A missing row remains active for legacy email accounts (migration 0013 contract).
+  // Fail closed if the lifecycle table cannot be read.
+  const { data: accountRow, error: accountError } = await adminClient
+    .from("hub_user_accounts")
+    .select("status")
+    .eq("user_id", userData.user.id)
+    .maybeSingle();
+
+  if (accountError) return json({ error: "ACCOUNT_STATUS_LOOKUP_FAILED" }, 500);
+  if (!isAccountActive(accountRow?.status)) {
+    return json({ error: "ACCOUNT_DISABLED" }, 403);
+  }
 
   const { data: roleRow, error: roleError } = await adminClient
     .from("user_roles")
