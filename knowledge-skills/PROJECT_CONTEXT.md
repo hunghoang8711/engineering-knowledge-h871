@@ -1,4 +1,50 @@
-# Current implementation update — 2026-12-05
+# Current implementation update — 2026-12-20
+
+> This is the current handover snapshot. For full evidence, open [Project Status & Engineering Handover](../docs/PROJECT_STATUS_2026-12-20.md) and [Project Master History](../docs/PROJECT_MASTER_HISTORY.md). Older dated snapshots below are historical and must not override this section.
+
+## Repository and deployment
+- Repository: `hunghoang8711/engineering-knowledge-h871`, branch `main`, Public at audit time.
+- Cloudflare Worker: `engineering-knowledge-h871`; last documented production URL: `https://engineering-knowledge-h871.hunghoang87121.workers.dev/`.
+- Static asset root: `frontend/`; GitHub Pages remains a fallback.
+- Last user-reported Cloudflare rollout checkpoint: 2026-12-06. No fresh live deployment verification was performed on 2026-12-20.
+- Keep the repository Public and Pages fallback enabled unless the user explicitly approves a later change.
+
+## Supabase and authentication
+- Dedicated project: `hwynbpvorlusicgafuxs`, region `ap-southeast-1`; private bucket `h871-project-documents`.
+- Roles: admin/editor/viewer. User reported core Viewer, Editor and Admin production tests PASS.
+- Migration 0012 username mapping and migration 0013 account lifecycle are present; 0013 was user-reported applied.
+- 2026-12-06 GitHub Actions run `47623593035` confirmed deployment of `admin-manage-users` and `username-login`.
+- Migration 0014 and full disabled-account enforcement across a second browser remain unverified. Inspect live migration/policy state before applying anything.
+- Source audit findings: `enqueue-analysis` does not check disabled account status before service-role role lookup; `check-account-status` has Pages-only CORS and no confirmed frontend call site in the inspected primary modules.
+
+## AI analysis
+- Durable queue source, migrations 0007–0009, enqueue/worker Edge Functions and five-minute scheduled GitHub Actions workflow are present.
+- Upload supports PDF/Word/Excel/PowerPoint up to 50 MB. Current AI reader is PDF-only, with a 5 MiB processing limit.
+- User-reported synthetic PDF test passed for `TEST2026-01`; do not generalize to all production files.
+- Current queue rows, secrets, Gemini model/free quota and `H871_GEMINI_DATA_PROCESSING_APPROVED` were not checked in the 2026-12-20 audit.
+- Source audit: enqueue function CORS currently allows only GitHub Pages although the documented primary frontend origin is Cloudflare Workers.
+
+## Time Chart active baseline
+- Source: `frontend/cycle-time-univer.html`; active blob SHA `65df40bb4cb5e83b2da86a00f0c92b8b83c52d77`.
+- Univer 1.4.0 + ExcelJS; workbook remains source of truth; stable Operation IDs and workflow references are required.
+- Process Flow keeps editable manual dependencies and dismissible formula-derived suggestions; simulation and cycle-boundary logic must remain unchanged by visual-only edits.
+- Time Chart arrows: both Manual and Formula styles are dashed (gray / cyan); adjacent continuous recognized operations are suppressed at 0.01 s tolerance; stepped orthogonal routing is active.
+- Time Chart AND nodes and the vertical spacing slider were rolled back on 2026-12-06. Do not reapply without explicit approval.
+- The Process Flow editor's own AND gate is a separate, existing feature; preserve it.
+
+## Working rules
+- Inspect current main, current source and latest history before every change.
+- Make small, isolated changes; preserve data, stable IDs, schema, RLS and saved chart compatibility.
+- Do not infer live deployment from source or CI. Label evidence as source-verified, CI-verified, user-reported or live-verified.
+- Keep all work free-first; never enable billing or paid fallbacks.
+- Update the relevant skill and Master History after every meaningful implementation or decision.
+
+---
+
+# Historical snapshot — 2026-12-05
+
+> The following snapshot is retained for chronology. Where it conflicts with the current 2026-12-20 handover above, use the current handover and verify the live system.
+
 
 > This update supersedes older date/status statements below where repository source or later user-confirmed results provide newer evidence. Always verify the live Supabase state before backend changes.
 
