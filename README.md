@@ -2,7 +2,7 @@
 
 A free-first engineering knowledge base for automation machine design: projects, customers, technical documents, calculations, lessons learned, and searchable knowledge.
 
-## Current project status — 2026-12-20
+## Current project status — 2026-12-21
 
 The canonical current-state audit and continuation handover is [H871 Project Status & Engineering Handover](docs/PROJECT_STATUS_2026-12-20.md). It supersedes older status snapshots where later source inspection or user-confirmed evidence exists.
 
@@ -12,7 +12,7 @@ The canonical current-state audit and continuation handover is [H871 Project Sta
 - **Authentication:** username login and separate Administration route exist in source. User reported Viewer, Editor and Admin core tests PASS. The 2026-12-06 GitHub Actions run documented in the deployment notes confirmed deployment of `admin-manage-users` and `username-login`. Disabled-account enforcement still needs full second-browser acceptance and confirmation of migration 0014.
 - **AI:** durable enqueue/worker source, migrations 0007–0009 and a five-minute scheduled workflow exist. PDF analysis is limited to 5 MiB; upload/storage accepts supported Office/PDF formats up to 50 MB. A synthetic test was user-reported successful; current live queue, secrets and approval flag were not rechecked.
 - **Time Chart:** current active baseline is the pre-AND rollback version of `frontend/cycle-time-univer.html`. Both Manual and Formula arrows are dashed (muted gray / cyan); adjacent continuous links are hidden within 0.01 s; stepped orthogonal routing is active. Time Chart AND nodes and the vertical-spacing slider were rolled back and must not be reintroduced without approval.
-- **Open source-audit findings:** `enqueue-analysis` and `check-account-status` still have GitHub Pages-only CORS in source; `enqueue-analysis` also does not check disabled account lifecycle status before its service-role role lookup. See the status audit §8 before relying on those paths from Cloudflare.
+- **F-01/F-02:** the `enqueue-analysis` source fixes for Cloudflare CORS and disabled-account lifecycle checks passed CI (Actions run `50619360072`, run 88). The owner reported successful Supabase deployment on 2026-12-21 after rotating the `SUPABASE_ACCESS_TOKEN` GitHub secret. Production acceptance tests remain pending; do not claim the end-to-end behavior is verified yet.
 
 Start every new task with [Start Here](knowledge-skills/START_HERE.md), [Project Context](knowledge-skills/PROJECT_CONTEXT.md), [Skill Index](knowledge-skills/SKILL_INDEX.md), and the latest relevant [Project Master History](docs/PROJECT_MASTER_HISTORY.md).
 
@@ -79,12 +79,12 @@ The initial bootstrap documentation and early setup instructions are retained in
 - See [Cloudflare Workers deployment](docs/cloudflare-workers-deployment.md) for the deployment boundary and verification checklist.
 
  
-### Latest F-01/F-02 source fixes (2026-12-20)
+### F-01/F-02 deployment update (2026-12-21)
 
 - enqueue-analysis now has exact GitHub Pages + Cloudflare CORS allowlisting and rejects disabled lifecycle accounts before privileged role lookup/job creation.
 - Added unit tests and main-branch CI coverage for the access-control helpers.
-- The updated Edge Function still needs deployment and production acceptance. F-03 (check-account-status) and F-04 (migration 0014 live state) remain open.
+- The updated Edge Function has now been deployed successfully according to the owner. Production acceptance remains open. Separately review `check-account-status` and migration 0014 before declaring global disabled-account enforcement complete.
 - Details: docs/PROJECT_STATUS_2026-12-20.md and docs/async-analysis-job-contract.md.
 
  
-- Validation: GitHub Actions run 50619360072 passed Deno type-check, frontend syntax check and unit tests for the enqueue access-control changes. Production deployment and live acceptance remain outstanding.
+- Validation: GitHub Actions run `50619360072` passed Deno type-check, frontend syntax check and unit tests. The owner subsequently confirmed successful `enqueue-analysis` deployment after replacing an invalid Supabase PAT in the GitHub Actions secret. Live CORS/account/AI acceptance remains outstanding.
