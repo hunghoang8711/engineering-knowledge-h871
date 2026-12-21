@@ -230,14 +230,16 @@ These are source-level findings, not claims that a live failure was reproduced.
 - Fixed in supabase/functions/enqueue-analysis/access-control.ts and imported by index.ts.
 - Exact allowlist now includes GitHub Pages and https://engineering-knowledge-h871.hunghoang87121.workers.dev; no wildcard and no reflection of unlisted origins.
 - Vary: Origin is included. Origin-less server-to-server requests remain supported. Requests carrying an unlisted Origin are rejected with HTTP 403.
-- Remaining acceptance: deploy enqueue-analysis to Supabase and test OPTIONS + POST from the Cloudflare production origin and GitHub Pages. Source fix alone does not change the live Edge Function.
+- Deployment: owner confirmed successful Supabase deployment of `enqueue-analysis` on 2026-12-21 after rotating the GitHub Actions Supabase PAT.
+- Remaining acceptance: test OPTIONS + POST from the Cloudflare production origin and GitHub Pages, plus an unlisted Origin returning HTTP 403. Deployment success is not runtime acceptance.
 
 ### F-02 — Disabled-account status in enqueue authorization — source fix committed
 
 - enqueue-analysis now queries hub_user_accounts.status with the service-role client immediately after validating the bearer session and before querying user_roles or calling the enqueue RPC.
 - disabled and any unexpected non-active status are rejected with HTTP 403 (ACCOUNT_DISABLED). A lifecycle lookup error fails closed with HTTP 500; no job is created.
 - Missing lifecycle rows remain active for backward compatibility with legacy email accounts, matching migration 0013 and has_hub_role semantics.
-- Remaining acceptance: deploy the updated function, then test an active Editor, a disabled user with an already-issued JWT, a legacy email account with no lifecycle row, and verify no job row is created for the disabled user.
+- Deployment: owner confirmed successful Supabase deployment of the updated function on 2026-12-21.
+- Remaining acceptance: test an active Editor, a disabled user with an already-issued JWT, a legacy email account with no lifecycle row, and verify no job row is created for the disabled user.
 
 ### F-03 — Account-status function CORS and deployment path are incomplete for Cloudflare
 
@@ -268,8 +270,8 @@ These are source-level findings, not claims that a live failure was reproduced.
 
 ## 10. Current next-work priority
 
-1. Deploy the updated enqueue-analysis function and complete F-01/F-02 production acceptance tests.
-2. Decide whether check-account-status is the intended frontend guard; if yes, resolve F-03 and verify F-04.
+1. Complete F-01/F-02 production acceptance tests for the already-deployed `enqueue-analysis` function.
+2. Decide whether `check-account-status` is the intended frontend guard; if yes, resolve F-03 and verify F-04.
 3. Run a controlled account-disable test in two browsers, including direct protected data reads and private file access.
 4. Run one synthetic PDF end-to-end analysis from the Cloudflare production origin; inspect job and analysis records, not only the Actions status.
 5. Re-run Time Chart visual regression tests on the active pre-AND baseline before any connector changes.
