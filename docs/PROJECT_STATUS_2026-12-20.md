@@ -302,3 +302,49 @@ This document is a current-state and continuation reference. The chronological s
 - Frontend JavaScript syntax check passed.
 - Unit tests passed, including the new exact-origin and lifecycle-status tests.
 - This validates repository source only; the Supabase Edge Function still needs deployment and production-origin/disabled-session acceptance.
+
+
+## 2026-12-21 — F-01/F-02 deployment recovery and current handover
+
+### User-confirmed deployment result
+- The owner reported that the manual GitHub Actions workflow successfully deployed the updated Supabase Edge Function `enqueue-analysis` to project `hwynbpvorlusicgafuxs` after replacing the GitHub Actions secret `SUPABASE_ACCESS_TOKEN` with a newly generated Supabase Personal Access Token.
+- The previous deployment attempt failed before function deployment when Supabase CLI tried to list functions and received HTTP 401 `Invalid access token`. This was an authentication/secret problem, not an F-01/F-02 source-code defect.
+- The deprecation warning for `--project-ref` was not the cause of the failure. Do not change deployment behavior solely because of that warning; update CLI syntax separately when intentionally maintaining the workflow.
+- Successful deployment is user-reported evidence that the deployment workflow completed. It is not a live test of CORS headers, account lifecycle enforcement, queue RPC behavior, or browser AI analysis.
+
+### F-01 — enqueue-analysis CORS source fix
+- Exact allowlist: `https://hunghoang8711.github.io` and `https://engineering-knowledge-h871.hunghoang87121.workers.dev`.
+- Adds `Vary: Origin`; does not use wildcard CORS or reflect arbitrary origins.
+- Rejects unlisted Origin values with HTTP 403 `ORIGIN_NOT_ALLOWED`; origin-less trusted server-to-server calls remain supported.
+- Allowed preflight requests return CORS headers. Production preflight responses still require browser/network acceptance evidence.
+
+### F-02 — disabled-account check in enqueue-analysis
+- After Supabase Auth validates the bearer JWT, the function reads `hub_user_accounts.status` before the privileged `user_roles` lookup and before the enqueue RPC.
+- Disabled and unexpected non-active statuses return HTTP 403 `ACCOUNT_DISABLED`.
+- Lifecycle lookup errors fail closed with HTTP 500 `ACCOUNT_STATUS_LOOKUP_FAILED`.
+- Missing lifecycle rows remain active for legacy email-account compatibility under the migration 0013 contract.
+- This protects the AI enqueue endpoint; it does not by itself prove global session revocation, direct table/RLS protection, private Storage access enforcement, or logout in every open browser.
+
+### Validation evidence
+- GitHub Actions run `50619360072` (run 88) passed Deno type-check, frontend navigation syntax validation, and unit tests including access-control tests.
+- User then reported successful deployment of `enqueue-analysis` after repairing the Supabase access token.
+- Production acceptance remains pending: allowed-origin preflight from Cloudflare and GitHub Pages, forbidden-origin rejection, active Editor enqueue, disabled account using an already-issued JWT, no queue row for disabled user, and legacy account without lifecycle row.
+- No SQL migration was required for F-01/F-02 deployment. Do not run migration 0014 or any other migration as part of this fix without a separate live-schema preflight and explicit need.
+
+### Supabase deployment troubleshooting lesson
+1. A Supabase CLI error `unexpected list functions status 401: Invalid access token` occurs during Supabase API authentication; it is not evidence that the Edge Function source is invalid.
+2. Verify the GitHub Actions repository secret is named exactly `SUPABASE_ACCESS_TOKEN` and contains a valid Supabase Personal Access Token (not anon/publishable key, service-role key, or user JWT).
+3. Generate the PAT from the Supabase account that has access to the target project; update the existing repository secret value without changing its name.
+4. Re-run the manual workflow on `main` with target `enqueue-analysis` and confirm the deploy job succeeds.
+5. Never paste the PAT into chat, source files, workflow logs, issues, or documentation. Never record the token value.
+
+### Current next actions
+- First perform a real PDF AI Analysis request from the Cloudflare production site using an active Editor/Admin account and capture the visible result/job status.
+- Then perform controlled CORS and disabled-account acceptance tests. Use a test account/document where possible; avoid creating test jobs with confidential company documents.
+- Separately verify the account-disable behavior across an already-open second browser, direct RLS reads, and private document downloads. Do not equate enqueue protection with full account revocation.
+- Review the remaining source/live findings for `check-account-status` and migration 0014 before claiming the entire disabled-account system is complete.
+
+### Evidence boundary
+- Source and CI: verified in repository/Actions as recorded above.
+- Supabase deployment: user-reported successful on 2026-12-21.
+- Production HTTP behavior and end-to-end AI result: not yet confirmed in this update.
