@@ -2,6 +2,14 @@
 
 > This is the current handover snapshot. For full evidence, open [Project Status & Engineering Handover](../docs/PROJECT_STATUS_2026-12-20.md) and [Project Master History](../docs/PROJECT_MASTER_HISTORY.md). Older dated snapshots below are historical and must not override this section.
 
+## Latest update — 2026-12-21
+- F-01/F-02 fixes in `supabase/functions/enqueue-analysis` are committed and CI-verified. Exact GitHub Pages + Cloudflare origin allowlist is active in source; unlisted origins are rejected; disabled lifecycle accounts are blocked before privileged role lookup/enqueue; lifecycle lookup errors fail closed; missing lifecycle rows remain compatible with legacy email accounts.
+- GitHub Actions validation run `50619360072` (run 88) passed Deno type-check, frontend syntax check and unit tests.
+- Owner confirmed that Supabase deployment of `enqueue-analysis` succeeded after replacing the invalid `SUPABASE_ACCESS_TOKEN` GitHub Actions secret with a valid Supabase Personal Access Token.
+- Deployment troubleshooting lesson: HTTP 401 `Invalid access token` at Supabase CLI's function-list stage is an authentication/secret issue, not a function-code failure. Secret name must remain exactly `SUPABASE_ACCESS_TOKEN`; never expose its value.
+- Production acceptance is still pending: allowed-origin preflights, forbidden-origin 403, active Editor 202, disabled existing-session 403/no queue row, legacy account compatibility, and an actual synthetic PDF analysis from Cloudflare.
+- Do not claim global disabled-account logout/revocation is complete from this endpoint fix alone. Verify `check-account-status`, migration 0014 live state, direct RLS reads, private Storage access and second-browser behavior separately.
+
 ## Repository and deployment
 - Repository: `hunghoang8711/engineering-knowledge-h871`, branch `main`, Public at audit time.
 - Cloudflare Worker: `engineering-knowledge-h871`; last documented production URL: `https://engineering-knowledge-h871.hunghoang87121.workers.dev/`.
