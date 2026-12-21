@@ -27,7 +27,7 @@ H871 is a free-first, project-centric Engineering Knowledge Hub for industrial a
 | Disabled-account enforcement | Migrations 0013/0014 and `check-account-status` source exist | 0013 was user-reported run; 0014 and the account-status function's live deployment/acceptance remain unverified. |
 | AI analysis | Durable queue, enqueue/worker functions, migrations 0007–0009 and scheduled GitHub workflow exist | A synthetic document test was user-reported successful. Current secrets, approval flag, live queue state and latest end-to-end job were not rechecked. |
 | Time Chart | Univer-based Cycle Time Builder, Process Flow, simulation and saved chart source exist | Current active arrow baseline is the pre-AND rollback version described below. Browser visual acceptance remains user-driven. |
-| Security / CORS | Auth functions allow GitHub Pages and Cloudflare origins | Source review found two remaining Cloudflare-origin compatibility risks in `enqueue-analysis` and `check-account-status`; see §8. |
+| Security / CORS | `enqueue-analysis` now has exact GitHub Pages + Cloudflare origin allowlisting and lifecycle enforcement in source; CI passed and owner confirmed Supabase deployment on 2026-12-21. | Production preflight and disabled-existing-session acceptance remain pending; separately verify `check-account-status` and migration 0014. |
 
 **Evidence labels used below**
 - **Source-verified:** confirmed in current committed repository files.
