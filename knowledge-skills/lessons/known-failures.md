@@ -73,3 +73,13 @@ This is a curated failure catalogue. It is not a list of blame; it prevents repe
 - Do not reintroduce the Time Chart AND overlay or spacing slider without a new design proposal and explicit approval.
 - The Process Flow editor's own AND gate is a separate, existing behavior and must be preserved.
 
+
+
+## Supabase Edge Function deploy failed with HTTP 401 (2026-12-21)
+
+- Symptom: GitHub Actions reached the deploy step but Supabase CLI failed with `unexpected list functions status 401: Invalid access token`.
+- Diagnosis: the Supabase Management API rejected the configured `SUPABASE_ACCESS_TOKEN`. This is a deployment credential problem, not evidence of a bad Edge Function, invalid project ref, or missing SQL migration.
+- Recovery that worked: generate a new Supabase Personal Access Token from the account that can access the target project; update the existing GitHub repository Actions secret `SUPABASE_ACCESS_TOKEN`; rerun the manual deployment workflow on `main` for `enqueue-analysis`. Owner confirmed deployment success afterward.
+- The `--project-ref` deprecation warning was not causal. Do not change source or migrations to address an authentication 401.
+- Prevention: keep the secret name stable, use only a Supabase PAT for CLI Management API authentication, and never expose the token in chat, commits, workflow output, or docs.
+- Acceptance boundary: deployment success is not a substitute for runtime tests of CORS, disabled-account rejection, durable queue behavior, or AI completion.
