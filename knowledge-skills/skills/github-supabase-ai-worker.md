@@ -55,3 +55,21 @@
 - Recent Actions worker invocations completed successfully. Inspect safe response status fields and durable queue/analysis records before claiming an actual analysis succeeded; an `idle` response is not a processed job.
 - User-reported synthetic success for `TEST2026-01` / `H871_Gemini_Synthetic_Test.pdf` applies only to that sample.
 - Verify `H871_GEMINI_DATA_PROCESSING_APPROVED=true`, worker secret, Supabase secrets, queue migration state, and configured free-tier model before live processing. Do not infer secret configuration from a green workflow.
+
+
+## Supabase Edge Function deployment authentication failure (2026-12-21)
+
+- Symptom: GitHub Actions reports `unexpected list functions status 401: {"message":"Invalid access token"}` before the deploy command can upload the function.
+- Root cause class: Supabase CLI cannot authenticate its Management API request with the configured `SUPABASE_ACCESS_TOKEN`. This is separate from Supabase project ref, Edge Function code, database schema, and browser JWTs.
+- Recovery: create a new Supabase Personal Access Token from an account with access to the target project; update the repository Actions secret named exactly `SUPABASE_ACCESS_TOKEN`; rerun the manual deploy workflow on `main` with the desired target.
+- Do not substitute the Supabase anon/publishable key, service-role key, or an end-user access JWT. Do not rename the secret or expose its value.
+- The CLI warning that `--project-ref` is deprecated is informational and was not the cause of the 401. Treat CLI syntax modernization as separate maintenance.
+- Evidence distinction: a successful workflow/deploy proves the selected Edge Function was deployed according to the workflow; it does not prove CORS, JWT lifecycle checks, queue creation, or end-to-end AI behavior. Run explicit production acceptance tests.
+
+## H871 F-01/F-02 current checkpoint (2026-12-21)
+
+- `enqueue-analysis` has exact Cloudflare Workers + GitHub Pages CORS allowlisting and disabled-account lifecycle enforcement before privileged role lookup/enqueue.
+- CI run `50619360072` (run 88) passed Deno type-check, frontend syntax check, and unit tests.
+- Owner confirmed successful deployment after rotating the Supabase PAT stored in GitHub Actions.
+- Still test: preflight from both allowed origins; unlisted origin 403; active Editor enqueue 202; disabled account with existing JWT 403 and no queue record; legacy email account with no lifecycle row remains supported; synthetic PDF end-to-end analysis.
+- This endpoint-level fix is not equivalent to revoking all existing sessions or proving RLS/private Storage enforcement. Verify the separate account-status and migration 0014 paths.
