@@ -121,9 +121,10 @@ Record each result as user-reported, live-verified, CI-verified, source-verified
 ## Cloudflare-origin and disabled-account source audit — 2026-12-20
 
 - Current frontend source `frontend/navigation.js` invokes `enqueue-analysis` for PDF documents.
-- The current `enqueue-analysis` Edge Function CORS header is fixed to `https://hunghoang8711.github.io`; it does not include the documented Workers production origin `https://engineering-knowledge-h871.hunghoang87121.workers.dev`. This is a source-level CORS defect/risk for analysis requests from the primary Workers-hosted app.
-- The function authenticates the caller and queries `user_roles` through a service-role client for Admin/Editor, but does not check `hub_user_accounts.status`. A disabled user with a still-valid access token may therefore pass this endpoint's role check unless another control blocks it.
-- Required follow-up before production acceptance from Cloudflare: add exact-origin CORS allowlisting; reject disabled lifecycle accounts before enqueue; deploy the function; test with an active Editor and a disabled account with an existing session.
+- Historical finding: the 2026-12-20 source audit found Pages-only CORS and no disabled-account lifecycle check in `enqueue-analysis`. Both source findings were fixed in the F-01/F-02 change set.
+- Current source uses exact GitHub Pages + Cloudflare Workers origin allowlisting, rejects unlisted origins, and checks lifecycle status before privileged role lookup/enqueue.
+- Owner confirmed successful Supabase deployment on 2026-12-21 after rotating the invalid GitHub Actions `SUPABASE_ACCESS_TOKEN` PAT.
+- Remaining acceptance: test both allowed-origin preflights, unlisted-origin 403, active Editor enqueue, disabled existing-session 403 with no queue row, and legacy email-account compatibility.
 - Upload limit and AI processing limit are different: frontend Storage upload allows up to 50 MB for supported PDF/Office formats, but the current AI analysis flow is PDF-only and both frontend and worker enforce 5 MiB. Office files are stored but skipped for AI analysis.
 - No live Supabase state, queue records, secret values, approval flag or Gemini free-tier quota was inspected in the 2026-12-20 documentation audit. Do not infer these from repository source or a green scheduled workflow.
 
@@ -144,4 +145,4 @@ Record each result as user-reported, live-verified, CI-verified, source-verified
 ### Validation result — 2026-12-20
 - GitHub Actions run 50619360072 (run number 88) passed: Deno type-check, frontend JavaScript syntax check, and all unit tests including enqueue access-control tests.
 - The EdgeRuntime.waitUntil global is explicitly declared for standalone Deno type-checking; Supabase Edge Runtime supplies it at runtime.
-- Production deployment and live tests from Cloudflare/GitHub Pages remain outstanding.
+- Owner confirmed deployment of `enqueue-analysis` on 2026-12-21. Production live tests from Cloudflare/GitHub Pages remain outstanding.
