@@ -2,7 +2,7 @@
 
 ## Latest project snapshot
 
-Before starting work, open [H871 Project Status & Engineering Handover](../docs/PROJECT_STATUS_2026-12-20.md). It records the current repository/hosting posture, Supabase and authentication evidence, AI pipeline limits, active Time Chart baseline, rolled-back experiments and source-audit findings. Then read Project Context, Skill Index and the relevant dated Master History entry.
+Before starting work, open [H871 Project Status & Engineering Handover](../docs/PROJECT_STATUS_2026-12-20.md) and read its latest 2026-12-21 deployment update. It records the current repository/hosting posture, Supabase and authentication evidence, AI pipeline limits, active Time Chart baseline, rolled-back experiments and source-audit findings. Then read Project Context, Skill Index and the relevant dated Master History entry.
 
 ## Objective
 Resume H871 work with minimum repeated discovery and without damaging existing project data or working features.
