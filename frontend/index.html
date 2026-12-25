@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#111827" />
   <meta name="description" content="H871 Engineering Knowledge Hub for automation engineering projects, documents, calculations, and lessons learned." />
   <title>Engineering Knowledge Hub | H871</title>
-  <link rel="stylesheet" href="./styles.css?v=20261206-admin-page-v1" />
+  <link rel="stylesheet" href="./styles.css?v=20261225-perf1" />
 <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg?v=20261110-crop1" sizes="any">
   <link rel="apple-touch-icon" href="./assets/brand/logo.png?v=20261109-logo2">
   </head>
@@ -51,7 +51,7 @@
       </nav>
       <div class="sidebar-foot">
         <span class="status-dot"></span>
-        <span id="connection-status">Supabase not configured</span>
+        <span id="connection-status">Connecting…</span>
       </div>
     </aside>
 
@@ -207,9 +207,9 @@
       <form id="profile-password-form" class="record-form profile-form"><h3>Change password</h3><label for="profile-new-password">New password</label><input id="profile-new-password" type="password" minlength="10" maxlength="128" autocomplete="new-password" required placeholder="10–128 characters"><label for="profile-confirm-password">Confirm new password</label><input id="profile-confirm-password" type="password" minlength="10" maxlength="128" autocomplete="new-password" required placeholder="Repeat new password"><button type="submit">Update password</button><p class="form-feedback" id="profile-password-feedback" role="status"></p></form></section><footer>H871 Engineering Knowledge Hub <span>·</span> Supabase-connected MVP <span>·</span> Keep confidential source files outside GitHub</footer>
     </main>
   </div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
   <script src="./supabase-config.js"></script>
-  <script src="./app.js?v=20261206-admin-nav-v1"></script>
-  <script src="./navigation.js?v=20261107-direct-route-no-flash1"></script>
+  <script src="./app.js?v=20261225-perf1"></script>
+  <script src="./navigation.js?v=20261225-perf1"></script>
 </body>
 </html>

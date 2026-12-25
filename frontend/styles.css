@@ -91,11 +91,9 @@
 
 
 /* Smooth, restrained motion for H871 workspace */
-@keyframes h871-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @keyframes h871-soft-glow{0%,100%{box-shadow:0 8px 25px #0001}50%{box-shadow:0 12px 30px #22d3ee0b}}
-.module-workspace,.profile-workspace,.search-panel,.project-detail-header,.detail-section,.project-card,.customer-card,.metric-card,.panel,.record-form{
-  animation:h871-enter .32s cubic-bezier(.2,.7,.2,1) both;
-}
+/* Entrance animation removed (2026-12-25): opacity:0 start replayed on every page load and on every
+   re-rendered card, which read as flicker. Do not reintroduce load-time fade-ins on page/list containers. */
 .project-card,.customer-card,.metric-card,.nav-item,.module-create-toggle,.back-button,.project-open,.project-expand,.account-menu button{
   transition:transform .2s ease,border-color .2s ease,background-color .2s ease,box-shadow .2s ease,opacity .2s ease;
 }
