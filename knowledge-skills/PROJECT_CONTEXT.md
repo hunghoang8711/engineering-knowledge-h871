@@ -149,6 +149,11 @@ Core user context: automation machine design engineer. Discuss project work in V
 - Creo Lisp tooling discussions include density/material diagnostics, assembly part filtering, results-browser selection, Select All, Apply, and BOM-like selectable results. User reported prior failures involving undefined `SEL_ITEM-P`, command-line invocation, and host-window embedding. Exact final code state must be retrieved from the relevant GitHub files before further edits.
 - User prefers reusable versioned Lisp files (e.g. ver02/ver03) integrated into main knowledge repository, rather than creating a branch for each iteration. Consolidate source, skills, tests, and lessons in one coherent location.
 
+## Frontend performance state (2026-12-25)
+- Site is multi-page; each navigation reloads scripts and repeats auth + data loading. Items 1–3 of the performance audit are done in commit `e91af2b`: entrance animation removed, one shared asset version (`20261225-perf1`) on all pages, `supabase-js` pinned to 2.120.0, neutral “Connecting…” sidebar text. Source/syntax-verified only; browser acceptance pending.
+- Remaining backlog: shared Supabase client and fewer role lookups, parallel/lazy list queries, `sessionStorage` stale-while-revalidate cache, relaxing `check-account-status` polling (owner decision), optional single-page shell. Details: `skills/frontend-navigation-performance.md` and `docs/PROJECT_MASTER_HISTORY.md` (2026-12-25).
+- When changing any shared asset, bump the version string in every HTML page in the same commit.
+
 ## Source of truth and limitations
 Detailed chronology: `docs/PROJECT_MASTER_HISTORY.md`. It contains extensive implementation notes and test status through 2026-11-14. Git commit history contains additional proof of individual code/documentation changes.
 This package is based on retained project memory, conversation summaries, current master-history content, and commit evidence. It is not a verbatim export of every message from every historical ChatGPT thread. Where exact transcripts are unavailable, do not invent them. New sessions should add newly recovered details here and in the master history.

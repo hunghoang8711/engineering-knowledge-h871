@@ -44,6 +44,14 @@ This is a curated failure catalogue. It is not a list of blame; it prevents repe
 - Test row click → selected state → Apply → model selection as separate transitions. Select All must feed the same selection model as individual rows.
 - A previous regression was fixed when row selection and Apply were restored; preserve that event path when adding controls.
 
+## Page transitions: slow and flickering (multi-page site)
+- Symptom: moving between Projects/Customers/Knowledge feels slow and the screen flashes.
+- Root causes (source-verified 2026-12-25, commit `e91af2b`): an `opacity:0` entrance animation applied to page containers and list cards replayed on every load and every render; five different `styles.css?v=` values and two `navigation.js?v=` values split the browser cache; `supabase-js@2` was an unpinned moving range; the sidebar showed a hardcoded “Supabase not configured” until JavaScript finished.
+- Lesson: flicker usually comes from CSS that hides content at first paint and from placeholders that JavaScript overwrites, not from the network. Slowness comes from a serial waterfall (scripts → session → role → lists) repeated on every full page load.
+- Fix applied: removed the entrance animation, unified asset versions, pinned `supabase-js@2.120.0`, neutral “Connecting…” placeholder. No logic, schema or RLS change.
+- Not yet fixed: duplicate Supabase clients and role lookups, sequential `loadCustomers`, 1000-row `documents` list query, no cross-page cache, `check-account-status` polling every 15 s. See `skills/frontend-navigation-performance.md`.
+- Evidence boundary: source and syntax checks only; the owner's browser acceptance test is still pending.
+
 ## General web application
 - A green Pages action proves deployment workflow completion, not that browser code runs or that Supabase returns the intended data.
 - JavaScript parse errors can prevent all following startup code from running; syntax-check every inline script in HTML pages.

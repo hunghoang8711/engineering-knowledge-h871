@@ -1551,3 +1551,47 @@ The comparison from the pre-audit HEAD `fbee1ada23b8e8d91bda87edeea6fbc32669f729
 - Source and CI: verified in repository/Actions as recorded above.
 - Supabase deployment: user-reported successful on 2026-12-21.
 - Production HTTP behavior and end-to-end AI result: not yet confirmed in this update.
+
+## 2026-12-25 — Page-transition performance audit and flicker fix (items 1–3)
+
+### Request and finding
+- Owner reported slow page transitions and visible flicker. A source audit of `frontend/` (no live measurement was possible from the working session because outbound access to GitHub Pages was blocked) found the app is multi-page: every sidebar click reloads the document, re-downloads/re-parses scripts and repeats the auth + data waterfall.
+- Findings are **Source-verified only**. No timing was measured in a browser or on the deployed site.
+
+### Root causes found
+1. `styles.css` applied `animation:h871-enter … both` (starting at `opacity:0`) to `.module-workspace`, `.project-card`, `.customer-card`, `.metric-card`, `.panel`, `.record-form`, `.detail-section` and others. It replayed on every page load and again for every card created after the async data load, which read as flicker.
+2. Asset URLs were inconsistent across pages: `navigation.js?v=` had two different values (`…univer-integration1` on Projects/Project-detail, `…direct-route-no-flash1` elsewhere), `styles.css?v=` had five values, and `app.js` was unversioned on five pages but versioned on Overview. Each distinct URL is a separate browser-cache entry, so moving between page groups re-downloaded files.
+3. `supabase-js` was loaded from the moving range `@supabase/supabase-js@2`, so behavior could change without any repository change.
+4. The sidebar status text was hardcoded as “Supabase not configured” in six HTML files and replaced only after JavaScript and a role lookup finished, so every page briefly showed a false message.
+
+### Changed (commit `e91af2b`, direct to `main`)
+- `frontend/styles.css`: removed the `h871-enter` keyframes and the rule that applied it. A comment records why. Hover/focus transitions were left unchanged.
+- All HTML pages: one asset version `20261225-perf1` for `styles.css` (10 references), `app.js` (6) and `navigation.js` (6).
+- `supabase-js` pinned to `https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js` on 9 pages. `dist/umd/supabase.js` is the file named by the package's `jsdelivr` field, i.e. what the unpinned URL resolved to; the tarball was inspected and defines the global `supabase` with `createClient`. 2.120.0 (published 2026-11-30) was chosen over the newest 2.121.0 (published 2026-12-21) because it had been public for more than three weeks.
+- Sidebar default status text changed from “Supabase not configured” to “Connecting…” in six pages. The genuine not-configured branch in `app.js` is unchanged.
+
+### Not changed on purpose
+- No JavaScript logic, schema, RLS, Edge Function, workflow or data change.
+- No Subresource Integrity hash was added: the CDN file could not be fetched to confirm a byte-identical hash, and a wrong hash would stop every page from loading. Add SRI only after hashing the file actually served by the CDN.
+- The Administration nav link exists only in `index.html` and is the last menu item, so its late appearance does not shift any other control; it was left as is.
+- `admin-access.js` and `user-admin.js` keep their own `?v=` values (unchanged files).
+
+### Validation
+- Source-verified: `node --check` passed for `app.js`, `navigation.js`, `supabase-config.js` and every inline `<script>` in the HTML pages (0 failures); diff reviewed line by line and contains only the intended changes; no old references remain.
+- CI-verified: not recorded in this entry.
+- Live/browser: **not performed**.
+
+### Remaining acceptance test (owner)
+1. Hard refresh, then move Overview → Projects → Customers → Knowledge Library. Confirm cards no longer fade in or flash and the sidebar no longer shows “Supabase not configured”.
+2. DevTools → Network (Disable cache off): confirm `navigation.js`, `styles.css` and `app.js` are served from cache on the second visit to a different page and that `supabase.js` is loaded from the pinned URL with HTTP 200.
+3. Confirm sign-in, role display, project list, project detail and Time Chart still work.
+4. Capture the Network waterfall/time of `user_roles`, `check-account-status` and the three project-list queries for the next optimization step.
+
+### Backlog from the same audit (not started; each needs its own plan)
+- **Item 4 (medium risk):** `app.js:140` and `navigation.js:716` each create a Supabase client, each calls `getSession`, queries `user_roles` and subscribes to `onAuthStateChange`. Share one client, remove the duplicate role lookup, run `loadCustomers` in parallel with the project queries, and load the 1000-row `documents` query only when a project is opened.
+- **Item 5 (medium risk):** stale-while-revalidate cache of role and list data in `sessionStorage`, cleared on sign-out, so pages render instantly and refresh in the background.
+- **Item 6 (owner decision):** `verifyActiveAccount` (`app.js:176-199`) calls Edge Function `check-account-status` on page load, every 15 seconds, on focus, on visibility change and on every auth event. One always-open tab can approach roughly 170,000 invocations a month (upper bound; browsers throttle hidden tabs). Check the free-tier Edge Function quota in the Supabase dashboard. Relaxing the interval makes a disabled account be signed out later; that security trade-off belongs to the owner.
+- **Item 7 (high risk, not recommended now):** single-page navigation with a persistent shell.
+
+### Operational note
+- In a new working container the git proxy refused `git push` (HTTP 403, repository not in the session's authorized set) until the repository was added to the session with push access; after that the push to `main` succeeded. No credential was written to the repository.
