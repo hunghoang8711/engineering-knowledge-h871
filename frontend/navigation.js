@@ -6,6 +6,50 @@
  const knownTags=new Set();
  const analysisIdempotencyKeys=new Map();
  const loadedModules=new Set();
+ // Stale-while-revalidate cache for the three list pages (projects.html, customers.html,
+ // knowledge.html). It only speeds up the first paint: every list page still loads fresh data
+ // and replaces what the cache showed. Stored in sessionStorage per signed-in user, never reused
+ // for another user, dropped on sign-out and on any write made through the Supabase client,
+ // and ignored after 12 hours. The role is never cached.
+ const listPage=(location.pathname.match(/\/(projects|customers|knowledge)\.html$/)||[])[1]||"";
+ const lightLists=listPage==="projects"||listPage==="customers";
+ const LIST_CACHE_PREFIX="h871:list-cache:v1:",LIST_CACHE_MAX_AGE_MS=12*60*60*1000,LIST_CACHE_MAX_CHARS=1500000;
+ let hydratedTab=null,hydratedPayload="";
+ function listCacheKeys(){const keys=[];try{for(let i=0;i<sessionStorage.length;i++){const k=sessionStorage.key(i);if(k&&k.startsWith(LIST_CACHE_PREFIX))keys.push(k);}}catch{/* Storage unavailable: the cache is optional. */}return keys;}
+ function listCacheClear(){listCacheKeys().forEach(k=>{try{sessionStorage.removeItem(k);}catch{/* ignore */}});hydratedTab=null;hydratedPayload="";}
+ function listSnapshot(tab){return tab==="projects"?{projects,documents,customers,knownEndUsers}:tab==="customers"?{customers,projects}:{knowledgeEntries};}
+ function listCacheWrite(tab){
+  if(!user||tab!==listPage)return;
+  try{
+   const own=LIST_CACHE_PREFIX+user.id+":";
+   listCacheKeys().filter(k=>!k.startsWith(own)).forEach(k=>sessionStorage.removeItem(k));
+   const text=JSON.stringify({v:1,uid:user.id,t:Date.now(),data:listSnapshot(tab)});
+   if(text.length<=LIST_CACHE_MAX_CHARS)sessionStorage.setItem(own+tab,text);else sessionStorage.removeItem(own+tab);
+  }catch{/* Quota or privacy mode: skip caching. */}
+ }
+ function listCacheHydrate(tab){
+  if(!user||tab!==listPage)return false;
+  const key=LIST_CACHE_PREFIX+user.id+":"+tab;
+  try{
+   const raw=sessionStorage.getItem(key);if(!raw)return false;
+   const entry=JSON.parse(raw),d=entry&&entry.data;
+   if(!entry||entry.v!==1||entry.uid!==user.id||!(Date.now()-entry.t<LIST_CACHE_MAX_AGE_MS)||!d||typeof d!=="object")throw new Error("CACHE_REJECTED");
+   if(tab==="projects"){if(![d.projects,d.documents,d.customers,d.knownEndUsers].every(Array.isArray))throw new Error("CACHE_REJECTED");projects=d.projects;documents=d.documents;customers=d.customers;knownEndUsers=d.knownEndUsers;}
+   else if(tab==="customers"){if(![d.customers,d.projects].every(Array.isArray))throw new Error("CACHE_REJECTED");customers=d.customers;projects=d.projects;}
+   else{if(!Array.isArray(d.knowledgeEntries))throw new Error("CACHE_REJECTED");knowledgeEntries=d.knowledgeEntries;}
+   hydratedTab=tab;hydratedPayload=JSON.stringify(listSnapshot(tab));
+   renderRows(tab,tab==="projects"?projects:tab==="customers"?customers:knowledgeEntries);
+   return true;
+  }catch{try{sessionStorage.removeItem(key);}catch{/* ignore */}hydratedTab=null;hydratedPayload="";return false;}
+ }
+ // Called after a successful fresh load. Skips the re-render when the cached view already shows
+ // exactly the same data, so a warm page does not repaint.
+ function finishList(tab,rows,complete){
+  const same=hydratedTab===tab&&JSON.stringify(listSnapshot(tab))===hydratedPayload;
+  if(!same)renderRows(tab,rows);
+  hydratedTab=null;hydratedPayload="";loadedModules.add(tab);
+  if(complete)listCacheWrite(tab);
+ }
  const officeExt=["pdf","doc","docx","docm","xls","xlsx","xlsm","ppt","pptx","pptm"];
  const defs={
   projects:{title:"Projects",desc:"Projects with linked customers and technical documents."},
@@ -88,10 +132,12 @@
  }
  async function loadCustomers(){
   if(!client||!user){customers=[];customersLoaded=false;return;}
-  const {data,error}=await client.from("customers").select("id,name,customer_type,end_user_name,description,industry,notes,created_at").order("name");
+  const [{data,error},endUserResult]=await Promise.all([
+   client.from("customers").select("id,name,customer_type,end_user_name,description,industry,notes,created_at").order("name"),
+   client.from("project_customers").select("end_user_name")
+  ]);
   if(error){say("Could not load customers: "+error.message,true);return;}
   customers=data||[];customersLoaded=true;
-  const endUserResult=await client.from("project_customers").select("end_user_name");
   knownEndUsers=[...new Set([...(endUserResult.data||[]).map(row=>String(row.end_user_name||"").trim()),...customers.map(c=>String(c.end_user_name||"").trim())].filter(Boolean))].sort((a,b)=>a.localeCompare(b));
   populateCustomerChoices();populateCustomerSuggestions();
  }
@@ -163,32 +209,41 @@
   if(!force&&loadedModules.has(tab))return;
   const requestToken=++moduleLoadToken;
   if(!client||!user){if(active===tab){say("Sign in to view this list.",true);renderRows(tab,[]);}return;}
-  if(active===tab)say("Loading…");
+  const showingCache=hydratedTab===tab;
+  if(active===tab&&!showingCache)say("Loading…");
+  // The project list only needs file names and counts. Detail pages and the Overview page keep the
+  // full rows because the detail view reads notes, tags and storage paths from this same array.
+  const documentColumns=lightLists?"id,project_id,title,original_filename":"id,project_id,title,original_filename,file_type,notes,tags,relative_path,status,created_by,updated_by,created_at,updated_at";
   if(tab==="projects"){
-   if(!customersLoaded)await loadCustomers();
+   // Customers load in parallel with the project queries instead of before them.
+   const customersTask=customersLoaded?null:loadCustomers();if(customersTask)customersTask.catch(()=>{});
    const [{data:p,error:pe},{data:d,error:de},{data:projectLinks,error:ple}]=await Promise.all([
     client.from("projects").select("id,code,name,description,status,tags,main_concept_document_id,created_at,updated_at").order("updated_at",{ascending:false}).limit(300),
-    client.from("documents").select("id,project_id,title,original_filename,file_type,notes,tags,relative_path,status,created_by,updated_by,created_at,updated_at").order("updated_at",{ascending:false}).limit(1000),
+    client.from("documents").select(documentColumns).order("updated_at",{ascending:false}).limit(1000),
     client.from("project_customers").select("project_id,customer_id,customers(id,name,customer_type,end_user_name)")
    ]);
+   if(customersTask)await customersTask;
    if(requestToken!==moduleLoadToken||active!==tab)return;
-   if(pe){projects=[];documents=[];renderRows(tab,[]);say("Could not load projects: "+pe.message,true);return;}
+   if(pe){if(showingCache){say("Could not refresh projects: "+pe.message+" Showing last saved data.",true);return;}projects=[];documents=[];renderRows(tab,[]);say("Could not load projects: "+pe.message,true);return;}
    projects=(p||[]).map(project=>({...project,linkedCustomers:(projectLinks||[]).filter(link=>link.project_id===project.id&&link.customers).map(link=>link.customers)}));
    if(de){documents=[];say("Projects loaded; documents could not be loaded: "+de.message,true);}else{documents=d||[];}
    if(ple)say("Projects loaded; customer links could not be loaded: "+ple.message,true);
-   knownTags.clear();projects.forEach(project=>projectTags(project.tags).forEach(tag=>knownTags.add(tag)));populateTagSuggestions();renderRows(tab,projects);loadedModules.add(tab);
+   knownTags.clear();projects.forEach(project=>projectTags(project.tags).forEach(tag=>knownTags.add(tag)));populateTagSuggestions();finishList(tab,projects,!de&&!ple);
    if(!de&&!ple)say(projects.length+" projects · documents are grouped within each project.");
   }else if(tab==="customers"){
-   await loadCustomers();
-   const [{data:allProjects,error:projectError},{data:allDocuments,error:documentError}]=await Promise.all([client.from("projects").select("id,code,name,description,status,tags,main_concept_document_id,created_at,updated_at").order("created_at",{ascending:false}).limit(500),client.from("documents").select("id,project_id,title,original_filename,file_type,notes,tags,relative_path,status,created_by,updated_by,created_at,updated_at").order("updated_at",{ascending:false}).limit(1000)]);
+   const customersTask=loadCustomers();customersTask.catch(()=>{});
+   // The customer list never shows files, so customers.html skips the documents query entirely.
+   // The customer detail page and the Overview page still load it.
+   const [{data:allProjects,error:projectError},{data:allDocuments,error:documentError}]=await Promise.all([client.from("projects").select("id,code,name,description,status,tags,main_concept_document_id,created_at,updated_at").order("created_at",{ascending:false}).limit(500),lightLists?Promise.resolve({data:null,error:null}):client.from("documents").select(documentColumns).order("updated_at",{ascending:false}).limit(1000)]);
+   await customersTask;
    if(requestToken!==moduleLoadToken||active!==tab)return;
-   projects=allProjects||[];documents=documentError?[]:(allDocuments||[]);
-   knownTags.clear();projects.forEach(p=>(p.tags||[]).forEach(t=>knownTags.add(t)));populateTagSuggestions();renderRows(tab,customers);loadedModules.add(tab);
+   projects=allProjects||[];if(!lightLists)documents=documentError?[]:(allDocuments||[]);
+   knownTags.clear();projects.forEach(p=>(p.tags||[]).forEach(t=>knownTags.add(t)));populateTagSuggestions();finishList(tab,customers,!projectError&&!documentError);
    if(projectError||documentError)say("Customers loaded; related data warning: "+(projectError||documentError).message,true);else say(customers.length+" customers.");}
   else{
    const {data,error}=await client.from("knowledge_entries").select("id,title,content,category,confidence,review_status,created_at").eq("review_status","approved").order("created_at",{ascending:false}).limit(200);
    if(requestToken!==moduleLoadToken||active!==tab)return;
-   if(error){say("Could not load knowledge: "+error.message,true);return;}knowledgeEntries=data||[];renderRows(tab,knowledgeEntries);loadedModules.add(tab);say(knowledgeEntries.length+" approved entries.");
+   if(error){say("Could not load knowledge: "+error.message,true);return;}knowledgeEntries=data||[];finishList(tab,knowledgeEntries,true);say(knowledgeEntries.length+" approved entries.");
   }
  }
  function renderRows(tab,rows){
@@ -713,9 +768,16 @@
   document.querySelectorAll("[data-tab]").forEach(link=>link.classList.toggle("active",link.dataset.tab===active));
   if(initialPath!=="index.html"&&initialPath!=="")hideOverview(true);
   if(!config.url||!config.anonKey||!window.supabase?.createClient){say("Supabase configuration unavailable.",true);return;}
-  client=window.supabase.createClient(config.url,config.anonKey);
-  let authSyncToken=0;
-  const sync=async(loadCurrentModule=false)=>{const syncToken=++authSyncToken;const {data}=await client.auth.getSession();user=data.session?.user||null;role=null;if(user){const {data:r}=await client.from("user_roles").select("role").eq("user_id",user.id).maybeSingle();if(syncToken!==authSyncToken)return;role=r?.role||null;}if(syncToken!==authSyncToken)return;const auth=$("#auth-panel");if(auth)auth.hidden=!!user||!(active==="overview"||active==="search");if(loadCurrentModule&&defs[active])await activate(active);};
+  // Reuse the client app.js already created. Fall back to our own only if app.js could not make one.
+  client=window.h871Client||window.supabase.createClient(config.url,config.anonKey);
+  // Any write made through the client makes cached list snapshots untrustworthy, so drop them first.
+  if(!client.__h871CacheGuard){
+   client.__h871CacheGuard=true;
+   const rawFrom=client.from.bind(client);
+   client.from=table=>{const builder=rawFrom(table);["insert","update","upsert","delete"].forEach(method=>{const original=builder[method];if(typeof original==="function")builder[method]=function(...args){listCacheClear();return original.apply(this,args);};});return builder;};
+  }
+  let authSyncToken=0,sharedRoleUsed=false;
+  const sync=async(loadCurrentModule=false)=>{const syncToken=++authSyncToken;const {data}=await client.auth.getSession();user=data.session?.user||null;role=null;if(user){let known=null;if(!sharedRoleUsed&&window.h871AuthReady){sharedRoleUsed=true;try{const shared=await Promise.race([window.h871AuthReady,new Promise(resolve=>setTimeout(()=>resolve(null),4000))]);if(shared&&shared.userId===user.id)known=shared.role||null;}catch{/* Fall back to our own lookup below. */}}if(known){if(syncToken!==authSyncToken)return;role=known;}else{const {data:r}=await client.from("user_roles").select("role").eq("user_id",user.id).maybeSingle();if(syncToken!==authSyncToken)return;role=r?.role||null;}}if(syncToken!==authSyncToken)return;const auth=$("#auth-panel");if(auth)auth.hidden=!!user||!(active==="overview"||active==="search");if(loadCurrentModule&&defs[active])await activate(active);};
   const renderRoute=async()=>{
    const path=location.pathname.split("/").pop()||"index.html";
    if(["customers.html","projects.html","customer-detail.html","project-detail.html","knowledge.html"].includes(path)&&location.hash){history.replaceState(history.state,"",location.pathname+location.search);}
@@ -752,9 +814,16 @@
   // Auth events update permissions and the sign-in panel only. Do not re-render the
   // current route here: activate(tab) removes the detail DOM and can race navigation,
   // causing the overview/list to flash back over a successfully opened record.
-  client.auth.onAuthStateChange(()=>setTimeout(async()=>{await sync(false);},0));
+  // INITIAL_SESSION is sent to every new subscriber; init already runs sync() below, so skip it.
+  client.auth.onAuthStateChange(event=>{if(event==="INITIAL_SESSION")return;if(event==="SIGNED_OUT")listCacheClear();setTimeout(async()=>{await sync(false);},0);});
   window.addEventListener("popstate",()=>{renderRoute();});
-  await sync();await renderRoute();
+  if(listPage){
+   // List pages: read the local session, paint the cached list at once, then look up the role in
+   // parallel with the fresh data load. Detail and Overview pages keep the original sequential order.
+   const early=await client.auth.getSession();user=early.data.session?.user||null;
+   if(user)listCacheHydrate(listPage);
+   await Promise.all([sync(),renderRoute()]);
+  }else{await sync();await renderRoute();}
   document.querySelectorAll("[data-tab]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();const tab=a.dataset.tab;const pages={overview:"index.html",projects:"projects.html",customers:"customers.html",knowledge:"knowledge.html",calculate:"calculate.html"};if(pages[tab]){const target="./"+pages[tab];if(location.pathname.split("/").pop()!==pages[tab])location.href=target;else if(location.hash)history.replaceState({h871Route:tab},"",target);activate(tab);return;}history.replaceState({h871Route:tab},"",location.pathname+location.search);activate(tab);}));
   const globalForm=$("#search-form"),globalInput=$("#global-search"),globalResults=$("#search-results"),globalMessage=$("#search-message");
   if(globalForm&&globalInput&&globalResults&&!globalForm.dataset.h871Bound){

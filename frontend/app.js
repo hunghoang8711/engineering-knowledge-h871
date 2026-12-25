@@ -138,6 +138,9 @@ if (!isConfigured() || !window.supabase?.createClient) {
   if (searchButton) searchButton.disabled = true;
 } else {
   client = window.supabase.createClient(config.url, config.anonKey);
+  // Share this single client with navigation.js (loaded after this file). A second
+  // createClient() on the same page creates a second auth instance on the same storage key.
+  window.h871Client = client;
   connectionStatus && (connectionStatus.textContent = "Supabase configured");
 
   // A disabled account may still hold an unexpired access token in another browser.
@@ -188,14 +191,21 @@ if (!isConfigured() || !window.supabase?.createClient) {
     }
   };
 
-  loadUserState();
+  // navigation.js waits on this promise for the first role instead of repeating the user_roles query.
+  // It resolves with role:null when the lookup failed, in which case navigation.js looks the role up itself.
+  window.h871AuthReady = loadUserState()
+    .then(() => ({ userId: currentUser?.id || null, role: currentRole }))
+    .catch(() => ({ userId: null, role: null }));
   verifyActiveAccount();
   window.setInterval(verifyActiveAccount, 15000);
   window.addEventListener("focus", verifyActiveAccount);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") verifyActiveAccount();
   });
-  client.auth.onAuthStateChange(() => {
+  client.auth.onAuthStateChange((event) => {
+    // supabase-js emits INITIAL_SESSION to every new subscriber right away. The startup
+    // loadUserState()/verifyActiveAccount() above already cover it, so skip the duplicate.
+    if (event === "INITIAL_SESSION") return;
     // Defer follow-up API calls so they do not run inside the auth callback.
     window.setTimeout(() => { loadUserState(); verifyActiveAccount(); }, 0);
   });
