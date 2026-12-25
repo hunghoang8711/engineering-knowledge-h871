@@ -1635,3 +1635,45 @@ Continue the performance work after items 1–3 (commit `e91af2b`): implement it
 - Item 7: single-page shell. Not started, not recommended now.
 - Detail pages still load the whole project list and documents before showing one project (they need those arrays). A per-project loader would remove that cost but must be planned and tested separately.
 - No Subresource Integrity for `supabase-js` yet (see 2026-12-25 entry above).
+
+## 2026-12-25 — Tab-switch flicker, screen jerk and Administration link (owner video report)
+
+### Request
+The owner recorded a screen video (production site on the Cloudflare `workers.dev` host) and reported: screen jerking, every tab flashing before the page loads, and the Administration link visible only on Overview; it must show on every page for an admin. Findings below come from frame-by-frame analysis of that video plus source review.
+
+### What the video showed (click on Overview → Projects)
+1. The old page immediately turned into an empty “Projects / Loading…” layout.
+2. A blank dark-grey frame, then a frame with only the page title and an empty main area.
+3. Then “Projects / Loading…”, then the cards. The header also moved about 15 px sideways when the scrollbar appeared.
+4. Menu: Administration was present on Overview and absent on every other page.
+The production URL was `/projects` (no `.html`).
+
+### Root causes (Source-verified; reproduced in the mock browser test)
+- `navigation.js` menu click handler set `location.href` and then still called `activate(tab)`, repainting the old page as the new tab before the browser navigated.
+- First paint of a list page was an empty page (workspace is `hidden` in static HTML until JavaScript runs), and the static workspace text said “Projects / Sign in to view records.” on Customers and Knowledge too.
+- Page detection compared `location.pathname` with names ending in `.html`; on `/projects` they did not match. Effects: clicking the current tab reloaded the page, the initial route fell back to `data-start-tab`, and the list cache added earlier the same day (`d569c89`) never activated on the Cloudflare host.
+- The Administration link existed only in `index.html`'s markup. `app.js` also hid it at the start of every `loadUserState()` call, so it blinked on every auth event.
+- No inline canvas colour in `<head>` and no reserved scrollbar width.
+- Not a cause: Overview markup is already hidden by existing CSS on sub-pages (confirmed by screenshot), so no “Overview flash” exists in the baseline. The dark-grey frame could not be reproduced in Chromium; the inline dark canvas colour is a precaution for it, not a proven fix.
+
+### Changes (commit `5a4aed5`, direct to `main`; asset version `20261225-perf3`)
+- `navigation.js`: `pageFile` (name with `.html` stripped and re-added) used for list-page detection, initial route, `renderRoute` and the menu handler; a menu click to another page now only sets `location.href` and returns; `activate()` removes `data-boot`.
+- `projects.html`, `customers.html`, `knowledge.html`: `<body data-boot="list">`, correct static title/eyebrow/description per page, static message “Loading…”. Detail pages: `data-boot="detail"`.
+- `styles.css`: while `data-boot` is set, Overview sections/footer stay hidden and, for list pages, `#module-workspace` is shown from first paint (the `[hidden]` rule is overridden only during boot, so profile view and other JS-driven hiding keep working); `html{scrollbar-gutter:stable}`.
+- All app pages: `<meta name="color-scheme" content="dark">` and an inline `html{background}` in `<head>`.
+- Administration link added to the menu of Projects, Customers, Knowledge, Project detail and Customer detail. `app.js` keeps it unchanged while a signed-in user's role is being looked up, hides it for signed-out users and non-admins, and stores/removes a display-only `sessionStorage` hint (`h871:admin-hint`) so the next page shows it from first paint. The hint grants nothing: `admin.html` and the `admin-manage-users` Edge Function still verify the role on the server.
+
+### Validation
+- Mock-browser suite (Chromium, mocked supabase-js, `tools/frontend-perf-test/run.js`): **83 checks passed, 0 failed** on baseline `b6df9b9` vs new code, including: each list page shows its own skeleton at first paint (baseline showed an empty page; Customers/Knowledge briefly said “Projects”); clicking a menu item to another page leaves the old page untouched (baseline unhid the workspace); clicking the current tab on `/projects` does not reload; list cache and warm paint work on `/projects`, `/customers`, `/knowledge`; Administration link visible for admin on Overview, Projects, Customers, Knowledge, Project detail and Customer detail; hidden for a viewer with no hint stored; hidden and hint cleared after sign-out; visible from first paint when the previous page saw an admin and not shown without the hint.
+- Source-verified: `node --check` on both scripts and all 12 inline scripts.
+- CI-verified: see next entry/commit for the deployment run.
+- **Not verified:** the real Cloudflare and GitHub Pages sites, real Supabase, real timing, and the grey frame. The 15 px sideways jump is addressed by `scrollbar-gutter` but not measured on the real site.
+
+### Remaining acceptance test (owner)
+1. Hard refresh (Ctrl+F5) on the Cloudflare site, sign in as admin; click Overview → Projects → Customers → Knowledge Library → Overview several times. The old page must no longer turn into an empty tab before the new page appears; each new page should show its own title and “Loading…” immediately.
+2. Administration must appear in the menu on every page, with no blink; a non-admin account must never see it.
+3. Click the tab you are already on: the page should not reload.
+4. If any flash or jerk remains, record another short video and note which click and which page.
+
+### Still open
+- `check-account-status` polling (owner decision). Detail pages still load the full project list first. Single-page shell (not recommended now).

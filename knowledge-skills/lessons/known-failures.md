@@ -54,6 +54,12 @@ This is a curated failure catalogue. It is not a list of blame; it prevents repe
 - Test-harness lessons: a test double that filters on a column its fixtures lack silently returns no rows (here: no role, which hid the real query count); an init-script observer attached to `document.documentElement` throws before the element exists.
 - Evidence boundary: source and syntax checks only; the owner's browser acceptance test is still pending.
 
+## Tab switch: old page repaints as the new tab, empty first paint, missing Administration link
+- Symptom (owner video, production `/projects`): every menu click flashed an empty target tab, then a blank frame, then the title only, then the data; Administration showed only on Overview.
+- Root causes: menu handler called `activate(tab)` after `location.href=…`; sub-pages start with a hidden workspace and generic “Projects / Sign in…” text; `.html`-only path comparisons failed on `/projects` (the list cache also never ran there); Administration was in `index.html` markup only and `app.js` hid it at the start of every role lookup.
+- Fix: commit `5a4aed5` (menu handler, `pageFile`, `data-boot` first-paint guard with per-page static titles, admin link in all menus plus a display-only hint, inline dark canvas, `scrollbar-gutter`). Mock-browser tested (83 checks); real-site acceptance pending.
+- Lesson: a feature that depends on the URL shape must be tested on every host form the site is served from. A first-paint theory must be checked with a screenshot taken while the scripts are still loading.
+
 ## General web application
 - A green Pages action proves deployment workflow completion, not that browser code runs or that Supabase returns the intended data.
 - JavaScript parse errors can prevent all following startup code from running; syntax-check every inline script in HTML pages.

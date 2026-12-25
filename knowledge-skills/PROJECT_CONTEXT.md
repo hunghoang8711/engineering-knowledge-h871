@@ -153,6 +153,7 @@ Core user context: automation machine design engineer. Discuss project work in V
 - Site is multi-page; each navigation reloads scripts and repeats auth + data loading. Items 1–3 of the performance audit are done in commit `e91af2b`: entrance animation removed, one shared asset version (`20261225-perf1`) on all pages, `supabase-js` pinned to 2.120.0, neutral “Connecting…” sidebar text. Source/syntax-verified only; browser acceptance pending.
 - Items 4–5 done in commit `d569c89` (asset version `20261225-perf2`): one shared Supabase client, one role lookup, parallel list queries, light document columns on list pages, per-user `sessionStorage` list cache with safe invalidation. Mock-browser tested (52 checks); real-site acceptance pending.
 - Remaining backlog: relaxing `check-account-status` polling (owner decision), per-project loader for detail pages, optional single-page shell. Details: `skills/frontend-navigation-performance.md` and `docs/PROJECT_MASTER_HISTORY.md` (2026-12-25).
+- Commit `5a4aed5` (asset version `20261225-perf3`): menu click no longer repaints the old page, list pages show their own skeleton at first paint, `/projects` and `/projects.html` are treated alike (production is Cloudflare `/projects`), Administration link on every page for admins. Mock-browser tested (83 checks); real-site acceptance pending.
 - When changing any shared asset, bump the version string in every HTML page in the same commit.
 
 ## Source of truth and limitations

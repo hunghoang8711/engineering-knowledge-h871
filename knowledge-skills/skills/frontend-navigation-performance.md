@@ -38,6 +38,15 @@ H871 is a static multi-page site on GitHub Pages (no build step). Each sidebar l
 - Keep the sequential session → role → load order on detail and Overview pages; earlier race fixes depend on it.
 - Any new code that writes data must go through `client.from(...)` so the cache guard sees it. A write made some other way (raw fetch, RPC that changes list data) must call the cache-clear logic explicitly.
 
+## Flicker on tab switch: what to check first (2026-12-25, commit `5a4aed5`)
+- Ask for a screen recording and read it frame by frame (`ffmpeg -vf fps=15`, contact sheets). Brightness statistics alone found nothing; the frames showed the real sequence.
+- The production host (Cloudflare `workers.dev`) serves `/projects`, GitHub Pages serves `/projects.html`. Never compare `location.pathname` to a name ending in `.html`; use `pageFile` in `navigation.js`. Test both URL forms.
+- A menu click that navigates must only set `location.href` and return. Calling `activate(tab)` as well repaints the old page as the target tab first.
+- Every sub-page ships the Overview markup and its workspace as `hidden`. First paint must already show the page's own skeleton: correct static title, eyebrow, description and “Loading…”. `body[data-boot]` in `styles.css` does this for first paint only and `activate()` removes it; do not make the override permanent or profile/settings views break.
+- Set the dark canvas colour inline in `<head>` and keep `scrollbar-gutter:stable` so nothing jumps sideways.
+- Administration link: present in every page's menu (hidden by default), shown by `app.js` from the role; do not hide it at the start of a role lookup; the `h871:admin-hint` hint is cosmetic only and server checks remain authoritative.
+- Do not assume a cause from the symptom: the “Overview flashes first” theory was disproved by a screenshot of the baseline's first paint (Overview was already hidden by CSS). Screenshot the first paint with the Supabase script delayed (`tools/frontend-perf-test/`, `early()` helper) before changing anything.
+
 ## Testing without Supabase
 `tools/frontend-perf-test/` has a mock supabase-js (`mock-supabase.js`, 150 ms per query, call log, failure switch) and `run.js` (Playwright/Chromium). To use it: copy the baseline `frontend/` (for example `git archive <commit> frontend`) into `base/` and the current `frontend/` into `new/` next to `run.js`, then `node run.js`. It serves both on localhost, replaces the CDN script and `supabase-config.js` with fakes (the real project is never contacted), and compares first-card time, query counts, client count and rendered text, plus cache safety scenarios. Numbers show relative round-trip savings only; they are not production timings. Two harness bugs worth remembering: attach `MutationObserver` to `document`, not `documentElement`, in an init script; and the mock must ignore filters on columns the fixture rows do not have.
 
