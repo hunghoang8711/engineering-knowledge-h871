@@ -30,8 +30,19 @@ H871 is a static multi-page site on GitHub Pages (no build step). Each sidebar l
 - Commit on `main`, then record the commit, evidence labels and the owner's browser acceptance test in `docs/PROJECT_MASTER_HISTORY.md`.
 - State plainly what was not measured.
 
+## Shared client and list cache (done 2026-12-25, commit `d569c89`)
+- `app.js` owns the Supabase client (`window.h871Client`) and the first role lookup (`window.h871AuthReady`); `navigation.js` reuses both. Never add another `createClient()` on a page that loads `app.js`.
+- supabase-js sends `INITIAL_SESSION` to every new `onAuthStateChange` subscriber; handlers that already run startup work must ignore it, or each page repeats role queries.
+- List pages (`projects.html`, `customers.html`, `knowledge.html`) paint from a per-user `sessionStorage` snapshot and then replace it with fresh data. Rules that must stay true: keyed by user id, never cached role, cleared on sign-out and on any write through the client, 12-hour limit, invalid data ignored, failed refresh keeps the cached view, detail pages never render from cache.
+- Detail and Overview pages must keep full `documents` columns: the project detail view reads notes, tags and `relative_path` from the same array the list loader fills. Any attempt to skip the list load on a detail page needs its own per-project loader and acceptance test.
+- Keep the sequential session → role → load order on detail and Overview pages; earlier race fixes depend on it.
+- Any new code that writes data must go through `client.from(...)` so the cache guard sees it. A write made some other way (raw fetch, RPC that changes list data) must call the cache-clear logic explicitly.
+
+## Testing without Supabase
+`tools/frontend-perf-test/` has a mock supabase-js (`mock-supabase.js`, 150 ms per query, call log, failure switch) and `run.js` (Playwright/Chromium). To use it: copy the baseline `frontend/` (for example `git archive <commit> frontend`) into `base/` and the current `frontend/` into `new/` next to `run.js`, then `node run.js`. It serves both on localhost, replaces the CDN script and `supabase-config.js` with fakes (the real project is never contacted), and compares first-card time, query counts, client count and rendered text, plus cache safety scenarios. Numbers show relative round-trip savings only; they are not production timings. Two harness bugs worth remembering: attach `MutationObserver` to `document`, not `documentElement`, in an init script; and the mock must ignore filters on columns the fixture rows do not have.
+
 ## Open backlog (see master history 2026-12-25)
-Shared Supabase client and removal of duplicate role lookups; parallel list loading and lazy `documents`; stale-while-revalidate cache; `check-account-status` polling interval (owner decision: security timeliness versus Edge Function quota); single-page shell (high risk).
+`check-account-status` polling interval (owner decision: security timeliness versus Edge Function quota); single-page shell (high risk).
 
 ## Environment note
 A fresh working container may refuse `git push` with HTTP 403 until the repository is added to the session with push access. This is a session permission, not a repository fault.

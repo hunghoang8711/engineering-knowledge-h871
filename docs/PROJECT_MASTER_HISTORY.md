@@ -1595,3 +1595,43 @@ The comparison from the pre-audit HEAD `fbee1ada23b8e8d91bda87edeea6fbc32669f729
 
 ### Operational note
 - In a new working container the git proxy refused `git push` (HTTP 403, repository not in the session's authorized set) until the repository was added to the session with push access; after that the push to `main` succeeded. No credential was written to the repository.
+
+## 2026-12-25 — Page-load speed: shared client, fewer queries, list cache (items 4–5)
+
+### Request
+Continue the performance work after items 1–3 (commit `e91af2b`): implement item 4 (remove duplicate client/queries, parallel loading) and item 5 (stale-while-revalidate cache).
+
+### Changes (commit `d569c89`, direct to `main`; asset version `20261225-perf2`)
+**Item 4 — `frontend/app.js`, `frontend/navigation.js`**
+- One Supabase client: `app.js` exposes `window.h871Client`; `navigation.js` reuses it and only creates its own if `app.js` could not (previously two clients on the same auth storage key).
+- `app.js` exposes `window.h871AuthReady` (first role lookup). The first `sync()` in `navigation.js` uses it instead of repeating `user_roles`; it falls back to its own lookup if the shared role is missing, for another user, or not ready within 4 seconds.
+- Both scripts ignore the `INITIAL_SESSION` event that supabase-js sends to every new subscriber (verified in the pinned 2.120.0 source); startup already runs the same work explicitly.
+- `loadCustomers` runs its two queries in parallel; `loadModule` starts it in parallel with the project/customer list queries instead of before them.
+- List pages `projects.html`/`customers.html` select only `id,project_id,title,original_filename` from `documents`, and `customers.html` skips the documents query (the customer list never shows files). Detail pages and Overview keep the full columns because the detail view reads notes, tags and storage paths from the same array.
+- On list pages the role lookup now runs in parallel with the list load. Detail and Overview pages keep the original sequential order (session → role → load), because earlier fixes depend on that order.
+
+**Item 5 — list cache in `navigation.js`**
+- `sessionStorage` key `h871:list-cache:v1:<userId>:<tab>` for `projects`, `customers`, `knowledge`, written only by their own list page after a fully successful load.
+- First paint from the cache, then the normal fresh load replaces it; no repaint when the data is unchanged; if the refresh fails the cached list stays and the message says "Could not refresh … Showing last saved data."
+- Safety rules: never shown to another user (key and payload carry the user id; other users' entries are purged on write); cleared on `SIGNED_OUT`; cleared on any `insert/update/upsert/delete` made through the shared client (wrapper on `client.from`); ignored after 12 hours or if the JSON/shape is invalid; skipped if over 1.5 million characters or storage is unavailable. The role is never cached. Detail pages never render from the cache.
+
+### Validation
+- Browser-tested with Chromium against a **mocked** supabase-js (150 ms per query; harness saved in `tools/frontend-perf-test/`), same scenarios on baseline `b6df9b9` and the new code: **52 checks passed, 0 failed**.
+- Measured with the mock (first project card visible): projects cold 723 → 224 ms, customers cold 683 → 233 ms, knowledge 379 → 247 ms, project detail 1000 → 548 ms, customer detail 841 → 376 ms; with a warm cache a list paints in about 46–62 ms. `user_roles` queries per page load: 4–5 → 1; Supabase clients: 2 → 1; total queries per list page: 9 → 6 (projects), 8 → 4 (customers), 5 → 2 (knowledge).
+- Rendered output matched the baseline for all lists and for project/customer detail pages; no JavaScript errors.
+- Also checked: write clears cache, sign-out clears cache, another user does not see it, failed refresh keeps the cached list, corrupt and 12-hour-old caches are ignored.
+- Source-verified: `node --check` for both scripts and all inline scripts.
+- **Not verified:** real Supabase, real network timings, real sign-in (including username login), real RLS responses, or the Cloudflare/GitHub Pages deployments. The mock returns fixed data, so these numbers show the relative saving in round trips, not production speed.
+
+### Remaining acceptance test (owner)
+1. Hard refresh, sign in, then Projects → Customers → Knowledge Library → Projects. The second visit to a list should show its cards almost immediately and then settle without visible change.
+2. Edit a project (name or end user), go back to Projects: the new value must appear (cache is cleared by writes).
+3. Sign out and sign in as a different account: no data from the first account may appear.
+4. Open a project: files list, AI analysis history, Main Concept and Time Chart links must behave as before. Confirm the Customers page still works and a customer's detail page still lists its projects and files.
+5. DevTools → Network: `user_roles` should appear once per page load and only one auth/token request set.
+
+### Still open
+- Item 6 (owner decision): `check-account-status` polling every 15 seconds. Not changed; it still runs once at load and on the interval/focus events.
+- Item 7: single-page shell. Not started, not recommended now.
+- Detail pages still load the whole project list and documents before showing one project (they need those arrays). A per-project loader would remove that cost but must be planned and tested separately.
+- No Subresource Integrity for `supabase-js` yet (see 2026-12-25 entry above).

@@ -49,7 +49,9 @@ This is a curated failure catalogue. It is not a list of blame; it prevents repe
 - Root causes (source-verified 2026-12-25, commit `e91af2b`): an `opacity:0` entrance animation applied to page containers and list cards replayed on every load and every render; five different `styles.css?v=` values and two `navigation.js?v=` values split the browser cache; `supabase-js@2` was an unpinned moving range; the sidebar showed a hardcoded “Supabase not configured” until JavaScript finished.
 - Lesson: flicker usually comes from CSS that hides content at first paint and from placeholders that JavaScript overwrites, not from the network. Slowness comes from a serial waterfall (scripts → session → role → lists) repeated on every full page load.
 - Fix applied: removed the entrance animation, unified asset versions, pinned `supabase-js@2.120.0`, neutral “Connecting…” placeholder. No logic, schema or RLS change.
-- Not yet fixed: duplicate Supabase clients and role lookups, sequential `loadCustomers`, 1000-row `documents` list query, no cross-page cache, `check-account-status` polling every 15 s. See `skills/frontend-navigation-performance.md`.
+- Fixed 2026-12-25 in `d569c89`: duplicate Supabase clients and role lookups (a second `onAuthStateChange` subscriber also re-ran startup work because of `INITIAL_SESSION`), sequential `loadCustomers`, wide `documents` list query, no cross-page cache. Mock-browser tested only; real-site acceptance pending.
+- Not yet fixed: `check-account-status` polling every 15 s (owner decision); detail pages still load the full project list first. See `skills/frontend-navigation-performance.md`.
+- Test-harness lessons: a test double that filters on a column its fixtures lack silently returns no rows (here: no role, which hid the real query count); an init-script observer attached to `document.documentElement` throws before the element exists.
 - Evidence boundary: source and syntax checks only; the owner's browser acceptance test is still pending.
 
 ## General web application
