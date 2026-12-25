@@ -1578,7 +1578,7 @@ The comparison from the pre-audit HEAD `fbee1ada23b8e8d91bda87edeea6fbc32669f729
 
 ### Validation
 - Source-verified: `node --check` passed for `app.js`, `navigation.js`, `supabase-config.js` and every inline `<script>` in the HTML pages (0 failures); diff reviewed line by line and contains only the intended changes; no old references remain.
-- CI-verified: not recorded in this entry.
+- CI-verified: the GitHub Actions workflow “Deploy Engineering Knowledge Hub H871” completed successfully for commit `e91af2b`. This proves only that the Pages deployment workflow completed, not that the pages behave correctly in a browser.
 - Live/browser: **not performed**.
 
 ### Remaining acceptance test (owner)
