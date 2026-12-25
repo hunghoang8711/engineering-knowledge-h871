@@ -1,6 +1,8 @@
 (() => {
  const $=s=>document.querySelector(s);
  const config=window.H871_SUPABASE_CONFIG||{};
+ // Same page name whether the host serves /projects or /projects.html (Cloudflare drops the extension).
+ const pageFile=(location.pathname.split("/").pop()||"index").replace(/\.html$/,"")+".html";
  let client=null,user=null,role=null,active="overview",projects=[],customers=[],customersLoaded=false,documents=[],knowledgeEntries=[],selectedProject=null,moduleLoadToken=0,knownEndUsers=[];
  let listSearch="",listFilter="",listFilterValue="",listToolbarReady=false;
  const knownTags=new Set();
@@ -11,7 +13,7 @@
  // and replaces what the cache showed. Stored in sessionStorage per signed-in user, never reused
  // for another user, dropped on sign-out and on any write made through the Supabase client,
  // and ignored after 12 hours. The role is never cached.
- const listPage=(location.pathname.match(/\/(projects|customers|knowledge)\.html$/)||[])[1]||"";
+ const listPage=(pageFile.match(/^(projects|customers|knowledge)\.html$/)||[])[1]||"";
  const lightLists=listPage==="projects"||listPage==="customers";
  const LIST_CACHE_PREFIX="h871:list-cache:v1:",LIST_CACHE_MAX_AGE_MS=12*60*60*1000,LIST_CACHE_MAX_CHARS=1500000;
  let hydratedTab=null,hydratedPayload="";
@@ -100,7 +102,7 @@
   $("#module-records").hidden=false;$("#module-toolbar").hidden=!(tab==="projects"||tab==="customers");$("#module-message").hidden=false;$("#module-detail")?.remove();$("#customer-detail")?.remove();
   document.querySelectorAll("[data-tab]").forEach(a=>a.classList.toggle("active",a.dataset.tab===tab));
   const module=!!defs[tab],profile=tab==="profile"||tab==="settings",overview=tab==="overview"||tab==="search";
-  hideOverview(!overview);$("#module-workspace").hidden=!module;$("#profile-workspace").hidden=!profile;const timeChartTool=$("#knowledge-timechart-tool");if(timeChartTool)timeChartTool.hidden=tab!=="knowledge";
+  hideOverview(!overview);$("#module-workspace").hidden=!module;$("#profile-workspace").hidden=!profile;document.body.removeAttribute("data-boot");const timeChartTool=$("#knowledge-timechart-tool");if(timeChartTool)timeChartTool.hidden=tab!=="knowledge";
   if(module){$("#module-title").textContent=defs[tab].title;$("#module-eyebrow").textContent=defs[tab].title.toUpperCase();$("#module-description").textContent=defs[tab].desc;document.querySelectorAll("[data-form-mount]").forEach(el=>el.hidden=true);$("#module-create-toggle").hidden=!["projects","customers"].includes(tab);$("#module-create-toggle").textContent=tab==="projects"?"＋ Add project":"＋ Add customer";if(loadedModules.has(tab)){say(tab==="projects"?projects.length+" projects · documents are grouped within each project.":tab==="customers"?customers.length+" customers.":knowledgeEntries.length+" approved entries.");return Promise.resolve();}return loadModule(tab);}
   if(profile){$("#profile-title").textContent=tab==="settings"?"Profile settings":"Profile overview";$("#profile-description").textContent="Account status, access role and profile display name.";}
   if(tab==="overview")window.scrollTo({top:0,behavior:"smooth"});if(tab==="search")$("#search")?.scrollIntoView({behavior:"smooth",block:"start"});
@@ -762,7 +764,7 @@
  async function init(){
   addForms();makeNewButton();wireForms();setupListToolbar();
   // Resolve route before async auth checks to prevent the overview from flashing over detail pages.
-  const initialPath=location.pathname.split("/").pop()||"index.html";
+  const initialPath=pageFile;
   active=({"customers.html":"customers","projects.html":"projects","customer-detail.html":"customers","project-detail.html":"projects","knowledge.html":"knowledge"})[initialPath]||"overview";
   // Apply the route selection immediately, before the first asynchronous Supabase call.
   document.querySelectorAll("[data-tab]").forEach(link=>link.classList.toggle("active",link.dataset.tab===active));
@@ -779,7 +781,7 @@
   let authSyncToken=0,sharedRoleUsed=false;
   const sync=async(loadCurrentModule=false)=>{const syncToken=++authSyncToken;const {data}=await client.auth.getSession();user=data.session?.user||null;role=null;if(user){let known=null;if(!sharedRoleUsed&&window.h871AuthReady){sharedRoleUsed=true;try{const shared=await Promise.race([window.h871AuthReady,new Promise(resolve=>setTimeout(()=>resolve(null),4000))]);if(shared&&shared.userId===user.id)known=shared.role||null;}catch{/* Fall back to our own lookup below. */}}if(known){if(syncToken!==authSyncToken)return;role=known;}else{const {data:r}=await client.from("user_roles").select("role").eq("user_id",user.id).maybeSingle();if(syncToken!==authSyncToken)return;role=r?.role||null;}}if(syncToken!==authSyncToken)return;const auth=$("#auth-panel");if(auth)auth.hidden=!!user||!(active==="overview"||active==="search");if(loadCurrentModule&&defs[active])await activate(active);};
   const renderRoute=async()=>{
-   const path=location.pathname.split("/").pop()||"index.html";
+   const path=pageFile;
    if(["customers.html","projects.html","customer-detail.html","project-detail.html","knowledge.html"].includes(path)&&location.hash){history.replaceState(history.state,"",location.pathname+location.search);}
    const params=new URLSearchParams(location.search);
    const legacy=location.hash.replace(/^#/, "").split("/");
@@ -824,7 +826,7 @@
    if(user)listCacheHydrate(listPage);
    await Promise.all([sync(),renderRoute()]);
   }else{await sync();await renderRoute();}
-  document.querySelectorAll("[data-tab]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();const tab=a.dataset.tab;const pages={overview:"index.html",projects:"projects.html",customers:"customers.html",knowledge:"knowledge.html",calculate:"calculate.html"};if(pages[tab]){const target="./"+pages[tab];if(location.pathname.split("/").pop()!==pages[tab])location.href=target;else if(location.hash)history.replaceState({h871Route:tab},"",target);activate(tab);return;}history.replaceState({h871Route:tab},"",location.pathname+location.search);activate(tab);}));
+  document.querySelectorAll("[data-tab]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();const tab=a.dataset.tab;const pages={overview:"index.html",projects:"projects.html",customers:"customers.html",knowledge:"knowledge.html",calculate:"calculate.html"};if(pages[tab]){const target="./"+pages[tab];if(pageFile!==pages[tab]){location.href=target;return;}if(location.hash)history.replaceState({h871Route:tab},"",target);activate(tab);return;}history.replaceState({h871Route:tab},"",location.pathname+location.search);activate(tab);}));
   const globalForm=$("#search-form"),globalInput=$("#global-search"),globalResults=$("#search-results"),globalMessage=$("#search-message");
   if(globalForm&&globalInput&&globalResults&&!globalForm.dataset.h871Bound){
    globalForm.dataset.h871Bound="1";

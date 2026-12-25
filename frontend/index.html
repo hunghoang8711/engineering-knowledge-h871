@@ -4,9 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#111827" />
+  <meta name="color-scheme" content="dark">
+  <style>html{background:#0b1120;color-scheme:dark}</style>
   <meta name="description" content="H871 Engineering Knowledge Hub for automation engineering projects, documents, calculations, and lessons learned." />
   <title>Engineering Knowledge Hub | H871</title>
-  <link rel="stylesheet" href="./styles.css?v=20261225-perf2" />
+  <link rel="stylesheet" href="./styles.css?v=20261225-perf3" />
 <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg?v=20261110-crop1" sizes="any">
   <link rel="apple-touch-icon" href="./assets/brand/logo.png?v=20261109-logo2">
   </head>
@@ -49,6 +51,7 @@
         <a class="nav-item" href="#intake" data-tab="intake">Review Queue</a>
         <a class="nav-item admin-nav-item" id="admin-nav-link" href="./admin.html" hidden>Administration</a>
       </nav>
+      <script>try{if(sessionStorage.getItem("h871:admin-hint")==="1")document.getElementById("admin-nav-link").hidden=false}catch(e){}</script>
       <div class="sidebar-foot">
         <span class="status-dot"></span>
         <span id="connection-status">Connecting…</span>
@@ -209,7 +212,7 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
   <script src="./supabase-config.js"></script>
-  <script src="./app.js?v=20261225-perf2"></script>
-  <script src="./navigation.js?v=20261225-perf2"></script>
+  <script src="./app.js?v=20261225-perf3"></script>
+  <script src="./navigation.js?v=20261225-perf3"></script>
 </body>
 </html>

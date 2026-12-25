@@ -10,7 +10,8 @@ function serve(dir, port) {
   return new Promise((resolve) => {
     const s = http.createServer((req, res) => {
       const p = decodeURIComponent(req.url.split("?")[0]);
-      const f = path.join(dir, p === "/" ? "index.html" : p);
+      let f = path.join(dir, p === "/" ? "index.html" : p);
+      if (!fs.existsSync(f) && fs.existsSync(f + ".html")) f = f + ".html"; // clean URLs like Cloudflare: /projects
       if (!f.startsWith(dir) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end("nf"); }
       res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" });
       fs.createReadStream(f).pipe(res);
@@ -32,14 +33,14 @@ const INIT = `(() => {
   requestAnimationFrame(tick);
 })();`;
 
-async function newCtx(browser, base, user = "u1") {
+async function newCtx(browser, base, user = "u1", opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await ctx.addInitScript("window.__MOCK={queryMs:150,sessionMs:5};if(!localStorage.getItem('mock-session')&&!sessionStorage.getItem('mock-seeded')){localStorage.setItem('mock-session',JSON.stringify({id:" + JSON.stringify(user) + ",email:" + JSON.stringify(user + "@example.test") + "}));sessionStorage.setItem('mock-seeded','1');}");
   await ctx.addInitScript(INIT);
-  await ctx.route("**/*", (route) => {
+  await ctx.route("**/*", async (route) => {
     const u = route.request().url();
     if (u.endsWith("/supabase-config.js") || u.includes("/supabase-config.js?")) return route.fulfill({ contentType: "application/javascript", body: FAKE_CONFIG });
-    if (u.includes("cdn.jsdelivr.net")) return route.fulfill({ contentType: "application/javascript", body: MOCK_JS });
+    if (u.includes("cdn.jsdelivr.net")) { if (opts.cdnDelay) await new Promise((r) => setTimeout(r, opts.cdnDelay)); return route.fulfill({ contentType: "application/javascript", body: MOCK_JS }); }
     if (!u.startsWith(base) && !u.startsWith("data:")) return route.abort();
     return route.continue();
   });
@@ -186,6 +187,91 @@ const check = (name, ok, detail = "") => { (ok ? pass++ : fail++); console.log((
   const c1 = await visit(page, N + "/customers.html"); const c2 = await visit(page, N + "/customers.html");
   check("customers warm paint is faster and identical", c2.firstVisible < c1.firstVisible - 80 && c2.text === c1.text, c1.firstVisible + " -> " + c2.firstVisible);
   await ctx.close();
+
+  // =====================================================================
+  console.log("\n== FIRST PAINT, MENU CLICK, CLEAN URLS, ADMIN LINK (video findings) ==");
+  const sample = (page) => page.evaluate(() => {
+    const h = (sel) => { const e = document.querySelector(sel); return e ? Math.round(e.getBoundingClientRect().height) : 0; };
+    const a = document.querySelector("#admin-nav-link");
+    return {
+      overviewShown: h("#search") > 0 || h("#manage-records") > 0 || h(".metric-grid") > 0 || h(".notice") > 0,
+      workspaceShown: h("#module-workspace") > 0,
+      title: (document.querySelector("#module-title") || {}).textContent || "",
+      message: (document.querySelector("#module-message") || {}).textContent || "",
+      adminShown: !!a && !a.hidden && a.getBoundingClientRect().height > 0, adminExists: !!a,
+    };
+  });
+  const early = async (browser, base, url, opts = {}) => {      // look at the page while the Supabase script is still downloading
+    const c = await newCtx(browser, base, "u1", { cdnDelay: 900 }); const p = await c.newPage();
+    if (opts.hint) await c.addInitScript(() => { try { sessionStorage.setItem("h871:admin-hint", "1"); } catch (e) {} });
+    await p.goto(base + url, { waitUntil: "commit" }); await p.waitForTimeout(450);
+    const s = await sample(p); await c.close(); return s;
+  };
+  for (const [name, url, title] of [["projects", "/projects.html", "Projects"], ["customers", "/customers.html", "Customers"], ["knowledge", "/knowledge.html", "Knowledge Library"], ["project-detail", "/project-detail.html?id=p1", null], ["customer-detail", "/customer-detail.html?id=c1", null]]) {
+    const a = await early(browser, B, url), b = await early(browser, N, url);
+    console.log("  " + name.padEnd(16) + " first paint before scripts: overview visible base=" + a.overviewShown + " new=" + b.overviewShown + " | title '" + a.title + "' -> '" + b.title + "'");
+    check(name + ": Overview content is not painted before the scripts load", b.overviewShown === false);
+    if (title) { check(name + ": page skeleton visible at first paint (baseline showed an empty page)", b.workspaceShown === true && a.workspaceShown === false, "base " + a.workspaceShown); check(name + ": correct title from first paint", b.title === title && b.workspaceShown, "'" + b.title + "'"); check(name + ": no 'Sign in to view records' flash", !/Sign in/.test(b.message), b.message); }
+  }
+
+  // menu click that leaves the page must not repaint the old page as the new tab
+  for (const [label, base] of [["base", B], ["new", N]]) {
+    const c = await newCtx(browser, base); const p = await c.newPage();
+    await visit(p, base + "/index.html", 900);
+    const hiddenAfterClick = await p.evaluate(() => { document.querySelector('[data-tab="projects"]').click(); return document.querySelector("#module-workspace").hidden; }).catch(() => "ctx-destroyed");
+    res[label === "new" ? "neu" : "base"].clickHidden = hiddenAfterClick; await c.close();
+  }
+  console.log("  clicking Projects on Overview: old page workspace hidden? base=" + res.base.clickHidden + " new=" + res.neu.clickHidden);
+  check("menu click to another page leaves the old page untouched", res.neu.clickHidden === true && res.base.clickHidden === false);
+  {
+    const c = await newCtx(browser, N); const p = await c.newPage();
+    await visit(p, N + "/projects", 900);
+    await p.evaluate(() => { window.__marker = 1; document.querySelector('[data-tab="projects"]').click(); });
+    await p.waitForTimeout(500);
+    check("clicking the current tab on /projects (no .html) does not reload the page", await p.evaluate(() => window.__marker === 1));
+    await c.close();
+  }
+
+  // clean URLs (Cloudflare serves /projects) must get the same behaviour, including the list cache
+  {
+    const c = await newCtx(browser, N); const p = await c.newPage();
+    const c1 = await visit(p, N + "/projects"); await visit(p, N + "/customers"); const c2 = await visit(p, N + "/projects");
+    check("/projects: 3 cards and a cache entry (listPage detected without .html)", c1.cards === 3 && c1.cacheKeys.length === 1, "cards=" + c1.cards + " keys=" + c1.cacheKeys.length);
+    check("/projects: warm paint is much faster", c2.firstVisible < c1.firstVisible - 80, c1.firstVisible + " -> " + c2.firstVisible);
+    const k = await visit(p, N + "/knowledge"); check("/knowledge renders 2 entries", k.records === 2);
+    await c.close();
+  }
+
+  // Administration link on every page for an admin, none for a viewer
+  for (const [name, url] of [["overview", "/index.html"], ["projects", "/projects.html"], ["customers", "/customers.html"], ["knowledge", "/knowledge.html"], ["project-detail", "/project-detail.html?id=p1"], ["customer-detail", "/customer-detail.html?id=c1"]]) {
+    for (const [label, base] of [["base", B], ["new", N]]) {
+      const c = await newCtx(browser, base); const p = await c.newPage(); await p.addInitScript(() => localStorage.setItem("mock-role", "admin"));
+      await visit(p, base + url, 1300); res[label === "new" ? "neu" : "base"]["admin-" + name] = await sample(p); await c.close();
+    }
+    const a = res.base["admin-" + name], b = res.neu["admin-" + name];
+    check("admin: Administration link visible on " + name, b.adminShown === true, "base " + a.adminShown);
+  }
+  {
+    const c = await newCtx(browser, N); const p = await c.newPage(); await p.addInitScript(() => localStorage.setItem("mock-role", "viewer"));
+    await visit(p, N + "/projects.html", 1300); const s = await sample(p);
+    check("viewer: Administration link stays hidden", s.adminExists && !s.adminShown);
+    check("viewer: admin hint not stored", (await p.evaluate(() => sessionStorage.getItem("h871:admin-hint"))) === null);
+    await c.close();
+  }
+  {
+    const c = await newCtx(browser, N); const p = await c.newPage(); await p.addInitScript(() => localStorage.setItem("mock-role", "admin"));
+    await visit(p, N + "/projects.html", 1300);
+    check("admin: hint stored after the role is known", (await p.evaluate(() => sessionStorage.getItem("h871:admin-hint"))) === "1");
+    await p.evaluate(async () => { await window.h871Client.auth.signOut(); }); await p.waitForTimeout(150);
+    check("sign-out hides the link and clears the hint", (await p.evaluate(() => sessionStorage.getItem("h871:admin-hint"))) === null && !(await sample(p)).adminShown);
+    await c.close();
+  }
+  { // link is visible from the first paint on the next page (script still downloading)
+    const s = await early(browser, N, "/customers.html", { hint: true });
+    check("admin link already visible on first paint when the previous page saw an admin", s.adminShown === true);
+    const s2 = await early(browser, N, "/customers.html");
+    check("no hint: link not shown before the role is known", s2.adminShown === false);
+  }
 
   console.log("\nRESULT: " + pass + " passed, " + fail + " failed");
   await browser.close(); sBase.close(); sNew.close();

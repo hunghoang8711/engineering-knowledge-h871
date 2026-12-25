@@ -104,7 +104,11 @@ async function loadUserState() {
   if (searchButton) searchButton.disabled = !signedIn;
   currentRole = null;
   const adminNavLink = document.querySelector("#admin-nav-link");
-  if (adminNavLink) adminNavLink.hidden = true;
+  // Keep the link as it is while a signed-in user's role is being looked up (no hide/show blink).
+  if (adminNavLink && !signedIn) {
+    adminNavLink.hidden = true;
+    try { sessionStorage.removeItem("h871:admin-hint"); } catch (_) {}
+  }
   if (!signedIn) {
     window.dispatchEvent(new Event("h871:auth-state"));
     connectionStatus && (connectionStatus.textContent = "Supabase connected · Sign in required");
@@ -120,6 +124,9 @@ async function loadUserState() {
   }
   currentRole = roleRow?.role || null;
   if (adminNavLink) adminNavLink.hidden = currentRole !== "admin";
+  // Display hint only: lets the next page show the link from its first paint. It grants nothing;
+  // admin.html and the admin Edge Function still verify the role on the server.
+  try { if (currentRole === "admin") sessionStorage.setItem("h871:admin-hint", "1"); else sessionStorage.removeItem("h871:admin-hint"); } catch (_) {}
   connectionStatus && (connectionStatus.textContent = currentRole ? "Connected · " + currentRole : "Connected · role not assigned");
   setAuthMessage(currentRole
     ? "Signed in. Your workspace role is: " + currentRole + "."

@@ -4,13 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#111827" />
+  <meta name="color-scheme" content="dark">
+  <style>html{background:#0b1120;color-scheme:dark}</style>
   <meta name="description" content="H871 Engineering Knowledge Hub for automation engineering projects, documents, calculations, and lessons learned." />
   <title>Customers | Engineering Knowledge Hub H871</title>
-  <link rel="stylesheet" href="./styles.css?v=20261225-perf2" />
+  <link rel="stylesheet" href="./styles.css?v=20261225-perf3" />
 <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg?v=20261110-crop1" sizes="any">
   <link rel="apple-touch-icon" href="./assets/brand/logo.png?v=20261109-logo2">
   </head>
-<body data-start-tab="customers">
+<body data-start-tab="customers" data-boot="list">
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand-mark"><img src="./assets/brand/logo.png" alt="H871 logo"></div>
@@ -24,7 +26,9 @@
         <a class="nav-item active" href="./customers.html" data-tab="customers">Customers</a>
         <a class="nav-item" href="./knowledge.html" data-tab="knowledge">Knowledge Library</a>
         <a class="nav-item" href="#intake" data-tab="intake">Review Queue</a>
+        <a class="nav-item admin-nav-item" id="admin-nav-link" href="./admin.html" hidden>Administration</a>
       </nav>
+      <script>try{if(sessionStorage.getItem("h871:admin-hint")==="1")document.getElementById("admin-nav-link").hidden=false}catch(e){}</script>
       <div class="sidebar-foot">
         <span class="status-dot"></span>
         <span id="connection-status">Connecting…</span>
@@ -155,12 +159,12 @@
         </article>
       </section>
 
-      <section class="module-workspace" id="module-workspace" hidden><div class="module-heading"><div><p class="eyebrow" id="module-eyebrow">WORKSPACE</p><h2 id="module-title">Projects</h2><p id="module-description">Browse workspace records.</p></div><div class="module-heading-actions"><span class="pill" id="module-count">0 records</span><button type="button" id="module-create-toggle" class="module-create-toggle" hidden>＋ Add project</button></div></div><div id="module-toolbar" hidden><input id="module-search" type="hidden" value=""></div><p class="search-hint" id="module-message">Sign in to view records.</p><div class="module-records" id="module-records" aria-live="polite"></div></section><section class="profile-workspace" id="profile-workspace" hidden><div class="module-heading"><div><p class="eyebrow">ACCOUNT</p><h2 id="profile-title">Profile overview</h2><p id="profile-description">Your H871 workspace account.</p></div></div><div class="profile-card"><div class="profile-avatar" id="profile-avatar">H</div><div><strong id="profile-display-name">Guest</strong><p id="profile-display-email">Not signed in</p><span id="profile-display-role" class="pill">Public view</span></div></div><form id="profile-form" class="record-form profile-form"><h3>Profile settings</h3><label for="profile-name">Display name</label><input id="profile-name" maxlength="120" placeholder="Your display name"><p class="form-note">This setting is stored in this browser for now. Cloud profile syncing can be added later without changing workspace permissions.</p><button type="submit">Save profile settings</button><p class="form-feedback" id="profile-feedback" role="status"></p></form></section><footer>H871 Engineering Knowledge Hub <span>·</span> Supabase-connected MVP <span>·</span> Keep confidential source files outside GitHub</footer>
+      <section class="module-workspace" id="module-workspace" hidden><div class="module-heading"><div><p class="eyebrow" id="module-eyebrow">CUSTOMERS</p><h2 id="module-title">Customers</h2><p id="module-description">Customer profiles, with end users and intermediary partners.</p></div><div class="module-heading-actions"><span class="pill" id="module-count">0 records</span><button type="button" id="module-create-toggle" class="module-create-toggle" hidden>＋ Add project</button></div></div><div id="module-toolbar" hidden><input id="module-search" type="hidden" value=""></div><p class="search-hint" id="module-message">Loading…</p><div class="module-records" id="module-records" aria-live="polite"></div></section><section class="profile-workspace" id="profile-workspace" hidden><div class="module-heading"><div><p class="eyebrow">ACCOUNT</p><h2 id="profile-title">Profile overview</h2><p id="profile-description">Your H871 workspace account.</p></div></div><div class="profile-card"><div class="profile-avatar" id="profile-avatar">H</div><div><strong id="profile-display-name">Guest</strong><p id="profile-display-email">Not signed in</p><span id="profile-display-role" class="pill">Public view</span></div></div><form id="profile-form" class="record-form profile-form"><h3>Profile settings</h3><label for="profile-name">Display name</label><input id="profile-name" maxlength="120" placeholder="Your display name"><p class="form-note">This setting is stored in this browser for now. Cloud profile syncing can be added later without changing workspace permissions.</p><button type="submit">Save profile settings</button><p class="form-feedback" id="profile-feedback" role="status"></p></form></section><footer>H871 Engineering Knowledge Hub <span>·</span> Supabase-connected MVP <span>·</span> Keep confidential source files outside GitHub</footer>
     </main>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
   <script src="./supabase-config.js"></script>
-  <script src="./app.js?v=20261225-perf2"></script>
-  <script src="./navigation.js?v=20261225-perf2"></script>
+  <script src="./app.js?v=20261225-perf3"></script>
+  <script src="./navigation.js?v=20261225-perf3"></script>
 </body>
 </html>

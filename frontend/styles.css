@@ -711,3 +711,12 @@ body[data-start-tab]:not([data-start-tab="overview"]):not([data-start-tab="searc
 .admin-nav-item{margin-top:8px;border:1px solid rgba(45,212,191,.18)}
 .admin-nav-item[hidden]{display:none!important}
 @media(max-width:640px){.admin-page-shell{padding:18px 13px 36px}.admin-page-topbar{align-items:flex-start;flex-direction:column}.admin-page-actions{width:100%;flex-wrap:wrap}.admin-page-intro{padding-top:24px}}
+
+/* First-paint guard (2026-12-25). List/detail pages ship the whole Overview markup and navigation.js hides it
+   after the scripts load; without this the browser paints the Overview first ("bright flash"). data-boot is
+   removed by activate() once the right workspace is shown. */
+body[data-boot] .main-content>section:not(#module-workspace):not(#profile-workspace),body[data-boot] .main-content>footer{display:none!important}
+body[data-boot="list"] #module-workspace[hidden]{display:block!important}
+body[data-boot="list"] #module-count{visibility:hidden}
+/* Reserve the scrollbar width so content does not jump sideways when the page grows past the viewport. */
+html{scrollbar-gutter:stable}

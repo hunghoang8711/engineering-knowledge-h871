@@ -29,7 +29,6 @@
       { id: "k1", title: "Pneumatic gripper sizing", content: "Rule of thumb", category: "Pneumatics", confidence: "high", review_status: "approved", created_at: iso },
       { id: "k2", title: "Servo tuning", content: "Start with low gain", category: "Motion", confidence: "medium", review_status: "approved", created_at: iso },
     ],
-    user_roles: [{ role: "admin" }],
   };
 
   function splitCols(cols) {
@@ -84,7 +83,7 @@
         return { data: null, error: { message: "mock network failure" } };
       }
       if (st.op !== "select") return { data: null, error: null };
-      let rows = (FIX[table] || []).slice();
+      let rows = (table === "user_roles" ? [{ role: localStorage.getItem("mock-role") || "admin" }] : (FIX[table] || [])).slice();
       for (const [c, v] of st.filters) rows = rows.filter((r) => !(c in r) || r[c] === v);
       rows = pick(rows, st.cols, table);
       if (st.single) return { data: rows[0] || null, error: null };
