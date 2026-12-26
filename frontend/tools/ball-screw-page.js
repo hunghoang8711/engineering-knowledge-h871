@@ -141,6 +141,9 @@
   }
 
   function render() {
+    // Gear efficiency only matters when there is a transmission (i ≠ 1).
+    const direct = Number($("ratio").value) === 1;
+    $("etaGear").disabled = direct; $("etaGear").closest(".bs-field").classList.toggle("bs-off", direct);
     const { p, bad } = read(), err = $("bs-error");
     err.hidden = !bad.length; $("bs-results").hidden = !!bad.length;
     if (bad.length) { err.textContent = "Kiểm tra lại giá trị: " + bad.join("; "); window.h871BS = null; X.update(); return; }

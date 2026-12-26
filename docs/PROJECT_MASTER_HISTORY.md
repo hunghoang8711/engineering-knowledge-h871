@@ -1732,3 +1732,9 @@ The production URL was `/projects` (no `.html`).
 ### 2026-12-26 - Ball Screw Calculator renamed to Motor Calculator
 - Owner request: ball screw selection is one part of motor selection; a belt / pulley / conveyor motor page is being developed in parallel and will be merged in later.
 - Page is now `frontend/motor-calculator.html` with a "Ball screw" tab; `ball-screw-calculator.html` redirects to it, keeping shared links. Module files `tools/ball-screw-*.js` keep their names.
+
+### 2026-12-26 - locked unused inputs; formula audit
+- Owner request: lock inputs a case does not use (e.g. rotation angle outside swing / flip) and check all motor and pneumatic formulas.
+- Fixed gripper formulas: swing now separates radial and tangential inertia by finger direction (old "perpendicular" value could be low, default 276 N -> 297 N); flip now follows gravity direction over the rotation angle and adds axial force; form-fit grip no longer adds a friction-based offset force.
+- Added a vacuum suction-time check. Gear efficiency locks at i = 1. Asset version `20261226-bs8`.
+- Motor, cylinder, vacuum, clamp, rotary and air formulas: no errors found in hand-formula cross-checks. Not modelled: effect of preload on mean load / life, gearbox inertia.

@@ -75,30 +75,57 @@
     const w = th / (p.T - (ta + td) / 2), alpha = w / Math.min(ta, td);
     return { th, w, alpha, ta, td, tc: Math.max(0, p.T - ta - td), at: alpha * p.R / 1000, ac: w * w * p.R / 1000 };
   }
+  // Instants of a swing / flip move: angle from the start pose, speed and signed angular acceleration.
+  function rotationStates(rot, T) {
+    const list = [], N = 90, { th, w, ta, td, tc } = rot;
+    for (let k = 0; k <= N; k++) {
+      const u = k / N, t = u * ta, r = u * td;
+      list.push({ phi: w * t * t / (2 * ta), om: w * u, al: w / ta });
+      list.push({ phi: w * ta / 2 + w * u * tc, om: w, al: 0 });
+      list.push({ phi: th - w * r * r / (2 * td), om: w * u, al: -w / td });
+    }
+    // The return move passes the same poses with the tangential acceleration reversed.
+    return list.concat(list.map((q) => ({ phi: th - q.phi, om: q.om, al: -q.al })));
+  }
   function gripper(p) {
     const turning = p.kase === "swing" || p.kase === "flip";
     const along = p.dir === "along" && p.kase !== "lift", friction = p.grip === "friction";
+    const mu = friction ? p.mu : 1;
+    // ft: force in the finger contact plane (held by friction), fn: force along the gripping axis.
+    const need = (ft, fn) => {
+      const Ft = ft / (p.n * mu), Tecc = friction ? ft * p.e / 1000 : 0;
+      const Fecc = Tecc > 0 ? Tecc / (p.n * p.mu * (2 / 3) * p.rc / 1000) : 0;
+      return { ft, fn, Ft, Fforce: Ft + fn, Tecc, Fecc, total: Ft + fn + Fecc };
+    };
     const acc = (v, t) => v / 1000 / t;
-    let av = 0, ah = 0, rot = null, moveTime;
-    if (turning) { rot = swingProfile(p); ah = Math.hypot(rot.at, rot.ac); moveTime = p.T; }
-    else {
+    let av = 0, ah = 0, rot = null, moveTime, worst = null;
+    if (turning) {
+      rot = swingProfile(p); ah = Math.hypot(rot.at, rot.ac); moveTime = p.T;
+      const R = p.R / 1000;
+      rotationStates(rot, p.T).forEach((q) => {
+        const at = q.al * R, ac = q.om * q.om * R;
+        let ft, fn = 0;
+        if (p.kase === "swing") { // vertical axis: gravity, radial and tangential are mutually square
+          ft = p.m * Math.hypot(G, along ? ac : at); fn = p.m * Math.abs(along ? at : ac);
+        } else { // horizontal axis, start pose pointing down
+          const radial = G * Math.cos(q.phi) + ac, tang = G * Math.sin(q.phi) + at;
+          ft = p.m * (along ? Math.abs(radial) : Math.hypot(radial, tang)); fn = along ? p.m * Math.abs(tang) : 0;
+        }
+        const c = need(ft, fn);
+        if (!worst || c.total > worst.total) worst = { ...c, angle: q.phi * 180 / Math.PI };
+      });
+    } else {
       const stop = p.kase === "estop" ? p.tStop : p.td;
       if (p.kase === "lift") av = Math.max(acc(p.v, p.ta), acc(p.v, stop));
       else ah = Math.max(acc(p.v, p.ta), acc(p.v, stop));
       if (p.kase === "combined") av = Math.max(acc(p.vz, p.ta), acc(p.vz, stop));
       moveTime = p.ta + 0.6 + stop;
+      if (p.kase === "lift") worst = need(p.m * (G + av), 0);
+      else worst = along ? need(p.m * (G + av), p.m * ah) : need(p.m * Math.hypot(G + av, ah), 0);
     }
-    // ft: force in the finger contact plane (held by friction), fn: force along the gripping axis.
-    let ft, fn = 0;
-    if (p.kase === "lift") ft = p.m * (G + av);
-    else if (p.kase === "flip") { ft = p.m * (G + (along ? rot.ac : ah)); if (along) fn = p.m * (G + rot.at); }
-    else if (p.kase === "swing") { ft = p.m * Math.hypot(G, along ? rot.ac : ah); if (along) fn = p.m * rot.at; }
-    else { ft = p.m * Math.hypot(G + av, along ? 0 : ah); if (along) fn = p.m * ah; }
-    const mu = friction ? p.mu : 1;
-    const Ft = ft / (p.n * mu), Fforce = p.kase === "flip" ? Math.max(Ft, fn) : Ft + fn;
-    const Tecc = ft * p.e / 1000, Fecc = p.e > 0 ? Tecc / (p.n * p.mu * (2 / 3) * p.rc / 1000) : 0;
-    const F = p.sf * (Fforce + Fecc), Fstatic = p.m * G / (p.n * mu);
-    return { air: volumeAir(p), av, ah, rot, ft, fn, Ft, Fforce, Tecc, Fecc, F, Fstatic, multiple: F / (p.m * G), margin: p.fSel / F,
+    const { ft, fn, Ft, Fforce, Tecc, Fecc } = worst;
+    const F = p.sf * worst.total, Fstatic = p.m * G / (p.n * mu);
+    return { air: volumeAir(p), av, ah, rot, ft, fn, Ft, Fforce, Tecc, Fecc, worstAngle: worst.angle, F, Fstatic, multiple: F / (p.m * G), margin: p.fSel / F,
       moveTime, cycle: 0.6 + 2 * moveTime + 1.2 + 1 };
   }
 

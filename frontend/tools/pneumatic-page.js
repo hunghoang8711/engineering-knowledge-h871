@@ -87,6 +87,7 @@
       },
       tiles: ["F", "d_", "Fpad", "total", "nReq"],
       checks: (p, r) => [
+        chk("Suction time (thời gian hút trong 1 chu kỳ)", p.tSuc, 60 / p.rate, "s", p.tSuc <= 60 / p.rate, "Giảm số chu kỳ hoặc thời gian hút"),
         chk("Holding force (lực giữ)", r.total, r.F, "N", r.total >= r.F, "Tăng cỡ pad, số pad hoặc áp chân không", true),
         chk("Pad size available (cỡ pad tiêu chuẩn)", r.dReq, C.PADS[C.PADS.length - 1], "mm", !!r.pick, "Tăng số pad")
       ],
@@ -97,7 +98,7 @@
       groups: [
         ["Motion case (trường hợp chuyển động)", [
           sel("kase", "Case (trường hợp)", "lift", [["lift", "Vertical lift (nâng hạ thẳng đứng)"], ["transfer", "Horizontal transfer (di chuyển ngang)"], ["combined", "Lift + transfer (vừa nâng vừa đi ngang)"], ["estop", "Sudden stop (đang đi ngang thì dừng khựng)"], ["swing", "Swing (quay ngang quanh trục đứng, ví dụ 90°)"], ["flip", "Flip (quay dọc, lật phôi quanh trục ngang)"]]),
-          sel("dir", "Inertia direction (hướng lực quán tính so với phương kẹp)", "perp", [["perp", "Perpendicular (vuông góc phương kẹp, giữ bằng ma sát)"], ["along", "Along (trùng phương kẹp, đè lên ngón)"]]),
+          sel("dir", "Inertia direction (hướng lực quán tính so với phương kẹp)", "perp", [["perp", "Perpendicular (vuông góc phương kẹp)"], ["along", "Along (dọc phương kẹp)"]], ["Đi thẳng: hướng lực quán tính so với phương đóng mở ngón. Swing: Perpendicular = ngón kẹp hướng kính, Along = ngón kẹp theo tiếp tuyến. Flip: Perpendicular = ngón kẹp song song trục quay, Along = theo tiếp tuyến.", []]),
           num("m", "Workpiece mass (khối lượng phôi)", "kg", 2.5, 0.001),
           num("v", "Velocity (vận tốc đi thẳng / ngang)", "mm/s", 400, 0), num("vz", "Lift velocity (vận tốc nâng, khi vừa nâng vừa đi)", "mm/s", 200, 0),
           num("ta", "Accel time (thời gian tăng tốc)", "s", 0.5, 0.01), num("td", "Decel time (thời gian giảm tốc)", "s", 0.3, 0.01),
@@ -120,7 +121,7 @@
         ah: out("ah", "Horizontal acceleration (gia tốc ngang / quay)", "m/s²", ({ r }) => r.ah, ["v", "ta", "td", "tStop", "angle", "T", "R", "kase"], "Đi thẳng: Vận tốc ÷ Thời gian tăng hoặc giảm (dừng khựng) ; Quay: √((α × R)² + (ω² × R)²)", ({ r }) => r.rot ? `√(${n(r.rot.at)}² + ${n(r.rot.ac)}²) = ${n(r.ah)} m/s²` : `${n(r.ah)} m/s²`),
         w: out("w", "Max angular velocity ω (vận tốc góc lớn nhất)", "rad/s", ({ r }) => r.rot ? r.rot.w : "–", ["angle", "T", "ta", "td"], "Góc quay (rad) ÷ (Tổng thời gian − (Tăng tốc + Giảm tốc) ÷ 2)", ({ r }) => r.rot ? `${n(r.rot.w)} rad/s` : "Chỉ dùng cho trường hợp quay"),
         alpha: out("alpha", "Angular acceleration α (gia tốc góc, lúc khựng)", "rad/s²", ({ r }) => r.rot ? r.rot.alpha : "–", ["w", "ta", "td"], "ω ÷ Thời gian tăng hoặc giảm tốc ngắn hơn", ({ r }) => r.rot ? `${n(r.rot.alpha)} rad/s²` : "Chỉ dùng cho trường hợp quay"),
-        F: out("F", "Required grip force per finger (lực kẹp yêu cầu mỗi ngón)", "N", ({ r }) => r.F, ["sf", "m", "av", "ah", "n", "mu", "grip", "dir", "Fecc"], "Hệ số an toàn × [ Lực trong mặt tiếp xúc ÷ (Số ngón × μ) + Lực dọc phương kẹp + Lực bù lệch tâm ]. Ngàm đỡ: bỏ μ. Lật phôi: lấy giá trị lớn hơn giữa hai lực đầu", ({ p, r }) => `${n(p.sf)} × (${p.kase === "flip" && r.fn ? "max(" + n(r.Ft) + " ; " + n(r.fn) + ")" : n(r.Ft) + " + " + n(r.fn)} + ${n(r.Fecc)}) = ${n(r.F)} N`),
+        F: out("F", "Required grip force per finger (lực kẹp yêu cầu mỗi ngón)", "N", ({ r }) => r.F, ["sf", "m", "av", "ah", "n", "mu", "grip", "dir", "kase", "angle", "Fecc"], "Hệ số an toàn × [ Lực trong mặt tiếp xúc ÷ (Số ngón × μ) + Lực dọc phương kẹp + Lực bù lệch tâm ]. Ngàm đỡ: lấy μ = 1, không cộng lực lệch tâm. Trường hợp quay: tính từng thời điểm của cả hành trình đi và về, lấy giá trị lớn nhất", ({ p, r }) => `${n(p.sf)} × (${n(r.Ft)} + ${n(r.fn)} + ${n(r.Fecc)}) = ${n(r.F)} N` + (r.worstAngle != null ? ` (bất lợi nhất ở góc ${n(r.worstAngle, 0)}°)` : "")),
         Fecc: out("Fecc", "Offset grip force (lực bù khi kẹp lệch tâm)", "N", ({ r }) => r.Fecc, ["m", "e", "rc", "mu", "n"], "Moment lệch tâm ÷ (Số ngón × μ × ⅔ × Bán kính mặt tiếp xúc)", ({ p, r }) => `${n(r.Tecc, 3)} N·m ÷ (${n(p.n)} × ${n(p.mu)} × ⅔ × ${n(p.rc / 1000, 3)}) = ${n(r.Fecc)} N`),
         Fstatic: out("Fstatic", "Static minimum (lực tối thiểu khi đứng yên)", "N", ({ r }) => r.Fstatic, ["m", "n", "mu", "grip"], "Khối lượng × g ÷ (Số ngón × μ)", ({ r }) => `${n(r.Fstatic)} N, chưa có hệ số an toàn`),
         multiple: out("multiple", "Force / weight ratio (bội số so với trọng lượng phôi)", "lần", ({ r }) => r.multiple, ["F", "m"], "Lực kẹp yêu cầu ÷ Trọng lượng phôi (SMC khuyến nghị 10–20 lần với kẹp ma sát)", ({ r }) => `${n(r.multiple)} lần`),
@@ -128,7 +129,7 @@
       },
       tiles: ["ah", "F", "multiple", "margin"],
       checks: (p, r) => [chk("Grip force per finger (lực kẹp mỗi ngón)", p.fSel, r.F, "N", p.fSel >= r.F, "Chọn tay kẹp lớn hơn, tăng μ, đổi sang ngàm đỡ hoặc kéo dài thời gian tăng giảm tốc", true)],
-      formulasNote: "Giả thiết: các ngón kẹp nằm ngang; trường hợp quay lấy tổ hợp bất lợi nhất của trọng lực, lực tiếp tuyến và lực ly tâm; chưa kiểm tra moment cho phép tại ray ngón khi điểm kẹp xa."
+      formulasNote: "Giả thiết: ngón kẹp nằm ngang ở tư thế đầu; lật phôi (flip) bắt đầu từ tư thế tay kẹp hướng xuống; nếu thời gian tăng + giảm tốc lớn hơn thời gian quay thì tự co theo tỉ lệ; ngàm đỡ tính gần đúng với μ = 1; chưa kiểm tra moment cho phép tại ray ngón khi điểm kẹp xa."
     },
 
     clamp: {
@@ -239,6 +240,15 @@
     T.checks = (p, r) => [...base(p, r), chk("Tube capacity (khả năng cấp của ống)", r.air.Ctube, r.air.Creq, "dm³/(s·bar)", r.air.Ctube >= r.air.Creq, "Đổi sang ống lớn hơn hoặc rút ngắn ống", true)];
   });
 
+  // Inputs a case does not use are locked (and not validated).
+  const turns = (p) => p.kase === "swing" || p.kase === "flip", friction = (p) => p.grip === "friction";
+  const USED = {
+    vacuum: { vz: (p) => p.lcase !== "2", tz: (p) => p.lcase !== "2", vh: (p) => p.lcase === "2", th: (p) => p.lcase === "2", mu: (p) => p.lcase !== "1" },
+    gripper: { dir: (p) => p.kase !== "lift", v: (p) => !turns(p), vz: (p) => p.kase === "combined", td: (p) => p.kase !== "estop", tStop: (p) => p.kase === "estop",
+      angle: turns, T: turns, R: turns, mu: friction, e: friction, rc: (p) => friction(p) && p.e > 0 },
+    clamp: { mu1: (p) => p.kase === "slide", mu2: (p) => p.kase !== "lift", L1: (p) => p.mech === "lever", L2: (p) => p.mech === "lever", alpha: (p) => p.mech === "toggle", etaM: (p) => p.mech !== "direct" },
+    rotary: { D: (p) => p.shape === "disc", a: (p) => p.shape === "plate", b: (p) => p.shape === "plate", kr: (p) => p.axis === "horizontal" }
+  };
   const STORE = "h871:pneumatic:";
   const form = $("bs-form");
   let tool = "cylinder", open = null;
@@ -275,12 +285,14 @@
   }
   function read() {
     const p = {}, bad = [];
+    fields().forEach((f) => { const raw = $(f.k).value.trim(); p[f.k] = f.options ? raw : Number(raw); });
     fields().forEach((f) => {
-      const raw = $(f.k).value.trim();
-      if (f.options) { p[f.k] = raw; return; }
-      const v = Number(raw);
-      if (raw === "" || !Number.isFinite(v) || v < f.min || (f.max != null && v > f.max)) bad.push(f.label);
-      p[f.k] = v;
+      const input = $(f.k), used = USED[tool]?.[f.k]?.(p) ?? true;
+      input.disabled = !used; input.closest(".bs-field").classList.toggle("bs-off", !used);
+      if (f.options) return;
+      const invalid = input.value.trim() === "" || !Number.isFinite(p[f.k]) || p[f.k] < f.min || (f.max != null && p[f.k] > f.max);
+      if (!invalid) return;
+      if (used) bad.push(f.label); else p[f.k] = f.def;
     });
     return { p, bad };
   }
