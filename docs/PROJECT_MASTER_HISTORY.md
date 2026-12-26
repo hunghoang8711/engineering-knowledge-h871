@@ -1684,3 +1684,13 @@ The production URL was `/projects` (no `.html`).
 - Cause (Source-verified): `Inter` was named in CSS but never loaded, so each device fell back to a different font; 9-11px text was used ~96 times; weights 800/900 and tight negative / wide uppercase letter-spacing were common.
 - Change (`frontend/styles.css`, app pages): load Inter 400-700 from Google Fonts (free, `display=swap`, system fallback kept); font sizes 9/10/11/12/13/14px -> 11/11.5/12/13/13.5/14.5px; weights 900/800 -> 700, 750/700/650 -> 600/600; negative tracking removed, uppercase tracking capped at .04em; base line-height 1.45; antialiased. Asset version `20261226-font1`. Cycle-time tools (dense spreadsheet UIs with their own fonts) and the calculator were not changed.
 - Verified: mock-browser suite 83/83 pass; Chromium screenshot of Projects shows no overflow. Unverified: real Cloudflare/Pages site, real devices, Google Fonts reachability from the user's network (falls back to Segoe UI/system-ui if blocked).
+
+## 2026-12-26 - Ball Screw Calculator
+
+- Request: add an equipment calculation tool to Knowledge Library, starting with ball screws: input form plus a 3D animation driven by the inputs; plan further tools.
+- Added `frontend/ball-screw-calculator.html` and `frontend/tools/ball-screw-{core,page,3d}.js`, `ball-screw.css`; three.js 0.160.0 from jsDelivr (calculator works without it).
+- New card on `knowledge.html` / `index.html`; `navigation.js` now toggles all `.knowledge-tool-card`. Asset version `20261226-bs1`.
+- No database, schema, RLS or Supabase change. Inputs stay in the browser (localStorage / URL hash).
+- Verified in headless Chromium with a local copy of three.js: render, horizontal and vertical cases, invalid input, phone width, card click with mocked supabase-js. Unverified: real Cloudflare/Pages site, real devices, results against maker software. The 83-check performance suite was not re-run.
+- Preset screw and servo values are examples, not catalog data.
+- Plan: `docs/engineering-tools-roadmap.md`.

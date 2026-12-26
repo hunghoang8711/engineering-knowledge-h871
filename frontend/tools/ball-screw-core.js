@@ -1,0 +1,136 @@
+/* Ball screw + servo motor sizing. Pure functions, no DOM.
+ * Units: mass kg, force N, length mm, speed mm/s, time s, torque N·m, inertia kg·m², angle deg.
+ * Axis positive direction = "go" stroke (upward when angle > 0).
+ */
+(function (root) {
+  "use strict";
+  const G = 9.80665, E = 2.06e5 /* MPa */, RHO = 7850 /* kg/m³ */, SIGMA = 147 /* MPa */;
+  // lambda: critical speed factor, eta: buckling factor
+  const MOUNTS = {
+    "fixed-fixed": { label: "Fixed – Fixed (cố định – cố định)", lambda: 4.730, eta: 4 },
+    "fixed-supported": { label: "Fixed – Supported (cố định – đỡ)", lambda: 3.927, eta: 2 },
+    "supported-supported": { label: "Supported – Supported (đỡ – đỡ)", lambda: Math.PI, eta: 1 },
+    "fixed-free": { label: "Fixed – Free (cố định – tự do)", lambda: 1.875, eta: 0.25 }
+  };
+
+  // Trapezoidal profile; becomes triangular (same accel/decel rates) when the stroke is too short.
+  function profile(stroke, vmax, ta, td) {
+    const acc = vmax / ta, dec = vmax / td;
+    let v = vmax, t1 = ta, t3 = td, sc = stroke - vmax * (ta + td) / 2, triangular = false;
+    if (sc < 0) {
+      triangular = true; sc = 0;
+      v = Math.sqrt(2 * stroke * acc * dec / (acc + dec)); t1 = v / acc; t3 = v / dec;
+    }
+    return { v, acc, dec, t1, t2: sc / v, t3, s1: v * t1 / 2, s2: sc, s3: v * t3 / 2, triangular, time: t1 + sc / v + t3 };
+  }
+
+  function compute(p) {
+    const m = p.mTool + p.mWork;
+    const th = p.angle * Math.PI / 180;
+    const sin = Math.sin(th), cos = Math.abs(Math.cos(th));
+    const Fg = m * G * sin;                    // gravity along the axis
+    const Ff = p.mu * m * G * cos + p.fGuide;  // guide friction + seal drag
+    const prof = profile(p.stroke, p.vmax, p.ta, p.td);
+    const mount = MOUNTS[p.mount] || MOUNTS["fixed-supported"];
+
+    const lead = p.lead / 1000, i = p.ratio;
+    const beta = Math.atan(p.lead / (Math.PI * p.pcd));
+    const Tpre = 0.05 * Math.pow(Math.tan(beta), -0.5) * p.preload * lead / (2 * Math.PI); // at screw
+    const Js = Math.PI * RHO * (p.screwLength / 1000) * Math.pow(p.dia / 1000, 4) / 32;
+    const Jmass = m * Math.pow(lead / (2 * Math.PI), 2);
+    const JL = (Js + Jmass) / (i * i) + p.jCoupling;
+
+    const phases = [];
+    const push = (name, t, dir, a, v0, v1) => {
+      if (t <= 1e-9) return;
+      const moving = dir !== 0;
+      const aSI = a / 1000; // signed, m/s²
+      const F = moving ? m * aSI + Fg + dir * Ff + (dir > 0 ? p.fExt : 0) : Fg;
+      let Tm;
+      if (moving) {
+        const alphaS = aSI / lead * 2 * Math.PI;
+        const driving = F * dir >= 0;
+        const Tf = F * lead / (2 * Math.PI) * (driving ? 1 / p.eta : p.eta);
+        const Ts = Tf + Js * alphaS + dir * (Tpre + p.tBearing);
+        const gear = i === 1 ? 1 : (Ts * dir >= 0 ? 1 / p.etaGear : p.etaGear);
+        Tm = Ts / i * gear + (p.jMotor + p.jCoupling) * alphaS * i;
+      } else {
+        Tm = Fg * lead / (2 * Math.PI) / i; // holding torque, conservative (no friction help)
+      }
+      phases.push({ name, t, dir, a, v0, v1, F, T: Tm });
+    };
+    push("Tăng tốc (đi)", prof.t1, 1, prof.acc, 0, prof.v);
+    push("Đều (đi)", prof.t2, 1, 0, prof.v, prof.v);
+    push("Giảm tốc (đi)", prof.t3, 1, -prof.dec, prof.v, 0);
+    push("Dừng", p.dwell, 0, 0, 0, 0);
+    push("Tăng tốc (về)", prof.t1, -1, -prof.acc, 0, -prof.v);
+    push("Đều (về)", prof.t2, -1, 0, -prof.v, -prof.v);
+    push("Giảm tốc (về)", prof.t3, -1, prof.dec, -prof.v, 0);
+    push("Dừng", p.dwell, 0, 0, 0, 0);
+
+    const cycle = phases.reduce((s, q) => s + q.t, 0);
+    const moving = phases.filter((q) => q.dir !== 0);
+    const Fmax = Math.max(...moving.map((q) => Math.abs(q.F)), Math.abs(Fg));
+    const Tpeak = Math.max(...phases.map((q) => Math.abs(q.T)));
+    const Trms = Math.sqrt(phases.reduce((s, q) => s + q.T * q.T * q.t, 0) / cycle);
+    const nScrew = prof.v / p.lead * 60, nMotor = nScrew * i;
+
+    // Mean load and life (phase mean speed)
+    let sumFnt = 0, sumNt = 0;
+    moving.forEach((q) => {
+      const n = (Math.abs(q.v0) + Math.abs(q.v1)) / 2 / p.lead * 60;
+      sumFnt += Math.pow(Math.abs(q.F), 3) * n * q.t; sumNt += n * q.t;
+    });
+    const Fm = Math.cbrt(sumFnt / sumNt);
+    const nMean = sumNt / cycle; // rpm averaged over the whole cycle incl. dwell
+    const Lrev = Fm > 0 ? Math.pow(p.ca / (p.fw * Fm), 3) * 1e6 : Infinity;
+    const Lh = Lrev / (nMean * 60);
+    const Lkm = Lrev * p.lead / 1e6;
+
+    const I = Math.PI * Math.pow(p.root, 4) / 64;
+    const Ncrit = 0.8 * 60 * mount.lambda ** 2 / (2 * Math.PI * p.lb ** 2) * (p.root / 4) * Math.sqrt(E * 1000 / (RHO * 1e-9));
+    const Pbuck = 0.5 * mount.eta * Math.PI ** 2 * E * I / p.lb ** 2;
+    const Pyield = SIGMA * Math.PI * p.root ** 2 / 4;
+    const Paxial = Math.min(Pbuck, Pyield);
+    const DN = p.pcd * nScrew;
+    const fs = p.c0a / Fmax;
+    const inertiaRatio = JL / p.jMotor;
+    const Thold = Math.abs(Fg) * lead / (2 * Math.PI) / i;
+    const power = Math.max(...moving.map((q) => Math.abs(q.T))) * nMotor * 2 * Math.PI / 60;
+
+    const checks = [
+      { key: "speed", label: "Tốc độ motor", value: nMotor, limit: p.nRated, unit: "rpm", ok: nMotor <= p.nRated, hint: "Tăng lead hoặc giảm tỉ số truyền" },
+      { key: "trms", label: "Moment hiệu dụng T_rms", value: Trms * p.sf, limit: p.tRated, unit: "N·m", ok: Trms * p.sf <= p.tRated, hint: "Chọn motor lớn hơn, tăng tỉ số truyền hoặc giảm lead" },
+      { key: "tpeak", label: "Moment đỉnh", value: Tpeak * p.sf, limit: p.tMax, unit: "N·m", ok: Tpeak * p.sf <= p.tMax, hint: "Tăng thời gian tăng/giảm tốc hoặc chọn motor lớn hơn" },
+      { key: "inertia", label: "Tỉ số quán tính J_L/J_M", value: inertiaRatio, limit: p.jRatioMax, unit: "lần", ok: inertiaRatio <= p.jRatioMax, hint: "Tăng tỉ số truyền, giảm lead hoặc chọn motor quán tính lớn" },
+      { key: "ncrit", label: "Tốc độ tới hạn trục vít", value: nScrew, limit: Ncrit, unit: "rpm", ok: nScrew <= Ncrit, hint: "Tăng đường kính, giảm chiều dài hoặc đổi kiểu gối đỡ" },
+      { key: "dn", label: "Giá trị DN", value: DN, limit: p.dnMax, unit: "", ok: DN <= p.dnMax, hint: "Tăng lead hoặc chọn nut tốc độ cao" },
+      { key: "buckling", label: "Tải dọc trục (buckling / kéo nén)", value: Fmax, limit: Paxial, unit: "N", ok: Fmax <= Paxial, hint: "Tăng đường kính trục hoặc giảm chiều dài chịu nén" },
+      { key: "static", label: "Hệ số an toàn tĩnh C0a/Fmax", value: fs, limit: p.fsMin, unit: "", min: true, ok: fs >= p.fsMin, hint: "Chọn nut có C0a lớn hơn" },
+      { key: "life", label: "Tuổi thọ L10h", value: Lh, limit: p.lifeReq, unit: "h", min: true, ok: Lh >= p.lifeReq, hint: "Chọn trục có Ca lớn hơn" }
+    ];
+
+    return {
+      m, Fg, Ff, profile: prof, phases, cycle, Fmax, Fm, nMean, nScrew, nMotor, Tpre, Js, Jmass, JL, inertiaRatio,
+      Tpeak, Trms, Thold, power, Lrev, Lh, Lkm, Ncrit, Pbuck, Pyield, DN, fs, leadAngle: beta * 180 / Math.PI,
+      checks, ok: checks.every((c) => c.ok)
+    };
+  }
+
+  // Position (mm from start), velocity and phase at time t within one cycle.
+  function stateAt(result, t) {
+    let x = 0, t0 = 0;
+    const tt = ((t % result.cycle) + result.cycle) % result.cycle;
+    for (let k = 0; k < result.phases.length; k++) {
+      const q = result.phases[k];
+      if (tt <= t0 + q.t || k === result.phases.length - 1) {
+        const dt = Math.min(tt - t0, q.t);
+        return { x: x + q.v0 * dt + q.a * dt * dt / 2, v: q.v0 + q.a * dt, phase: q, t: tt };
+      }
+      x += q.v0 * q.t + q.a * q.t * q.t / 2; t0 += q.t;
+    }
+  }
+
+  const api = { compute, profile, stateAt, MOUNTS, G };
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else root.H871BallScrew = api;
+})(this);

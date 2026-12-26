@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<meta name="color-scheme" content="dark">
+<style>html{background:#0b1120;color-scheme:dark}</style>
+<title>Ball Screw Calculator | H871</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="./styles.css?v=20261226-bs1">
+<link rel="stylesheet" href="./tools/ball-screw.css?v=20261226-bs1">
+<link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg?v=20261110-crop1" sizes="any">
+<link rel="apple-touch-icon" href="./assets/brand/logo.png?v=20261109-logo2">
+</head>
+<body data-start-tab="knowledge">
+<div class="app-shell">
+<aside class="sidebar">
+  <div class="brand-mark"><img src="./assets/brand/logo.png" alt="H871 logo"></div>
+  <div class="brand-copy"><strong>Engineering Hub</strong><span>Knowledge Workspace</span></div>
+  <nav aria-label="Main navigation">
+    <a class="nav-item" href="./index.html">Overview</a>
+    <a class="nav-item" href="./projects.html">Projects</a>
+    <a class="nav-item" href="./customers.html">Customers</a>
+    <a class="nav-item active" href="./knowledge.html" aria-current="page">Knowledge Library</a>
+  </nav>
+  <div class="sidebar-foot"><span class="status-dot"></span><span>Calculator · chạy trên trình duyệt</span></div>
+</aside>
+<main class="main-content">
+  <header class="topbar"><div>
+    <p class="eyebrow">ENGINEERING CALCULATION</p>
+    <h1>Ball Screw Calculator</h1>
+    <p class="subtitle">Tính chọn vít me bi và servo motor, mô phỏng chuyển động theo thông số nhập.</p>
+  </div><div class="bs-head-actions">
+    <a class="back-button" href="./knowledge.html">← Knowledge Library</a>
+    <button type="button" class="back-button" id="bs-share">Sao chép link</button>
+    <button type="button" class="back-button" id="bs-reset">Đặt lại</button>
+  </div></header>
+
+  <div class="bs-layout">
+    <form class="bs-inputs" id="bs-form" autocomplete="off" onsubmit="return false"></form>
+
+    <div class="bs-view">
+      <section class="bs-panel bs-stage">
+        <div id="bs-3d" role="img" aria-label="Mô hình 3D cơ cấu vít me bi"></div>
+        <div class="bs-hud" id="bs-hud"></div>
+        <div class="bs-player">
+          <button type="button" id="bs-play" class="back-button">Tạm dừng</button>
+          <input type="range" id="bs-time" min="0" max="1000" value="0" aria-label="Thời gian trong chu kỳ">
+          <label>Tốc độ phát <select id="bs-rate"><option value="0.1">0.1×</option><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+        </div>
+        <p class="bs-note">Kéo để xoay, cuộn để phóng to. Mô hình minh họa, không đúng tỉ lệ chế tạo; tốc độ quay của trục vít được giảm khi hiển thị để dễ quan sát.</p>
+      </section>
+
+      <p class="bs-error" id="bs-error" role="alert" hidden></p>
+      <div id="bs-results">
+        <section class="bs-verdict" id="bs-verdict" aria-live="polite"></section>
+        <div class="bs-tiles" id="bs-tiles"></div>
+        <section class="bs-panel"><h2>Biểu đồ chu kỳ</h2>
+          <div class="bs-chart" id="bs-chart-v"></div>
+          <div class="bs-chart" id="bs-chart-t"></div>
+        </section>
+        <section class="bs-panel"><h2>Kiểm tra điều kiện</h2>
+          <div class="bs-scroll"><table class="bs-table"><thead><tr><th>Hạng mục</th><th>Tính được</th><th>Giới hạn</th><th>Kết quả</th></tr></thead><tbody id="bs-checks"></tbody></table></div>
+        </section>
+        <section class="bs-panel"><h2>Từng giai đoạn</h2>
+          <div class="bs-scroll"><table class="bs-table"><thead><tr><th>Giai đoạn</th><th>t (s)</th><th>Lực dọc trục (N)</th><th>Moment motor (N·m)</th></tr></thead><tbody id="bs-phases"></tbody></table></div>
+        </section>
+        <details class="bs-panel"><summary>Công thức và giả thiết</summary><div id="bs-formulas" class="bs-formulas"></div></details>
+      </div>
+    </div>
+  </div>
+  <footer>H871 Engineering Knowledge Hub <span>·</span> Kết quả là tính toán sơ bộ, hãy xác nhận lại bằng catalog / phần mềm của nhà sản xuất</footer>
+</main>
+</div>
+<script src="./tools/ball-screw-core.js?v=20261226-bs1"></script>
+<script src="./tools/ball-screw-page.js?v=20261226-bs1"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="./tools/ball-screw-3d.js?v=20261226-bs1"></script>
+</body>
+</html>
