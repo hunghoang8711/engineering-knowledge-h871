@@ -49,3 +49,4 @@
 .bs-field.bs-hl{border-color:#fbbf24;background:#fbbf2426}
 .bs-field.bs-hl-soft{border-color:#fbbf2466;border-style:dashed}
 .bs-field.bs-hl-target{border-color:#22d3ee;background:#22d3ee14}
+.bs-field input[readonly]{border-style:dashed;background:#0f1d31;color:#a5f3fc;cursor:not-allowed}

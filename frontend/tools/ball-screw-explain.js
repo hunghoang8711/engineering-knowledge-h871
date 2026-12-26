@@ -1,7 +1,7 @@
 /* Locked (auto-calculated) fields, "?" formula explanations with input highlighting, and hints for constants. */
 (() => {
   "use strict";
-  const n = (v, d) => !Number.isFinite(v) ? "∞" : v.toLocaleString("en-US", { maximumFractionDigits: d != null ? d : Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2 });
+  const n = (v, d) => typeof v === "string" ? v : !Number.isFinite(v) ? "∞" : v.toLocaleString("en-US", { maximumFractionDigits: d != null ? d : Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2 });
   const kgcm2 = (v) => n(v * 1e4, 3);
   const MOUNTS = () => window.H871BallScrew.MOUNTS;
 
@@ -26,6 +26,10 @@
       f: "Vận tốc lớn nhất ÷ Lead × 60", s: ({ p, r }) => `${n(r.profile.v)} ÷ ${n(p.lead)} × 60 = ${n(r.nScrew)} rpm` },
     Tpre: { g: "screw", label: "Preload torque (moment do preload)", unit: "N·m", v: ({ r }) => r.Tpre, deps: ["preload", "lead", "pcd"],
       f: "0.05 × (tan β)^-0.5 × Preload × Lead ÷ 2π, với tan β = Lead ÷ (π × PCD)", s: ({ p, r }) => `β = ${n(r.leadAngle)}° ; 0.05 × (tan β)^-0.5 × ${n(p.preload)} × ${n(p.lead / 1000, 4)} ÷ 2π = ${n(r.Tpre, 3)} N·m` },
+    caReq: { g: "screw", label: "Required Ca (tải động yêu cầu của vít)", unit: "N", v: ({ r }) => r.caReq, deps: ["fw", "Fm", "lifeReq", "nScrew", "cycle"],
+      f: "Hệ số tải × Tải trung bình × ∛(Tuổi thọ yêu cầu × 60 × Tốc độ quay trung bình ÷ 10⁶). Chọn vít có Ca lớn hơn giá trị này", s: ({ p, r }) => `${n(p.fw)} × ${n(r.Fm)} × ∛(${n(p.lifeReq)} × 60 × ${n(r.nMean)} ÷ 10⁶) = ${n(r.caReq)} N` },
+    c0aReq: { g: "screw", label: "Required C0a (tải tĩnh yêu cầu của vít)", unit: "N", v: ({ r }) => r.c0aReq, deps: ["fsMin", "Fmax"],
+      f: "Hệ số an toàn tĩnh tối thiểu × Lực dọc trục lớn nhất. Chọn vít có C0a lớn hơn giá trị này", s: ({ p, r }) => `${n(p.fsMin)} × ${n(r.Fmax)} = ${n(r.c0aReq)} N` },
     Fm: { g: "screw", label: "Mean axial load (tải trung bình)", unit: "N", v: ({ r }) => r.Fm, deps: ["Fmax", "stroke", "ta", "td"],
       f: "Căn bậc 3 của [ Σ(|Lực|³ × Tốc độ quay × Thời gian) ÷ Σ(Tốc độ quay × Thời gian) ]", s: ({ r }) => `Tính trên ${r.phases.filter((q) => q.dir).length} giai đoạn chuyển động: Fm = ${n(r.Fm)} N` },
     Lh: { g: "screw", label: "Life L10h (tuổi thọ)", unit: "h", v: ({ r }) => r.Lh, deps: ["ca", "fw", "Fm", "nScrew", "cycle"],
@@ -34,6 +38,13 @@
       f: "0.8 × 60 × λ² ÷ (2π × Chiều dài không đỡ²) × √(E×I ÷ (ρ×A)) ; λ theo kiểu gối đỡ, I và A theo d1", s: ({ p, r }) => `λ = ${n(MOUNTS()[p.mount].lambda, 3)} ; lb = ${n(p.lb)} mm ; d1 = ${n(p.root)} mm → ${n(r.Ncrit)} rpm` },
     Paxial: { g: "screw", label: "Allowable axial load (tải dọc trục cho phép)", unit: "N", v: ({ r }) => Math.min(r.Pbuck, r.Pyield), deps: ["mount", "lb", "root"],
       f: "Giá trị nhỏ hơn giữa: 0.5 × η × π² × E × I ÷ Chiều dài không đỡ²  và  147 × π × d1² ÷ 4", s: ({ p, r }) => `min(${n(r.Pbuck)} ; ${n(r.Pyield)}) với η = ${MOUNTS()[p.mount].eta} → ${n(Math.min(r.Pbuck, r.Pyield))} N` },
+
+    gCreq: { g: "guide", label: "Required block C (tải động yêu cầu của block)", unit: "N", v: ({ r }) => r.guide.Creq, deps: ["gfw", "gPm", "lifeReq", "stroke", "cycle"],
+      f: "Hệ số tải × Tải trung bình trên block × ∛(Quãng đường yêu cầu (km) ÷ 50) ; quãng đường yêu cầu = Tuổi thọ yêu cầu × 2 × Hành trình × số chu kỳ mỗi giờ", s: ({ p, r }) => { const km = p.lifeReq * r.guide.travel / 1e6 * 3600 / r.cycle; return `${n(p.gfw)} × ${n(r.guide.Pm)} × ∛(${n(km)} ÷ 50) = ${n(r.guide.Creq)} N`; } },
+    gC0req: { g: "guide", label: "Required block C0 (tải tĩnh yêu cầu của block)", unit: "N", v: ({ r }) => r.guide.C0req, deps: ["gFsMin", "gPmax"],
+      f: "Hệ số an toàn tĩnh tối thiểu × Tải lớn nhất trên 1 block", s: ({ p, r }) => `${n(p.gFsMin)} × ${n(r.guide.Pmax)} = ${n(r.guide.C0req)} N` },
+    gPick: { g: "guide", label: "Suggested block (block đề xuất)", unit: "", v: ({ r }) => r.blockPick, deps: ["gCreq", "gC0req"],
+      f: "Cỡ HIWIN HGH..CA nhỏ nhất trong danh sách có C ≥ C yêu cầu và C0 ≥ C0 yêu cầu", s: ({ r }) => `C ≥ ${n(r.guide.Creq)} N ; C0 ≥ ${n(r.guide.C0req)} N → ${r.blockPick}` },
 
     gPmax: { g: "guide", label: "Max block load (tải lớn nhất trên 1 block)", unit: "N", v: ({ r }) => r.guide.Pmax, deps: ["mTool", "mWork", "angle", "acc", "fExt", "railSpan", "blockSpan", "wx", "wy", "wz", "hTool", "hScrew"],
       f: "|Tải pháp tuyến ÷ 4 ∓ Moment lật ngang ÷ (2 × Khoảng cách ray) ± Moment chúc ngẩng ÷ (2 × Khoảng cách block)| + |Moment xoay ÷ (2 × Khoảng cách block)|",

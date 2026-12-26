@@ -29,8 +29,8 @@
       ["wz", "Workpiece height Z (cao hơn tâm block)", "mm", 150, -1e5],
       ["hTool", "Table + tool CG height (độ cao trọng tâm bàn và đồ gá)", "mm", 50, -1e5],
       ["hScrew", "Screw height (độ cao tâm vít so với tâm block)", "mm", 40, -1e5],
-      ["gC", "Block dynamic load rating C (tải động của block)", "N", 27100, 1],
-      ["gC0", "Block static load rating C0 (tải tĩnh của block)", "N", 36680, 1],
+      ["gC", "Selected block C (tải động của block đang chọn)", "N", 27100, 1],
+      ["gC0", "Selected block C0 (tải tĩnh của block đang chọn)", "N", 36680, 1],
       ["gfw", "Guide load factor f_w (hệ số tải của ray)", "", 1.5, 1],
       ["gFsMin", "Min. guide static safety factor (hệ số an toàn tĩnh tối thiểu của ray)", "", 2, 1]]],
     ["Motor & transmission (motor và truyền động)", true, [
@@ -65,7 +65,7 @@
       g.append(selectRow("mount", "Mounting type (kiểu lắp gối đỡ)", Object.entries(BS.MOUNTS).map(([k, m]) => [k, m.label]), "fixed-supported"));
     }
     if (title.startsWith("Linear guide")) g.append(el("p", "bs-legend", "Cấu hình tính: 2 ray, mỗi ray 2 block, trục vít nằm giữa. Dùng khối lượng, góc nghiêng, gia tốc và lực công tác đã nhập ở trên."),
-      selectRow("guidePreset", "Guide preset (chọn nhanh block HIWIN; kiểm tra lại catalog)", [["", "Tự nhập"], ...Object.keys(GUIDES).map((k) => [k, k])], "HGH20CA"));
+      selectRow("guidePreset", "Block selection (chọn block HIWIN; kiểm tra lại catalog)", [["auto", "Auto (tự chọn block nhỏ nhất đạt)"], ...Object.keys(GUIDES).map((k) => [k, k]), ["", "Tự nhập C, C0 theo catalog khác"]], "auto"));
     if (title.startsWith("Motor")) g.append(selectRow("motorPreset", "Servo preset (chọn nhanh servo; giá trị điển hình)", [["", "Tự nhập"], ...Object.keys(MOTORS).map((k) => [k, k])], "750 W"));
     fields.forEach(([key, label, unit, def, min, max, slider]) => {
       const row = el("div", "bs-field"), input = el("input"), name = el("span"), lab = el("label", "", label + " ");
@@ -88,7 +88,7 @@
     const input = $(key); if (!input) return; input.value = v;
     const r = form.querySelector('[data-for="' + key + '"]'); if (r) r.value = v;
   }
-  const KEYS = () => [...FIELDS.map((f) => f[0]), "mount"];
+  const KEYS = () => [...FIELDS.map((f) => f[0]), "mount", "guidePreset"];
   const STORE = "h871:ballscrew";
   function restore() {
     let saved = location.hash.slice(1);
@@ -96,7 +96,11 @@
     const q = new URLSearchParams(saved);
     KEYS().forEach((k) => { if (q.has(k)) setValue(k, q.get(k)); });
     if (saved) $("motorPreset").value = "";
-    if (saved) $("guidePreset").value = Object.keys(GUIDES).find((k) => GUIDES[k][0] === Number($("gC").value) && GUIDES[k][1] === Number($("gC0").value)) || "";
+    // Saved before block selection existed: the old default becomes Auto, other values stay as typed.
+    if (saved && !q.has("guidePreset") && q.has("gC")) {
+      const C = Number($("gC").value), C0 = Number($("gC0").value);
+      $("guidePreset").value = C === 27100 && C0 === 36680 ? "auto" : "";
+    }
   }
   const serialize = () => new URLSearchParams(KEYS().map((k) => [k, $(k).value])).toString();
 
@@ -140,7 +144,18 @@
     const { p, bad } = read(), err = $("bs-error");
     err.hidden = !bad.length; $("bs-results").hidden = !!bad.length;
     if (bad.length) { err.textContent = "Kiểm tra lại giá trị: " + bad.join("; "); window.h871BS = null; X.update(); return; }
-    const r = BS.compute(p);
+    let r = BS.compute(p);
+    // Block: the required ratings do not depend on the block, so pick from them and recompute.
+    const mode = $("guidePreset").value;
+    const fit = Object.keys(GUIDES).find((k) => GUIDES[k][0] >= r.guide.Creq && GUIDES[k][1] >= r.guide.C0req);
+    const chosen = mode === "auto" ? fit || Object.keys(GUIDES).pop() : mode;
+    if (GUIDES[chosen]) {
+      [p.gC, p.gC0] = GUIDES[chosen];
+      setValue("gC", p.gC); setValue("gC0", p.gC0);
+      r = BS.compute(p);
+    }
+    $("gC").readOnly = $("gC0").readOnly = mode !== "";
+    r.blockPick = fit || "Không có cỡ đạt";
     window.h871BS = { p, r };
     X.update();
     const fails = r.checks.filter((c) => !c.ok);
@@ -152,7 +167,7 @@
     if (Math.abs(r.Fg) > 1) ul.append(el("li", "", "Trục nghiêng/đứng: dùng motor có phanh; moment giữ " + fmt(r.Thold) + " N·m."));
     if (ul.children.length) verdict.append(ul);
 
-    $("bs-tiles").replaceChildren(...["Fmax", "nMotor", "TpeakReq", "TrmsReq", "power", "jRatio", "Lh", "gPmax", "gLh", "cycle"].map((id) => {
+    $("bs-tiles").replaceChildren(...["Fmax", "nMotor", "TpeakReq", "TrmsReq", "power", "jRatio", "Lh", "gCreq", "gC0req", "gPick", "gLh", "cycle"].map((id) => {
       const c = X.CALC[id], t = el("div", "bs-tile"), name = el("span", "", c.label + " ");
       name.append(X.helpButton(id, c.label));
       t.append(name, el("strong", "", fmt(c.v({ p, r }))), el("small", "", c.unit)); return t;
@@ -192,8 +207,6 @@
     else if (t.type === "number") { const r = form.querySelector('[data-for="' + t.id + '"]'); if (r) r.value = t.value; }
     if (t.id === "screwPreset" && SCREWS[t.value]) ["dia", "lead", "root", "pcd", "ca", "c0a"].forEach((k, i) => setValue(k, SCREWS[t.value][i]));
     else if (["dia", "lead", "root", "pcd", "ca", "c0a"].includes(t.id)) $("screwPreset").value = "";
-    if (t.id === "guidePreset" && GUIDES[t.value]) ["gC", "gC0"].forEach((k, i) => setValue(k, GUIDES[t.value][i]));
-    else if (t.id === "gC" || t.id === "gC0") $("guidePreset").value = "";
     if (t.id === "motorPreset" && MOTORS[t.value]) { ["jMotor", "", "tMax", "nRated"].forEach((k, i) => k && setValue(k, MOTORS[t.value][i])); setValue("pRated", parseFloat(t.value) * (t.value.includes("kW") ? 1000 : 1)); }
     else if (["jMotor", "pRated", "tMax", "nRated"].includes(t.id)) $("motorPreset").value = "";
     // Rated torque follows the maker's rated speed, never the speed the axis requires.
@@ -204,7 +217,7 @@
     render();
   });
   $("bs-reset").addEventListener("click", () => {
-    FIELDS.forEach(([k, , , d]) => setValue(k, d)); $("mount").value = "fixed-supported"; $("screwPreset").value = ""; $("guidePreset").value = "HGH20CA"; $("motorPreset").value = "750 W";
+    FIELDS.forEach(([k, , , d]) => setValue(k, d)); $("mount").value = "fixed-supported"; $("screwPreset").value = ""; $("guidePreset").value = "auto"; $("motorPreset").value = "750 W";
     history.replaceState(null, "", location.pathname); render();
   });
   $("bs-share").addEventListener("click", async (e) => {

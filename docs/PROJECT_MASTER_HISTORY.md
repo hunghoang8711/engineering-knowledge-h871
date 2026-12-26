@@ -1710,3 +1710,7 @@ The production URL was `/projects` (no `.html`).
 - Request: remove the legend line and lock icons; smoother 3D zoom; add linear guide selection based on the loads already entered.
 - Added guide loads per block (2 rails x 2 blocks, incline about the lateral axis), mean load, static safety, life; two new checks; HIWIN HGH..CA presets (verify against the current catalog). Eased wheel zoom. Asset version `20261226-bs4`.
 - Verified: block loads match hand calculations for centred, offset and vertical cases; headless Chromium run of every "?". Wall mounting and other rail layouts are not covered.
+
+### 2026-12-26 follow-up 4 - required ratings first, then selection
+- Owner correction: block load rating should be a calculated result, used to pick a part rated above it.
+- Added required block C/C0 and required screw Ca/C0a; block selection defaults to Auto (smallest listed HIWIN HGH..CA meeting both), with a specific size or manual catalog values as alternatives. Asset version `20261226-bs5`.

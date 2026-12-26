@@ -102,6 +102,10 @@
     g.fs = p.gC0 / g.Pmax;
     g.Lkm = Math.pow(p.gC / (p.gfw * g.Pm), 3) * 50;
     g.Lh = g.Lkm / (g.travel / 1e6 * 3600 / cycle);
+    // Minimum ratings a block / screw must have; independent of the part currently selected.
+    g.Creq = p.gfw * g.Pm * Math.cbrt(p.lifeReq * (g.travel / 1e6 * 3600 / cycle) / 50);
+    g.C0req = p.gFsMin * g.Pmax;
+    const caReq = p.fw * Fm * Math.cbrt(p.lifeReq * 60 * nMean / 1e6), c0aReq = p.fsMin * Fmax;
 
     const checks = [
       { key: "speed", label: "Motor speed (tốc độ motor)", value: nMotor, limit: p.nRated, unit: "rpm", ok: nMotor <= p.nRated, hint: "Tăng lead hoặc giảm tỉ số truyền" },
@@ -120,7 +124,7 @@
     );
 
     return {
-      guide: g,
+      guide: g, caReq, c0aReq,
       m, Fg, Ff, profile: prof, phases, cycle, Fmax, Fm, nMean, nScrew, nMotor, Tpre, Js, Jmass, JL, inertiaRatio,
       Tpeak, Trms, Thold, power, Lrev, Lh, Lkm, Ncrit, Pbuck, Pyield, DN, fs, leadAngle: beta * 180 / Math.PI,
       checks, ok: checks.every((c) => c.ok)
