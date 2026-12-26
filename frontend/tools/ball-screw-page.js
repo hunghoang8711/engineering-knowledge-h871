@@ -21,6 +21,18 @@
       ["ca", "Dynamic load rating Ca (tải động)", "N", 16000, 1], ["c0a", "Static load rating C0a (tải tĩnh)", "N", 33000, 1],
       ["preload", "Preload (lực căng trước)", "N", 800, 0], ["eta", "Efficiency η (hiệu suất vít me)", "", 0.9, 0.1, 1],
       ["tBearing", "Bearing drag torque (moment cản ổ đỡ và phớt)", "N·m", 0.1, 0]]],
+    ["Linear guide (ray trượt dẫn hướng)", true, [
+      ["railSpan", "Rail spacing l1 (khoảng cách tâm 2 ray)", "mm", 300, 10],
+      ["blockSpan", "Block spacing l0 (khoảng cách tâm 2 block trên 1 ray)", "mm", 200, 10],
+      ["wx", "Workpiece offset X (trọng tâm sản phẩm lệch dọc trục)", "mm", 0, -1e5],
+      ["wy", "Workpiece offset Y (lệch ngang)", "mm", 0, -1e5],
+      ["wz", "Workpiece height Z (cao hơn tâm block)", "mm", 150, -1e5],
+      ["hTool", "Table + tool CG height (độ cao trọng tâm bàn và đồ gá)", "mm", 50, -1e5],
+      ["hScrew", "Screw height (độ cao tâm vít so với tâm block)", "mm", 40, -1e5],
+      ["gC", "Block dynamic load rating C (tải động của block)", "N", 27100, 1],
+      ["gC0", "Block static load rating C0 (tải tĩnh của block)", "N", 36680, 1],
+      ["gfw", "Guide load factor f_w (hệ số tải của ray)", "", 1.5, 1],
+      ["gFsMin", "Min. guide static safety factor (hệ số an toàn tĩnh tối thiểu của ray)", "", 2, 1]]],
     ["Motor & transmission (motor và truyền động)", true, [
       ["ratio", "Gear ratio i (tỉ số truyền motor/vít)", "", 1, 0.1, 100], ["etaGear", "Gear efficiency (hiệu suất hộp số, đai)", "", 0.95, 0.1, 1],
       ["jCoupling", "Coupling inertia (quán tính khớp nối, puly)", "kg·cm²", 0.1, 0], ["jMotor", "Rotor inertia J_M (quán tính rotor)", "kg·cm²", 1.26, 0.001],
@@ -35,6 +47,8 @@
   const FIELDS = GROUPS.flatMap((g) => g[2]);
   // Example values only; every maker differs.
   const SCREWS = { "1605": [16, 5, 13.2, 16.5, 8000, 15000], "1610": [16, 10, 13.2, 16.75, 7000, 13000], "2005": [20, 5, 17.2, 20.5, 10000, 22000], "2010": [20, 10, 17, 20.75, 10500, 21000], "2510": [25, 10, 21.9, 25.75, 16000, 33000], "3210": [32, 10, 27.3, 33.25, 30000, 65000], "4010": [40, 10, 35.3, 41.25, 35000, 90000] };
+  // HIWIN HGH..CA standard blocks [C, C0] in N, from HIWIN's linear guideway catalog; older editions list lower values.
+  const GUIDES = { "HGH15CA": [14700, 23470], "HGH20CA": [27100, 36680], "HGH25CA": [34900, 52820], "HGH30CA": [48500, 71870], "HGH35CA": [64600, 93880], "HGH45CA": [103800, 146710] };
   // Typical low/medium inertia AC servo classes: [J kg·cm², rated N·m, max N·m, rpm]
   const MOTORS = { "100 W": [0.045, 0.32, 0.95, 3000], "200 W": [0.22, 0.64, 1.91, 3000], "400 W": [0.37, 1.27, 3.82, 3000], "750 W": [1.26, 2.39, 7.16, 3000], "1 kW": [2.0, 3.18, 9.55, 3000], "1.5 kW": [2.9, 4.77, 14.3, 3000], "2 kW": [3.8, 6.37, 19.1, 3000] };
 
@@ -50,6 +64,8 @@
       g.append(selectRow("screwPreset", "Screw preset (chọn nhanh cỡ vít; số liệu ví dụ, cần thay bằng catalog)", [["", "Tự nhập"], ...Object.keys(SCREWS).map((k) => [k, k + " (Ø" + SCREWS[k][0] + ", lead " + SCREWS[k][1] + ")"])], ""));
       g.append(selectRow("mount", "Mounting type (kiểu lắp gối đỡ)", Object.entries(BS.MOUNTS).map(([k, m]) => [k, m.label]), "fixed-supported"));
     }
+    if (title.startsWith("Linear guide")) g.append(el("p", "bs-legend", "Cấu hình tính: 2 ray, mỗi ray 2 block, trục vít nằm giữa. Dùng khối lượng, góc nghiêng, gia tốc và lực công tác đã nhập ở trên."),
+      selectRow("guidePreset", "Guide preset (chọn nhanh block HIWIN; kiểm tra lại catalog)", [["", "Tự nhập"], ...Object.keys(GUIDES).map((k) => [k, k])], "HGH20CA"));
     if (title.startsWith("Motor")) g.append(selectRow("motorPreset", "Servo preset (chọn nhanh servo; giá trị điển hình)", [["", "Tự nhập"], ...Object.keys(MOTORS).map((k) => [k, k])], "750 W"));
     fields.forEach(([key, label, unit, def, min, max, slider]) => {
       const row = el("div", "bs-field"), input = el("input"), name = el("span"), lab = el("label", "", label + " ");
@@ -63,7 +79,7 @@
       }
       g.append(row);
     });
-    const group = title.startsWith("Load") ? "load" : title.startsWith("Motion") ? "motion" : title.startsWith("Ball screw") ? "screw" : title.startsWith("Motor") ? "motor" : "";
+    const group = title.startsWith("Load") ? "load" : title.startsWith("Motion") ? "motion" : title.startsWith("Ball screw") ? "screw" : title.startsWith("Linear guide") ? "guide" : title.startsWith("Motor") ? "motor" : "";
     Object.keys(X.CALC).filter((id) => X.CALC[id].g === group).forEach((id) => g.append(X.calcRow(id)));
     form.append(g);
   });
@@ -80,6 +96,7 @@
     const q = new URLSearchParams(saved);
     KEYS().forEach((k) => { if (q.has(k)) setValue(k, q.get(k)); });
     if (saved) $("motorPreset").value = "";
+    if (saved) $("guidePreset").value = Object.keys(GUIDES).find((k) => GUIDES[k][0] === Number($("gC").value) && GUIDES[k][1] === Number($("gC0").value)) || "";
   }
   const serialize = () => new URLSearchParams(KEYS().map((k) => [k, $(k).value])).toString();
 
@@ -135,7 +152,7 @@
     if (Math.abs(r.Fg) > 1) ul.append(el("li", "", "Trục nghiêng/đứng: dùng motor có phanh; moment giữ " + fmt(r.Thold) + " N·m."));
     if (ul.children.length) verdict.append(ul);
 
-    $("bs-tiles").replaceChildren(...["Fmax", "nMotor", "TpeakReq", "TrmsReq", "power", "jRatio", "Lh", "cycle"].map((id) => {
+    $("bs-tiles").replaceChildren(...["Fmax", "nMotor", "TpeakReq", "TrmsReq", "power", "jRatio", "Lh", "gPmax", "gLh", "cycle"].map((id) => {
       const c = X.CALC[id], t = el("div", "bs-tile"), name = el("span", "", c.label + " ");
       name.append(X.helpButton(id, c.label));
       t.append(name, el("strong", "", fmt(c.v({ p, r }))), el("small", "", c.unit)); return t;
@@ -160,9 +177,10 @@
       ["Buckling / tension-compression (mất ổn định, kéo nén)", `P1 = 0.5·η·π²·E·I/lb² = ${fmt(r.Pbuck)} N ; P2 = 147·π·d1²/4 = ${fmt(r.Pyield)} N`]
     ];
     F.splice(3, 0, ["Motor rated torque (moment định mức motor)", `T_rated = P·60/(2π·n_rated) ; n_rated là tốc độ định mức của hãng, không phải tốc độ cơ cấu yêu cầu\nMax torque tạm lấy ≈ 3·T_rated khi nhập công suất, cần kiểm tra lại theo catalog`]);
+    F.push(["Linear guide (ray trượt)", `R = N/4 ∓ Mx/(2·l1) ± My/(2·l0) ; S = |Mz|/(2·l0) ; P = |R| + |S|\nL = (C/(f_w·Pm))³ × 50 km = ${fmt(r.guide.Lkm)} km ; f_s = C0/P_max = ${fmt(r.guide.fs)}`]);
     const box = $("bs-formulas"); box.replaceChildren();
     F.forEach(([h, body]) => box.append(el("strong", "", h), el("code", "", body)));
-    box.append(el("p", "", "Giả thiết: biên dạng vận tốc hình thang; lực công tác chỉ tác dụng ở hành trình đi; tải Fm chưa cộng ảnh hưởng preload; chưa xét moment lật lên ray dẫn hướng, độ cứng, sai số định vị và nhiệt."));
+    box.append(el("p", "", "Giả thiết: biên dạng vận tốc hình thang; lực công tác chỉ tác dụng ở hành trình đi; tải Fm chưa cộng ảnh hưởng preload; ray dẫn hướng coi bàn trượt cứng tuyệt đối, chưa xét lắp treo tường; chưa xét độ cứng, sai số định vị và nhiệt."));
     window.dispatchEvent(new CustomEvent("h871:ballscrew"));
     try { localStorage.setItem(STORE, serialize()); } catch (e) {}
   }
@@ -174,6 +192,8 @@
     else if (t.type === "number") { const r = form.querySelector('[data-for="' + t.id + '"]'); if (r) r.value = t.value; }
     if (t.id === "screwPreset" && SCREWS[t.value]) ["dia", "lead", "root", "pcd", "ca", "c0a"].forEach((k, i) => setValue(k, SCREWS[t.value][i]));
     else if (["dia", "lead", "root", "pcd", "ca", "c0a"].includes(t.id)) $("screwPreset").value = "";
+    if (t.id === "guidePreset" && GUIDES[t.value]) ["gC", "gC0"].forEach((k, i) => setValue(k, GUIDES[t.value][i]));
+    else if (t.id === "gC" || t.id === "gC0") $("guidePreset").value = "";
     if (t.id === "motorPreset" && MOTORS[t.value]) { ["jMotor", "", "tMax", "nRated"].forEach((k, i) => k && setValue(k, MOTORS[t.value][i])); setValue("pRated", parseFloat(t.value) * (t.value.includes("kW") ? 1000 : 1)); }
     else if (["jMotor", "pRated", "tMax", "nRated"].includes(t.id)) $("motorPreset").value = "";
     // Rated torque follows the maker's rated speed, never the speed the axis requires.
@@ -184,7 +204,7 @@
     render();
   });
   $("bs-reset").addEventListener("click", () => {
-    FIELDS.forEach(([k, , , d]) => setValue(k, d)); $("mount").value = "fixed-supported"; $("screwPreset").value = ""; $("motorPreset").value = "750 W";
+    FIELDS.forEach(([k, , , d]) => setValue(k, d)); $("mount").value = "fixed-supported"; $("screwPreset").value = ""; $("guidePreset").value = "HGH20CA"; $("motorPreset").value = "750 W";
     history.replaceState(null, "", location.pathname); render();
   });
   $("bs-share").addEventListener("click", async (e) => {

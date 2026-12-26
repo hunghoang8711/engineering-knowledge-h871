@@ -5,10 +5,12 @@ Lập ngày 2026-12-26, dựa trên file Excel tổng hợp tính toán thiết 
 ## Đã làm: Ball Screw Calculator (bản đầu)
 `frontend/ball-screw-calculator.html`, công thức ở `frontend/tools/ball-screw-core.js`.
 
+Đã thêm ngày 2026-12-26: tính chọn linear guide (2 ray × 2 block) trong cùng trang.
+
 ## Giai đoạn 1b – hoàn thiện Ball Screw
 - Thư viện vít me (THK / HIWIN / TBI) và servo (Mitsubishi / Yaskawa / Panasonic) lấy từ catalog thật.
 - Xuất báo cáo tính toán PDF; lưu phương án vào Project trong Supabase.
-- So sánh 2–3 phương án; kiểm tra moment ray dẫn hướng; độ cứng và sai số định vị.
+- So sánh 2–3 phương án; thêm cấu hình ray treo tường, 1 ray; độ cứng và sai số định vị.
 
 ## Giai đoạn 2 – phần dùng chung + cơ cấu truyền động
 Tách biên dạng chuyển động, chọn servo/hộp số, khung nhập liệu và mô hình 3D thành module chung.
@@ -35,7 +37,6 @@ Sheet băng tải đang tham chiếu file ngoài (`[1]Data`): cần bổ sung b�
 - Tra cứu lỗ bậc bulong (TIEU CHUAN LO BAC).
 
 ## Gợi ý mới (chưa có trong Excel)
-- Tuổi thọ ray trượt dẫn hướng (tải + moment).
 - Tuổi thọ ổ bi, tính trục và then.
 - Lực siết bulong / tải ghép ren.
 - Độ võng dầm, khung nhôm định hình.

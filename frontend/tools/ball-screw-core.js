@@ -98,6 +98,11 @@
     const Thold = Math.abs(Fg) * lead / (2 * Math.PI) / i;
     const power = Math.max(...moving.map((q) => Math.abs(q.T))) * nMotor * 2 * Math.PI / 60;
 
+    const g = guide(p, phases);
+    g.fs = p.gC0 / g.Pmax;
+    g.Lkm = Math.pow(p.gC / (p.gfw * g.Pm), 3) * 50;
+    g.Lh = g.Lkm / (g.travel / 1e6 * 3600 / cycle);
+
     const checks = [
       { key: "speed", label: "Motor speed (tốc độ motor)", value: nMotor, limit: p.nRated, unit: "rpm", ok: nMotor <= p.nRated, hint: "Tăng lead hoặc giảm tỉ số truyền" },
       { key: "trms", label: "RMS torque (moment hiệu dụng)", value: Trms * p.sf, limit: p.tRated, unit: "N·m", ok: Trms * p.sf <= p.tRated, hint: "Chọn motor lớn hơn, tăng tỉ số truyền hoặc giảm lead" },
@@ -109,12 +114,40 @@
       { key: "static", label: "Static safety factor C0a/Fmax (hệ số an toàn tĩnh)", value: fs, limit: p.fsMin, unit: "", min: true, ok: fs >= p.fsMin, hint: "Chọn nut có C0a lớn hơn" },
       { key: "life", label: "Life L10h (tuổi thọ)", value: Lh, limit: p.lifeReq, unit: "h", min: true, ok: Lh >= p.lifeReq, hint: "Chọn trục có Ca lớn hơn" }
     ];
+    checks.push(
+      { key: "gfs", label: "Guide static safety factor (hệ số an toàn tĩnh ray)", value: g.fs, limit: p.gFsMin, unit: "", min: true, ok: g.fs >= p.gFsMin, hint: "Chọn block lớn hơn hoặc tăng khoảng cách block / ray" },
+      { key: "glife", label: "Guide life (tuổi thọ ray trượt)", value: g.Lh, limit: p.lifeReq, unit: "h", min: true, ok: g.Lh >= p.lifeReq, hint: "Chọn block có C lớn hơn hoặc giảm độ lệch trọng tâm" }
+    );
 
     return {
+      guide: g,
       m, Fg, Ff, profile: prof, phases, cycle, Fmax, Fm, nMean, nScrew, nMotor, Tpre, Js, Jmass, JL, inertiaRatio,
       Tpeak, Trms, Thold, power, Lrev, Lh, Lkm, Ncrit, Pbuck, Pyield, DN, fs, leadAngle: beta * 180 / Math.PI,
       checks, ok: checks.every((c) => c.ok)
     };
+  }
+
+  /* Linear guide: 2 rails x 2 blocks, rigid table, equal block stiffness, axis tilted about its lateral direction.
+   * x along the axis, y lateral from the centre line, z above the block reference plane (mm).
+   * Loads: table+tool at (0, 0, hTool), workpiece at (wx, wy, wz), screw thrust at height hScrew.
+   * Equivalent block load = |radial / reverse-radial| + |lateral| (four-way equal load block). */
+  function guide(p, phases) {
+    const sin = Math.sin(p.angle * Math.PI / 180), cos = Math.cos(p.angle * Math.PI / 180);
+    const corners = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+    const loads = phases.map((q) => {
+      const a = q.a / 1000;
+      let N = 0, Mx = 0, My = 0, Mz = 0;
+      [[p.mTool, 0, 0, p.hTool, 0], [p.mWork, p.wx, p.wy, p.wz, q.dir > 0 ? p.fExt : 0]].forEach(([m, x, y, z, ext]) => {
+        const fx = -m * (a + G * sin) - ext, fz = -m * G * cos;
+        N -= fz; Mx += y * fz; My += (z - p.hScrew) * fx - x * fz; Mz -= y * fx;
+      });
+      const S = Math.abs(Mz) / (2 * p.blockSpan);
+      return { Mx, My, Mz, blocks: corners.map(([sx, sy]) => Math.abs(N / 4 - sy * Mx / (2 * p.railSpan) + sx * My / (2 * p.blockSpan)) + S) };
+    });
+    const dist = phases.map((q) => Math.abs(q.v0 + q.v1) / 2 * q.t), total = dist.reduce((s, d) => s + d, 0);
+    const mean = corners.map((c, k) => Math.cbrt(loads.reduce((s, l, j) => s + l.blocks[k] ** 3 * dist[j], 0) / total));
+    const Pm = Math.max(...mean), Pmax = Math.max(...loads.map((l) => Math.max(...l.blocks)));
+    return { loads, Pm, Pmax, travel: total };
   }
 
   // Position (mm from start), velocity and phase at time t within one cycle.

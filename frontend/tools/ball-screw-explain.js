@@ -35,6 +35,18 @@
     Paxial: { g: "screw", label: "Allowable axial load (tải dọc trục cho phép)", unit: "N", v: ({ r }) => Math.min(r.Pbuck, r.Pyield), deps: ["mount", "lb", "root"],
       f: "Giá trị nhỏ hơn giữa: 0.5 × η × π² × E × I ÷ Chiều dài không đỡ²  và  147 × π × d1² ÷ 4", s: ({ p, r }) => `min(${n(r.Pbuck)} ; ${n(r.Pyield)}) với η = ${MOUNTS()[p.mount].eta} → ${n(Math.min(r.Pbuck, r.Pyield))} N` },
 
+    gPmax: { g: "guide", label: "Max block load (tải lớn nhất trên 1 block)", unit: "N", v: ({ r }) => r.guide.Pmax, deps: ["mTool", "mWork", "angle", "acc", "fExt", "railSpan", "blockSpan", "wx", "wy", "wz", "hTool", "hScrew"],
+      f: "|Tải pháp tuyến ÷ 4 ∓ Moment lật ngang ÷ (2 × Khoảng cách ray) ± Moment chúc ngẩng ÷ (2 × Khoảng cách block)| + |Moment xoay ÷ (2 × Khoảng cách block)|",
+      s: ({ r }) => { const q = r.guide.loads.reduce((a, b) => Math.max(...b.blocks) > Math.max(...a.blocks) ? b : a); return `Mx = ${n(q.Mx / 1000)} ; My = ${n(q.My / 1000)} ; Mz = ${n(q.Mz / 1000)} N·m → P_max = ${n(r.guide.Pmax)} N`; } },
+    gPm: { g: "guide", label: "Mean block load (tải trung bình trên block)", unit: "N", v: ({ r }) => r.guide.Pm, deps: ["gPmax", "stroke", "ta", "td"],
+      f: "Căn bậc 3 của [ Σ(Tải block³ × Quãng đường) ÷ Σ Quãng đường ], lấy block chịu tải nặng nhất", s: ({ r }) => `Pm = ${n(r.guide.Pm)} N` },
+    gFs: { g: "guide", label: "Guide static safety factor (hệ số an toàn tĩnh ray)", unit: "", v: ({ r }) => r.guide.fs, deps: ["gC0", "gPmax"],
+      f: "Tải tĩnh C0 ÷ Tải lớn nhất trên 1 block", s: ({ p, r }) => `${n(p.gC0)} ÷ ${n(r.guide.Pmax)} = ${n(r.guide.fs)}` },
+    gLkm: { g: "guide", label: "Guide life distance (tuổi thọ theo quãng đường)", unit: "km", v: ({ r }) => r.guide.Lkm, deps: ["gC", "gfw", "gPm"],
+      f: "(Tải động C ÷ (Hệ số tải × Tải trung bình))³ × 50 km", s: ({ p, r }) => `(${n(p.gC)} ÷ (${n(p.gfw)} × ${n(r.guide.Pm)}))³ × 50 = ${n(r.guide.Lkm)} km` },
+    gLh: { g: "guide", label: "Guide life (tuổi thọ ray trượt)", unit: "h", v: ({ r }) => r.guide.Lh, deps: ["gLkm", "stroke", "cycle"],
+      f: "Tuổi thọ (km) ÷ (2 × Hành trình × số chu kỳ mỗi giờ)", s: ({ p, r }) => `${n(r.guide.Lkm)} ÷ (2 × ${n(p.stroke)} × 3600 ÷ ${n(r.cycle, 2)} ÷ 10⁶) = ${n(r.guide.Lh)} h` },
+
     tRated: { g: "motor", label: "Rated torque (moment định mức motor)", unit: "N·m", v: ({ p }) => p.tRated, deps: ["pRated", "nRated"],
       f: "Công suất định mức × 60 ÷ (2π × Rated speed của hãng)", s: ({ p }) => `${n(p.pRated)} × 60 ÷ (2π × ${n(p.nRated)}) = ${n(p.tRated, 3)} N·m` },
     nMotor: { g: "motor", label: "Required motor speed (tốc độ motor yêu cầu)", unit: "rpm", v: ({ r }) => r.nMotor, deps: ["nScrew", "ratio"],
@@ -74,6 +86,13 @@
     tMax: ["Catalog servo, thường khoảng 3 × moment định mức.", []]
   };
 
+  Object.assign(HINTS, {
+    railSpan: ["Ray càng cách xa thì moment lật ngang chia ra càng nhỏ.", []],
+    blockSpan: ["Nên lấy khoảng ≥ 0.5–1 lần khoảng cách 2 ray để bàn chạy ổn định.", []],
+    gfw: ["Theo HIWIN: êm, V ≤ 15 m/min: 1.0–1.2; V 15–60: 1.2–1.5; V 60–120: 1.5–2.0; va đập hoặc V > 120: 2.0–3.5.", [[1.2, "chậm, êm"], [1.5, "thường"], [2, "nhanh"]]],
+    gFsMin: ["Theo HIWIN: tải thường 1.0–3.0; có va đập, rung 3.0–5.0.", [[2, "thường"], [3], [5, "va đập mạnh"]]]
+  });
+
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; };
   const fieldOf = (id) => $(CALC[id] ? "c-" + id : id)?.closest(".bs-field");
@@ -83,7 +102,7 @@
 
   function calcRow(id) {
     const c = CALC[id], row = el("div", "bs-field bs-locked"), name = el("span");
-    name.append(el("span", "", "🔒 " + c.label + " "), helpButton(id, c.label));
+    name.append(el("span", "", c.label + " "), helpButton(id, c.label));
     const out = el("output", "bs-calc", "—"); out.id = "c-" + id;
     row.append(name, out, el("span", "bs-unit", c.unit));
     return row;

@@ -25,9 +25,27 @@ async function init3d() {
   // Keep the model on screen: no dolly into the parts or past the far plane, no panning it away.
   controls.minDistance = 7; controls.maxDistance = 34; controls.enablePan = false; controls.maxPolarAngle = Math.PI * 0.62;
   let framedPosition = camera.position.clone();
-  const resetView = () => { camera.zoom = 1; camera.position.copy(framedPosition); camera.updateProjectionMatrix(); controls.update(); };
+  const resetView = () => { goal = null; camera.zoom = 1; camera.position.copy(framedPosition); camera.updateProjectionMatrix(); controls.update(); };
   document.getElementById("bs-view-reset").addEventListener("click", resetView);
   renderer.domElement.addEventListener("dblclick", resetView);
+  // Eased wheel zoom: take the wheel before OrbitControls (which still handles rotate and pinch).
+  let goal = null, last = 0;
+  host.addEventListener("wheel", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const unit = e.deltaMode === 1 ? 30 : e.ctrlKey ? 10 : 1;
+    const delta = Math.max(-240, Math.min(240, e.deltaY * unit));
+    const from = goal ?? camera.position.distanceTo(controls.target);
+    goal = Math.max(controls.minDistance, Math.min(controls.maxDistance, from * Math.exp(delta * 0.0012)));
+  }, { capture: true, passive: false });
+  renderer.domElement.addEventListener("pointerdown", () => (goal = null));
+  const easeZoom = () => {
+    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (goal == null) return;
+    const offset = camera.position.clone().sub(controls.target), d = offset.length();
+    const next = d + (goal - d) * (1 - Math.exp(-dt * 10));
+    camera.position.copy(controls.target).add(offset.setLength(next));
+    if (Math.abs(goal - next) < 0.01) goal = null;
+  };
   // A lost WebGL context (GPU reset, memory pressure) can be restored without reloading the page.
   renderer.domElement.addEventListener("webglcontextlost", (e) => e.preventDefault());
   scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 2.2));
@@ -78,8 +96,9 @@ async function init3d() {
     carriage.add(box(0.8, 0.75, 0.9, M.block, 0, y));
     [-1.1, 1.1].forEach((z) => [-0.5, 0.5].forEach((x) => carriage.add(box(0.42, 0.9, 0.42, M.block, x, 0.9, z))));
     const s = Math.min(1.7, 0.35 + Math.cbrt(p.mWork) * 0.22);
-    if (p.mWork > 0) carriage.add(box(Math.min(s, 1.5), s * 0.75, s, M.load, 0, 1.55 + s * 0.375));
-    parts.top = 1.55 + s * 0.75;
+    const off = (v, lim) => Math.max(-lim, Math.min(lim, v / 250));
+    if (p.mWork > 0) carriage.add(box(Math.min(s, 1.5), s * 0.75, s, M.load, off(p.wx, 1), 1.55 + s * 0.375 + Math.max(0, off(p.wz - 150, 1.2)), off(p.wy, 1.2)));
+    parts.top = 1.55 + s * 0.75 + Math.max(0, off(p.wz - 150, 1.2));
     rig.add(carriage);
 
     // Tilt about the middle of the axis and lift so nothing sinks below the floor.
@@ -124,7 +143,7 @@ async function init3d() {
 
   const resize = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); renderer.domElement.style.width = w + "px"; renderer.domElement.style.height = h + "px"; camera.aspect = w / h; camera.fov = w / h < 1.2 ? 52 : 36; camera.updateProjectionMatrix(); };
   new ResizeObserver(resize).observe(host); addEventListener("resize", resize); resize();
-  return { build, update, draw: () => { controls.update(); renderer.render(scene, camera); } };
+  return { build, update, draw: () => { easeZoom(); controls.update(); renderer.render(scene, camera); } };
 }
 
 window.addEventListener("h871:ballscrew", () => { if (view) view.build(); });

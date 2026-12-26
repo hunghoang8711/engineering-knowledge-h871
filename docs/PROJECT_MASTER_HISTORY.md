@@ -1705,3 +1705,8 @@ The production URL was `/projects` (no `.html`).
 - Added `frontend/tools/ball-screw-explain.js` (calculated fields, explanations, hints). Rated torque is now calculated only.
 - Zoom cause (reproduced): unlimited dolly put the camera inside the screw or past the far plane. Fixed with min/max distance, no pan, Reset view button. Asset version `20261226-bs3`.
 - Verified in headless Chromium (every "?" opens, hint chip applies, zoom limits, phone width). Real devices not tested.
+
+### 2026-12-26 follow-up 3 - linear guide sizing
+- Request: remove the legend line and lock icons; smoother 3D zoom; add linear guide selection based on the loads already entered.
+- Added guide loads per block (2 rails x 2 blocks, incline about the lateral axis), mean load, static safety, life; two new checks; HIWIN HGH..CA presets (verify against the current catalog). Eased wheel zoom. Asset version `20261226-bs4`.
+- Verified: block loads match hand calculations for centred, offset and vertical cases; headless Chromium run of every "?". Wall mounting and other rail layouts are not covered.
