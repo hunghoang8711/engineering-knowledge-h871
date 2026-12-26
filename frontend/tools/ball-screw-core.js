@@ -75,13 +75,24 @@
     const Trms = Math.sqrt(phases.reduce((s, q) => s + q.T * q.T * q.t, 0) / cycle);
     const nScrew = prof.v / p.lead * 60, nMotor = nScrew * i;
 
-    // Mean load and life (phase mean speed)
-    let sumFnt = 0, sumNt = 0;
+    // Mean load and life (phase mean speed).
+    // Preloaded nut: equivalent load per nut side (ISO 3408-5); preload stops acting above 2^1.5 * Fp.
+    // The more heavily loaded side governs.
+    const lift = Math.pow(2, 1.5) * p.preload;
+    const sideLoad = (F, side) => {
+      if (!(p.preload > 0)) return Math.abs(F);
+      const x = F * side, ax = Math.abs(F);
+      if (ax >= lift) return x > 0 ? ax : 0;
+      const loaded = p.preload * Math.pow(1 + ax / lift, 1.5);
+      return x >= 0 ? loaded : Math.max(0, loaded - ax);
+    };
+    let sumNt = 0; const sum = [0, 0];
     moving.forEach((q) => {
       const n = (Math.abs(q.v0) + Math.abs(q.v1)) / 2 / p.lead * 60;
-      sumFnt += Math.pow(Math.abs(q.F), 3) * n * q.t; sumNt += n * q.t;
+      [1, -1].forEach((side, k) => (sum[k] += Math.pow(sideLoad(q.F, side), 3) * n * q.t));
+      sumNt += n * q.t;
     });
-    const Fm = Math.cbrt(sumFnt / sumNt);
+    const Fm = Math.cbrt(Math.max(...sum) / sumNt);
     const nMean = sumNt / cycle; // rpm averaged over the whole cycle incl. dwell
     const Lrev = Fm > 0 ? Math.pow(p.ca / (p.fw * Fm), 3) * 1e6 : Infinity;
     const Lh = Lrev / (nMean * 60);

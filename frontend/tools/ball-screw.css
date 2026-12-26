@@ -54,3 +54,5 @@
 .pn-tabs button{border:1px solid var(--line);border-radius:999px;background:var(--panel);color:#b8c8d9;padding:8px 16px;font:inherit;font-size:13px;cursor:pointer}
 .pn-tabs button[aria-selected=true]{border-color:#22d3ee;color:#ecfeff;background:#0e3a4a}
 .bs-field input:disabled,.bs-field select:disabled{opacity:.38;cursor:not-allowed}.bs-field.bs-off>span:first-child,.bs-field.bs-off>.bs-unit{opacity:.45}
+.pn-tabs a{border:1px solid var(--line);border-radius:999px;background:var(--panel);color:#b8c8d9;padding:8px 16px;font-size:13px;text-decoration:none}
+.pn-tabs a[aria-selected=true]{border-color:#22d3ee;color:#ecfeff;background:#0e3a4a}

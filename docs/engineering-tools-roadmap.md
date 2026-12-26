@@ -3,7 +3,7 @@
 Lập ngày 2026-12-26, dựa trên file Excel tổng hợp tính toán thiết bị (file gốc không đưa vào repo).
 
 ## Đã làm: Ball Screw Calculator (bản đầu)
-`frontend/motor-calculator.html` (mục Ball screw), công thức ở `frontend/tools/ball-screw-core.js`. Trang đã đổi tên thành Motor Calculator; phần motor cho belt, pulley, băng tải đang được phát triển song song và sẽ gộp vào sau.
+`frontend/motor-calculator.html` (mục Ball screw), công thức ở `frontend/tools/ball-screw-core.js`. Trang đã đổi tên thành Motor Calculator; phần motor cho belt, pulley và băng tải đã gộp vào cùng trang dưới dạng các mục (2026-12-27).
 
 Đã thêm ngày 2026-12-26: tính chọn linear guide (2 ray × 2 block) trong cùng trang.
 

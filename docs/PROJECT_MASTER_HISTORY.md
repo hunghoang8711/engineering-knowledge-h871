@@ -1738,3 +1738,10 @@ The production URL was `/projects` (no `.html`).
 - Fixed gripper formulas: swing now separates radial and tangential inertia by finger direction (old "perpendicular" value could be low, default 276 N -> 297 N); flip now follows gravity direction over the rotation angle and adds axial force; form-fit grip no longer adds a friction-based offset force.
 - Added a vacuum suction-time check. Gear efficiency locks at i = 1. Asset version `20261226-bs8`.
 - Motor, cylinder, vacuum, clamp, rotary and air formulas: no errors found in hand-formula cross-checks. Not modelled: effect of preload on mean load / life, gearbox inertia.
+
+## 2026-12-27 — Belt conveyor and timing belt merged into Motor Calculator
+- Motor Calculator tabs: Ball screw (`motor-calculator.html`), Belt conveyor (`conveyor-calculator.html`), Pulley–belt drive and Linear belt axis (`belt-drive-calculator.html`). Motor auto-selection, "?" explanations, design tips, charts and 3D. Shared files: `tools/drive-common.js`, `drive-fields.js`, `calc-page.js`, `drive-3d.js`. Asset version `20261227-mc1`.
+- Fixed: ball screw life and required Ca now include the preloaded-nut equivalent load (ISO 3408-5); before, preload was ignored and life was overstated at light load.
+- Added formula checks: `node tools/calc-tests/run.js`.
+- Limits: motor presets are typical values; belt tensions come from the MISUMI jointed conveyor belt table (x 2/3), not from a transmission capacity table; not cross-checked against maker selection software.
+- Open items: vacuum calculator evaluates only the selected load case; `HGH35CA` C0 is 93,880 N here while one HIWIN catalog copy lists 93,990 N (verify).

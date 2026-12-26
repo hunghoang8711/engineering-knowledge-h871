@@ -190,7 +190,7 @@
       ["Screw torque (moment tại trục vít)", `T_vít = F·Ph/(2π·η) (khi dẫn động) hoặc F·Ph·η/(2π) (khi bị kéo ngược) + J_vít·α + T_preload + T_ổ\nT_preload = 0.05·(tanβ)^-0.5·F_preload·Ph/2π = ${fmt(r.Tpre, 3)} N·m ; β = ${fmt(r.leadAngle)}°`],
       ["Motor torque (moment tại motor)", `T_M = T_vít/(i·η_g) + (J_M + J_khớp)·α_motor\nT_rms = √(ΣT²·t / t_chu kỳ)`],
       ["Reflected inertia (quán tính quy về motor)", `J_L = (π·ρ·L·d⁴/32 + m·(Ph/2π)²)/i² + J_khớp\nJ_vít = ${fmt(r.Js * 1e4)} ; J_tải = ${fmt(r.Jmass * 1e4)} ; J_L = ${fmt(r.JL * 1e4)} kg·cm²`],
-      ["Life (tuổi thọ)", `Fm = ∛(Σ|F|³·n·t / Σn·t) = ${fmt(r.Fm)} N\nL = (Ca/(f_w·Fm))³·10⁶ vòng = ${fmt(r.Lkm)} km ; L10h = L/(60·n_tb), n_tb = ${fmt(r.nMean)} rpm (tính cả thời gian dừng)`],
+      ["Life (tuổi thọ)", `Fm = ∛(ΣF_eq³·n·t / Σn·t) = ${fmt(r.Fm)} N ; có preload: F_eq = Fp·(1+|F|/(2.83·Fp))^1.5 (ISO 3408-5, phía chịu tải nặng)\nL = (Ca/(f_w·Fm))³·10⁶ vòng = ${fmt(r.Lkm)} km ; L10h = L/(60·n_tb), n_tb = ${fmt(r.nMean)} rpm (tính cả thời gian dừng)`],
       ["Critical speed (tốc độ tới hạn)", `n_c = 0.8·(60·λ²/(2π·lb²))·√(E·I/(γ·A)) = ${fmt(r.Ncrit)} rpm`],
       ["Buckling / tension-compression (mất ổn định, kéo nén)", `P1 = 0.5·η·π²·E·I/lb² = ${fmt(r.Pbuck)} N ; P2 = 147·π·d1²/4 = ${fmt(r.Pyield)} N`]
     ];
@@ -198,7 +198,7 @@
     F.push(["Linear guide (ray trượt)", `R = N/4 ∓ Mx/(2·l1) ± My/(2·l0) ; S = |Mz|/(2·l0) ; P = |R| + |S|\nL = (C/(f_w·Pm))³ × 50 km = ${fmt(r.guide.Lkm)} km ; f_s = C0/P_max = ${fmt(r.guide.fs)}`]);
     const box = $("bs-formulas"); box.replaceChildren();
     F.forEach(([h, body]) => box.append(el("strong", "", h), el("code", "", body)));
-    box.append(el("p", "", "Giả thiết: biên dạng vận tốc hình thang; lực công tác chỉ tác dụng ở hành trình đi; tải Fm chưa cộng ảnh hưởng preload; ray dẫn hướng coi bàn trượt cứng tuyệt đối, chưa xét lắp treo tường; chưa xét độ cứng, sai số định vị và nhiệt."));
+    box.append(el("p", "", "Giả thiết: biên dạng vận tốc hình thang; lực công tác chỉ tác dụng ở hành trình đi; ray dẫn hướng coi bàn trượt cứng tuyệt đối, chưa xét lắp treo tường; chưa xét độ cứng, sai số định vị và nhiệt."));
     window.dispatchEvent(new CustomEvent("h871:ballscrew"));
     try { localStorage.setItem(STORE, serialize()); } catch (e) {}
   }

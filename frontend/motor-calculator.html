@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="./styles.css?v=20261226-bs8">
-<link rel="stylesheet" href="./tools/ball-screw.css?v=20261226-bs8">
+<link rel="stylesheet" href="./styles.css?v=20261227-mc1">
+<link rel="stylesheet" href="./tools/ball-screw.css?v=20261227-mc1">
 <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg?v=20261110-crop1" sizes="any">
 <link rel="apple-touch-icon" href="./assets/brand/logo.png?v=20261109-logo2">
 </head>
@@ -32,7 +32,7 @@
   <header class="topbar"><div>
     <p class="eyebrow">ENGINEERING CALCULATION</p>
     <h1>Motor Calculator</h1>
-    <p class="subtitle">Tính chọn motor theo cơ cấu truyền động. Mục Ball screw: vít me bi, ray trượt dẫn hướng và servo motor, mô phỏng chuyển động theo thông số nhập.</p>
+    <p class="subtitle">Tính chọn motor theo cơ cấu truyền động. Chọn mục theo cơ cấu: vít me bi, băng tải, đai răng – puly. Mỗi mục có tính toán, mô phỏng và kinh nghiệm thiết kế.</p>
   </div><div class="bs-head-actions">
     <a class="back-button" href="./knowledge.html">← Knowledge Library</a>
     <button type="button" class="back-button" id="bs-share">Copy link (sao chép)</button>
@@ -40,7 +40,10 @@
   </div></header>
 
   <nav class="pn-tabs" aria-label="Cơ cấu truyền động">
-    <button type="button" aria-selected="true" aria-current="true">Ball screw (vít me bi)</button>
+    <a href="./motor-calculator.html" aria-selected="true" aria-current="page">Ball screw (vít me bi)</a>
+    <a href="./conveyor-calculator.html">Belt conveyor (băng tải)</a>
+    <a href="./belt-drive-calculator.html#tool=rotary">Pulley–belt drive (truyền động quay)</a>
+    <a href="./belt-drive-calculator.html#tool=linear">Linear belt axis (trục đai)</a>
   </nav>
   <div class="bs-layout">
     <form class="bs-inputs" id="bs-form" autocomplete="off" onsubmit="return false"></form>
@@ -79,10 +82,10 @@
   <footer>H871 Engineering Knowledge Hub <span>·</span> Kết quả là tính toán sơ bộ, hãy xác nhận lại bằng catalog / phần mềm của nhà sản xuất</footer>
 </main>
 </div>
-<script src="./tools/ball-screw-core.js?v=20261226-bs8"></script>
-<script src="./tools/ball-screw-explain.js?v=20261226-bs8"></script>
-<script src="./tools/ball-screw-page.js?v=20261226-bs8"></script>
+<script src="./tools/ball-screw-core.js?v=20261227-mc1"></script>
+<script src="./tools/ball-screw-explain.js?v=20261227-mc1"></script>
+<script src="./tools/ball-screw-page.js?v=20261227-mc1"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="./tools/ball-screw-3d.js?v=20261226-bs8"></script>
+<script type="module" src="./tools/ball-screw-3d.js?v=20261227-mc1"></script>
 </body>
 </html>
