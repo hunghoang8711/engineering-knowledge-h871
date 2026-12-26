@@ -1728,3 +1728,7 @@ The production URL was `/projects` (no `.html`).
 - Gripper: lift, transfer, combined, sudden stop, swing, flip; finger direction, fingers 2-6, offset CG. New Fixture clamp tab (anti-slide, anti-lift, locating push; direct, lever, toggle). Reference friction values as clickable hints.
 - 3D rebuilt with simplified cylinder, gripper, rotary and clamp models, valve and hoses. Asset version `20261226-bs7`.
 - Also fixed: on `index.html` the calculator cards were nested inside the Time Chart card.
+
+### 2026-12-26 - Ball Screw Calculator renamed to Motor Calculator
+- Owner request: ball screw selection is one part of motor selection; a belt / pulley / conveyor motor page is being developed in parallel and will be merged in later.
+- Page is now `frontend/motor-calculator.html` with a "Ball screw" tab; `ball-screw-calculator.html` redirects to it, keeping shared links. Module files `tools/ball-screw-*.js` keep their names.
