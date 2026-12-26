@@ -1677,3 +1677,10 @@ The production URL was `/projects` (no `.html`).
 
 ### Still open
 - `check-account-status` polling (owner decision). Detail pages still load the full project list first. Single-page shell (not recommended now).
+
+## 2026-12-26 - Typography cleanup (readability)
+
+- Request (User-reported): some fonts are visually noisy; make the UI easier to read, like a clean sans-serif (reference screenshot from the Claude sidebar).
+- Cause (Source-verified): `Inter` was named in CSS but never loaded, so each device fell back to a different font; 9-11px text was used ~96 times; weights 800/900 and tight negative / wide uppercase letter-spacing were common.
+- Change (`frontend/styles.css`, app pages): load Inter 400-700 from Google Fonts (free, `display=swap`, system fallback kept); font sizes 9/10/11/12/13/14px -> 11/11.5/12/13/13.5/14.5px; weights 900/800 -> 700, 750/700/650 -> 600/600; negative tracking removed, uppercase tracking capped at .04em; base line-height 1.45; antialiased. Asset version `20261226-font1`. Cycle-time tools (dense spreadsheet UIs with their own fonts) and the calculator were not changed.
+- Verified: mock-browser suite 83/83 pass; Chromium screenshot of Projects shows no overflow. Unverified: real Cloudflare/Pages site, real devices, Google Fonts reachability from the user's network (falls back to Segoe UI/system-ui if blocked).
