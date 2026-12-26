@@ -117,7 +117,7 @@
     return { p, bad };
   }
 
-  const fmt = (v, d) => !Number.isFinite(v) ? "∞" : v.toLocaleString("en-US", { maximumFractionDigits: d != null ? d : Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2 });
+  const fmt = (v, d) => typeof v === "string" ? v : !Number.isFinite(v) ? "∞" : v.toLocaleString("en-US", { maximumFractionDigits: d != null ? d : Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2 });
   const row = (cells, cls) => { const tr = el("tr"); cells.forEach((c, i) => tr.append(el("td", cls && i === cells.length - 1 ? cls : "", c))); return tr; };
 
   const NS = "http://www.w3.org/2000/svg";

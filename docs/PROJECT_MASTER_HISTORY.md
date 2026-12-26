@@ -1745,3 +1745,8 @@ The production URL was `/projects` (no `.html`).
 - Added formula checks: `node tools/calc-tests/run.js`.
 - Limits: motor presets are typical values; belt tensions come from the MISUMI jointed conveyor belt table (x 2/3), not from a transmission capacity table; not cross-checked against maker selection software.
 - Open items: vacuum calculator evaluates only the selected load case; `HGH35CA` C0 is 93,880 N here while one HIWIN catalog copy lists 93,990 N (verify).
+
+## 2026-12-27 — Mechanism Load Simulator
+- New page `mechanism-simulator.html` (`tools/mechanism-{core,page,3d}.js`): end tool (gripper / clamp cylinder / vacuum) -> rotary joint (pneumatic or servo) -> Z axis -> X axis (ball screw, timing belt or air cylinder). Masses accumulate outward; grip force uses the accelerations of all stages. Ball screw and belt axes reuse the existing calculator cores and link to the detailed pages with the values filled in.
+- Fixed: ball screw page showed "∞" instead of the suggested block name. Asset version `20261227-ms1`.
+- Limits: preliminary sizing; no deflection, vibration, cable chain force or combined-axis guide moments; rotary and gripper sizes are entered from the catalog.
