@@ -50,3 +50,6 @@
 .bs-field.bs-hl-soft{border-color:#fbbf2466;border-style:dashed}
 .bs-field.bs-hl-target{border-color:#22d3ee;background:#22d3ee14}
 .bs-field input[readonly]{border-style:dashed;background:#0f1d31;color:#a5f3fc;cursor:not-allowed}
+.pn-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.pn-tabs button{border:1px solid var(--line);border-radius:999px;background:var(--panel);color:#b8c8d9;padding:8px 16px;font:inherit;font-size:13px;cursor:pointer}
+.pn-tabs button[aria-selected=true]{border-color:#22d3ee;color:#ecfeff;background:#0e3a4a}

@@ -7,6 +7,8 @@ Lập ngày 2026-12-26, dựa trên file Excel tổng hợp tính toán thiết 
 
 Đã thêm ngày 2026-12-26: tính chọn linear guide (2 ray × 2 block) trong cùng trang.
 
+Đã thêm ngày 2026-12-26: Pneumatic Calculator (xylanh, giác hút, tay kẹp, xylanh xoay), thuộc giai đoạn 3 dưới đây.
+
 ## Giai đoạn 1b – hoàn thiện Ball Screw
 - Thư viện vít me (THK / HIWIN / TBI) và servo (Mitsubishi / Yaskawa / Panasonic) lấy từ catalog thật.
 - Xuất báo cáo tính toán PDF; lưu phương án vào Project trong Supabase.
@@ -48,7 +50,7 @@ Sheet băng tải đang tham chiếu file ngoài (`[1]Data`): cần bổ sung b�
 2. Tỉ số truyền 5 (C38) với vít lead 10 và 200 mm/s cần motor 6000 rpm, vượt 3000 rpm.
 3. Tải trục (C21–C24): cộng toàn bộ trọng lượng cùng với ma sát tính như trục ngang; cần tách theo góc nghiêng.
 4. Gia tốc (C22) đang chia cho tỉ số truyền i, không đúng với vận tốc tịnh tiến.
-5. Bàn xoay (C71): α = 2θ/t² là chỉ tăng tốc; nếu dừng tại đích với biên dạng tam giác thì α = 4θ/t².
+5. Bàn xoay (C71): công thức α = 2θ/t² đúng với cơ cấu xoay khí nén (theo SMC); ghi chú trước đó cho là sai đã được đính chính. Hệ số an toàn 2 (C75) thấp hơn khuyến nghị SMC cho tải quán tính (×10).
 
 ## Nguồn tham khảo
 - THK, Permissible Rotational Speed: https://www.thk.com/eu/en/products/ball_screw/selection/0007/

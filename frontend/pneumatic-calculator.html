@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<meta name="color-scheme" content="dark">
+<style>html{background:#0b1120;color-scheme:dark}</style>
+<title>Pneumatic Calculator | H871</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="./styles.css?v=20261226-bs6">
+<link rel="stylesheet" href="./tools/ball-screw.css?v=20261226-bs6">
+<link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg?v=20261110-crop1" sizes="any">
+<link rel="apple-touch-icon" href="./assets/brand/logo.png?v=20261109-logo2">
+</head>
+<body data-start-tab="knowledge">
+<div class="app-shell">
+<aside class="sidebar">
+  <div class="brand-mark"><img src="./assets/brand/logo.png" alt="H871 logo"></div>
+  <div class="brand-copy"><strong>Engineering Hub</strong><span>Knowledge Workspace</span></div>
+  <nav aria-label="Main navigation">
+    <a class="nav-item" href="./index.html">Overview</a>
+    <a class="nav-item" href="./projects.html">Projects</a>
+    <a class="nav-item" href="./customers.html">Customers</a>
+    <a class="nav-item active" href="./knowledge.html" aria-current="page">Knowledge Library</a>
+  </nav>
+  <div class="sidebar-foot"><span class="status-dot"></span><span>Calculator · chạy trên trình duyệt</span></div>
+</aside>
+<main class="main-content">
+  <header class="topbar"><div>
+    <p class="eyebrow">ENGINEERING CALCULATION</p>
+    <h1>Pneumatic Calculator</h1>
+    <p class="subtitle">Tính chọn xylanh, giác hút chân không, tay kẹp và cơ cấu xoay, mô phỏng chuyển động theo thông số nhập.</p>
+  </div><div class="bs-head-actions">
+    <a class="back-button" href="./knowledge.html">← Knowledge Library</a>
+    <button type="button" class="back-button" id="bs-share">Copy link (sao chép)</button>
+    <button type="button" class="back-button" id="bs-reset">Reset (đặt lại)</button>
+  </div></header>
+
+  <div class="pn-tabs" role="tablist" aria-label="Chọn bài toán">
+    <button type="button" role="tab" data-tool="cylinder">Air cylinder (xylanh khí)</button>
+    <button type="button" role="tab" data-tool="vacuum">Vacuum pad (giác hút)</button>
+    <button type="button" role="tab" data-tool="gripper">Gripper (tay kẹp)</button>
+    <button type="button" role="tab" data-tool="rotary">Rotary actuator (xylanh xoay)</button>
+  </div>
+  <div class="bs-layout">
+    <form class="bs-inputs" id="bs-form" autocomplete="off" onsubmit="return false"></form>
+
+    <div class="bs-view">
+      <section class="bs-panel bs-stage">
+        <div id="bs-3d" role="img" aria-label="Mô hình 3D cơ cấu khí nén"></div>
+        <div class="bs-hud" id="bs-hud"></div>
+        <div class="bs-player">
+          <button type="button" id="bs-play" class="back-button">Pause (tạm dừng)</button>
+          <input type="range" id="bs-time" min="0" max="1000" value="0" aria-label="Thời gian trong chu kỳ">
+          <button type="button" id="bs-view-reset" class="back-button">Reset view (đặt lại góc nhìn)</button>
+          <label>Playback speed (tốc độ phát) <select id="bs-rate"><option value="0.1">0.1×</option><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+        </div>
+        <p class="bs-note">Kéo để xoay, cuộn để phóng to, nhấp đúp để đặt lại góc nhìn. Mô hình minh họa, không đúng tỉ lệ chế tạo; mũi tên chỉ hướng lực.</p>
+      </section>
+
+      <p class="bs-error" id="bs-error" role="alert" hidden></p>
+      <div id="bs-results">
+        <section class="bs-verdict" id="bs-verdict" aria-live="polite"></section>
+        <div class="bs-tiles" id="bs-tiles"></div>
+        <section class="bs-panel"><h2>Checks (kiểm tra điều kiện)</h2>
+          <div class="bs-scroll"><table class="bs-table"><thead><tr><th>Item (hạng mục)</th><th>Value (tính được)</th><th>Limit (giới hạn)</th><th>Result (kết quả)</th></tr></thead><tbody id="bs-checks"></tbody></table></div>
+        </section>
+        <section class="bs-panel"><h2>Assumptions (giả thiết)</h2><p class="bs-legend" id="pn-note"></p></section>
+      </div>
+    </div>
+  </div>
+  <footer>H871 Engineering Knowledge Hub <span>·</span> Kết quả là tính toán sơ bộ, hãy xác nhận lại bằng catalog / phần mềm của nhà sản xuất</footer>
+</main>
+</div>
+<script src="./tools/pneumatic-core.js?v=20261226-bs6"></script>
+<script src="./tools/pneumatic-page.js?v=20261226-bs6"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="./tools/pneumatic-3d.js?v=20261226-bs6"></script>
+</body>
+</html>

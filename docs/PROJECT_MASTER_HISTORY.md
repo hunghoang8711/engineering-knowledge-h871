@@ -1714,3 +1714,10 @@ The production URL was `/projects` (no `.html`).
 ### 2026-12-26 follow-up 4 - required ratings first, then selection
 - Owner correction: block load rating should be a calculated result, used to pick a part rated above it.
 - Added required block C/C0 and required screw Ca/C0a; block selection defaults to Auto (smallest listed HIWIN HGH..CA meeting both), with a specific size or manual catalog values as alternatives. Asset version `20261226-bs5`.
+
+## 2026-12-26 - Pneumatic Calculator
+
+- Request: a pneumatic calculation tool with its own Knowledge Library card, like the ball screw calculator.
+- Added `frontend/pneumatic-calculator.html` and `frontend/tools/pneumatic-{core,page,3d}.js` with four tabs: air cylinder, vacuum pad, gripper, rotary actuator. Reuses `ball-screw.css`. No database change. Asset version `20261226-bs6`.
+- References: SMC air cylinder selection, SMC gripper and rotary actuator selection, Schmalz suction cup holding force.
+- Cylinder rod diameters and standard sizes are typical values; verify against the maker's catalog.
