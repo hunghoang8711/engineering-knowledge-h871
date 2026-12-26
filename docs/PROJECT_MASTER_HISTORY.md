@@ -1721,3 +1721,10 @@ The production URL was `/projects` (no `.html`).
 - Added `frontend/pneumatic-calculator.html` and `frontend/tools/pneumatic-{core,page,3d}.js` with four tabs: air cylinder, vacuum pad, gripper, rotary actuator. Reuses `ball-screw.css`. No database change. Asset version `20261226-bs6`.
 - References: SMC air cylinder selection, SMC gripper and rotary actuator selection, Schmalz suction cup holding force.
 - Cylinder rod diameters and standard sizes are typical values; verify against the maker's catalog.
+
+### 2026-12-26 follow-up - air supply sizing, grip cases, fixture clamp, detailed 3D
+- Owner request: required supply flow for accessory selection, more detailed cylinder models, more gripping/clamping cases, more friction values.
+- Every pneumatic tab now computes peak and average flow, compressor capacity, conductance C / S / Cv (ISO 6358, b = 0.3), tube size and reference valve / FRL sizes. Tube C and the valve / FRL grades are approximations; confirm with maker catalogs.
+- Gripper: lift, transfer, combined, sudden stop, swing, flip; finger direction, fingers 2-6, offset CG. New Fixture clamp tab (anti-slide, anti-lift, locating push; direct, lever, toggle). Reference friction values as clickable hints.
+- 3D rebuilt with simplified cylinder, gripper, rotary and clamp models, valve and hoses. Asset version `20261226-bs7`.
+- Also fixed: on `index.html` the calculator cards were nested inside the Time Chart card.

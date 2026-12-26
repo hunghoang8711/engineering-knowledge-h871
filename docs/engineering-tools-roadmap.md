@@ -7,7 +7,7 @@ Lập ngày 2026-12-26, dựa trên file Excel tổng hợp tính toán thiết 
 
 Đã thêm ngày 2026-12-26: tính chọn linear guide (2 ray × 2 block) trong cùng trang.
 
-Đã thêm ngày 2026-12-26: Pneumatic Calculator (xylanh, giác hút, tay kẹp, xylanh xoay), thuộc giai đoạn 3 dưới đây.
+Đã thêm ngày 2026-12-26: Pneumatic Calculator (xylanh, giác hút, tay kẹp, đồ gá kẹp, xylanh xoay, lưu lượng cấp khí và phụ kiện), thuộc giai đoạn 3 dưới đây.
 
 ## Giai đoạn 1b – hoàn thiện Ball Screw
 - Thư viện vít me (THK / HIWIN / TBI) và servo (Mitsubishi / Yaskawa / Panasonic) lấy từ catalog thật.

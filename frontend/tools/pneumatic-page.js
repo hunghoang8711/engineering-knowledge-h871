@@ -15,25 +15,28 @@
   const boreOptions = [["auto", "Auto (tự chọn bore nhỏ nhất đạt)"], ...Object.keys(C.BORES).map((b) => [b, "Ø" + b + " (ti Ø" + C.BORES[b] + ")"])];
   const padOptions = [["auto", "Auto (tự chọn pad nhỏ nhất đạt)"], ...C.PADS.map((d) => [String(d), "Ø" + d])];
 
+  // Typical dry-friction reference values; test the real surfaces before relying on them.
+  const JAWMU = [[0.1, "thép – thép dính dầu"], [0.15, "thép – thép khô"], [0.18, "thép – nhôm"], [0.2, "thép – POM, nylon"], [0.35, "ngàm khía nhám – thép"], [0.4, "urethane – nhựa"], [0.5, "cao su – thép, nhôm"], [0.6, "cao su – kính khô"]];
+  const SLIDE = [[0.01, "ray bi"], [0.05, "con lăn"], [0.1, "thép – đồng có dầu"], [0.15, "thép – thép khô, UHMW"], [0.2, "thép – POM, nhôm"], [0.3, "gỗ – thép"], [0.4, "carton – băng PVC"], [0.6, "cao su – thép"]];
+  const PADMU = [[0.1, "dính dầu"], [0.25, "bề mặt ướt"], [0.5, "kim loại, kính, gỗ, đá"], [0.6, "bề mặt nhám"]];
+
   const TOOLS = {
     cylinder: {
       groups: [
         ["Load (tải trọng)", [
           num("m", "Load mass (khối lượng tải)", "kg", 20, 0), num("angle", "Tilt angle (góc nghiêng: 0 ngang, 90 đẩy lên)", "°", 0, -90, 90),
-          num("mu", "Friction coefficient μ (hệ số ma sát)", "", 0.2, 0, null, ["Con lăn, ray bi 0.01–0.1; trượt kim loại 0.15–0.3; trên nhựa kỹ thuật 0.2–0.4.", [0.02, 0.2, 0.3]]),
+          num("mu", "Friction coefficient μ (hệ số ma sát)", "", 0.2, 0, null, ["Ma sát trượt/lăn giữa tải và mặt đỡ. Giá trị tham khảo, nên đo thực tế.", SLIDE]),
           num("fExt", "External force (lực công tác khi đẩy ra)", "N", 0, -1e6)],
           ["Fe", "Fr"]],
         ["Motion & air (chuyển động và khí)", [
           num("P", "Operating pressure (áp suất làm việc)", "MPa", 0.5, 0.05, 1.6, ["Nhà máy thường cấp 0.5–0.6 MPa; nên tính với áp thấp nhất tại máy.", [0.4, 0.5, 0.6]]),
           num("stroke", "Stroke (hành trình)", "mm", 200, 1), num("te", "Extend time (thời gian đẩy ra)", "s", 1, 0.05), num("tr", "Retract time (thời gian rút về)", "s", 1, 0.05),
-          num("rate", "Cycle rate (số chu kỳ mỗi phút)", "1/min", 10, 0.01), num("qty", "Cylinder quantity (số xylanh)", "", 1, 1),
-          num("tubeId", "Tube inner diameter (đường kính trong ống)", "mm", 4, 0.5, null, ["Ống Ø6 ngoài thường có đường kính trong 4; Ø8 là 5–6; Ø10 là 6.5–8.", [4, 6, 8]]),
-          num("tubeLen", "Tube length (chiều dài ống từ van tới xylanh)", "m", 2, 0)], []],
+          ], []],
         ["Selection (chọn xylanh)", [
           sel("bore", "Bore size (đường kính xylanh)", "auto", boreOptions),
           num("eta", "Load ratio η (hệ số tải)", "", 0.5, 0.05, 1, ["Theo SMC: kẹp tĩnh ≤ 0.7; chuyển động ≤ 0.5; đẩy ngang có ray dẫn hướng ≤ 1.", [0.5, 0.7, 1]]),
           num("eAllow", "Allowable kinetic energy (động năng cho phép)", "J", 1, 0, null, ["Tra catalog theo bore và kiểu giảm chấn. Nhập 0 nếu dùng giảm chấn/stopper ngoài.", []])],
-          ["FeReq", "FrReq", "dExact", "bore_", "Te", "Tr", "loadE", "E", "Q", "Qcomp", "Qvalve"]]
+          ["FeReq", "FrReq", "dExact", "bore_", "Te", "Tr", "loadE", "E"]]
       ],
       calc: {
         Fe: out("Fe", "Load force, extend (lực cản khi đẩy ra)", "N", ({ r }) => r.Fe, ["m", "angle", "mu", "fExt"], "Khối lượng × g × sin(Góc) + Hệ số ma sát × Khối lượng × g × cos(Góc) + Lực công tác", ({ p, r }) => `${n(r.Fg)} + ${n(r.Ff)} + ${n(p.fExt)} = ${n(r.Fe)} N`),
@@ -45,12 +48,9 @@
         Te: out("Te", "Theoretical thrust (lực đẩy của xylanh chọn)", "N", ({ r }) => r.Te, ["bore_", "P"], "π × Bore² ÷ 4 × Áp suất", ({ p, r }) => `π × ${r.bore}² ÷ 4 × ${n(p.P)} = ${n(r.Te)} N`),
         Tr: out("Tr", "Theoretical pull (lực kéo của xylanh chọn)", "N", ({ r }) => r.Tr, ["bore_", "P"], "π × (Bore² − Ti²) ÷ 4 × Áp suất", ({ p, r }) => `π × (${r.bore}² − ${r.rod}²) ÷ 4 × ${n(p.P)} = ${n(r.Tr)} N`),
         loadE: out("loadE", "Actual load ratio (hệ số tải thực tế)", "", ({ r }) => Math.max(r.loadE, r.loadR), ["Fe", "Te", "Fr", "Tr"], "Lực cản ÷ Lực lý thuyết, lấy chiều lớn hơn", ({ r }) => `đẩy ${n(r.loadE)} ; kéo ${n(r.loadR)}`),
-        E: out("E", "Kinetic energy (động năng cuối hành trình)", "J", ({ r }) => r.E, ["m", "stroke", "te", "tr"], "½ × Khối lượng × V² , V = 1.4 × Hành trình ÷ Thời gian ngắn nhất", ({ p, r }) => `½ × ${n(p.m)} × ${n(r.vMax / 1000, 3)}² = ${n(r.E, 3)} J`),
-        Q: out("Q", "Air consumption (lượng khí tiêu thụ)", "L/min ANR", ({ r }) => r.Q, ["bore_", "stroke", "P", "tubeId", "tubeLen", "rate", "qty"], "[ (Diện tích đẩy + Diện tích kéo) × Hành trình × (P + 0.101) ÷ 0.101 + Thể tích 2 đường ống × P ÷ 0.101 ] × Số chu kỳ × Số xylanh", ({ p, r }) => `(${n(r.qCyl, 3)} + ${n(r.qPipe, 3)}) L × ${n(p.rate)} × ${n(p.qty)} = ${n(r.Q)} L/min`),
-        Qcomp: out("Qcomp", "Compressor capacity (lưu lượng máy nén nên có)", "L/min ANR", ({ r }) => r.Qcomp, ["Q"], "Lượng khí tiêu thụ × 1.4 (theo SMC)", ({ r }) => `${n(r.Q)} × 1.4 = ${n(r.Qcomp)}`),
-        Qvalve: out("Qvalve", "Peak flow per cylinder (lưu lượng tức thời để chọn van)", "L/min ANR", ({ r }) => r.Qvalve, ["bore_", "stroke", "P", "te", "tr"], "Diện tích piston × Hành trình × (P + 0.101) ÷ 0.101 ÷ Thời gian × 60", ({ r }) => `${n(r.Qvalve)} L/min`)
+        E: out("E", "Kinetic energy (động năng cuối hành trình)", "J", ({ r }) => r.E, ["m", "stroke", "te", "tr"], "½ × Khối lượng × V² , V = 1.4 × Hành trình ÷ Thời gian ngắn nhất", ({ p, r }) => `½ × ${n(p.m)} × ${n(r.vMax / 1000, 3)}² = ${n(r.E, 3)} J`)
       },
-      tiles: ["dExact", "bore_", "Te", "loadE", "E", "Q", "Qcomp", "Qvalve"],
+      tiles: ["dExact", "bore_", "Te", "loadE", "E"],
       checks: (p, r) => [
         chk("Thrust (lực đẩy ra)", r.Te, r.FeReq, "N", r.Te >= r.FeReq, "Tăng bore hoặc áp suất", true),
         chk("Pull (lực rút về)", r.Tr, r.FrReq, "N", r.Tr >= r.FrReq, "Tăng bore hoặc áp suất", true),
@@ -71,7 +71,7 @@
         ["Pad & vacuum (giác hút và chân không)", [
           num("vac", "Vacuum pressure (áp chân không)", "kPa", 60, 1, 99, ["Phôi kín khí thường dùng 60–70 kPa (ejector); phôi xốp chỉ đạt 20–40 kPa.", [40, 60, 70]]),
           num("n", "Number of pads (số pad)", "pcs", 4, 1), sel("pad", "Pad diameter (đường kính pad)", "auto", padOptions),
-          num("mu", "Friction coefficient μ (hệ số ma sát)", "", 0.5, 0.05, 2, ["Theo Schmalz: bề mặt ướt 0.2–0.3; gỗ, kim loại, kính, đá 0.5; nhám 0.6; dính dầu 0.1–0.3. Nên thử thực tế.", [0.2, 0.5, 0.6]]),
+          num("mu", "Friction coefficient μ (hệ số ma sát)", "", 0.5, 0.05, 2, ["Ma sát giữa pad và phôi (theo Schmalz). Nên thử thực tế.", PADMU]),
           num("sf", "Safety factor S (hệ số an toàn)", "", 2, 1, null, ["Schmalz: tối thiểu 1.5 với phôi nhẵn, kín; ≥ 2 với phôi xốp, nhám, dính dầu. Tay quay, đảo phôi nên 4.", [1.5, 2, 4]])],
           ["F", "dReq", "d_", "Fpad", "total", "nReq"]]
       ],
@@ -95,28 +95,70 @@
 
     gripper: {
       groups: [
-        ["Workpiece & motion (phôi và chuyển động)", [
-          num("m", "Workpiece mass (khối lượng phôi và tool kẹp kèm theo)", "kg", 2.5, 0.001),
-          num("v", "Velocity (vận tốc di chuyển)", "mm/s", 400, 0), num("t", "Accel time (thời gian tăng tốc)", "s", 0.5, 0.02)],
-          ["a"]],
+        ["Motion case (trường hợp chuyển động)", [
+          sel("kase", "Case (trường hợp)", "lift", [["lift", "Vertical lift (nâng hạ thẳng đứng)"], ["transfer", "Horizontal transfer (di chuyển ngang)"], ["combined", "Lift + transfer (vừa nâng vừa đi ngang)"], ["estop", "Sudden stop (đang đi ngang thì dừng khựng)"], ["swing", "Swing (quay ngang quanh trục đứng, ví dụ 90°)"], ["flip", "Flip (quay dọc, lật phôi quanh trục ngang)"]]),
+          sel("dir", "Inertia direction (hướng lực quán tính so với phương kẹp)", "perp", [["perp", "Perpendicular (vuông góc phương kẹp, giữ bằng ma sát)"], ["along", "Along (trùng phương kẹp, đè lên ngón)"]]),
+          num("m", "Workpiece mass (khối lượng phôi)", "kg", 2.5, 0.001),
+          num("v", "Velocity (vận tốc đi thẳng / ngang)", "mm/s", 400, 0), num("vz", "Lift velocity (vận tốc nâng, khi vừa nâng vừa đi)", "mm/s", 200, 0),
+          num("ta", "Accel time (thời gian tăng tốc)", "s", 0.5, 0.01), num("td", "Decel time (thời gian giảm tốc)", "s", 0.3, 0.01),
+          num("tStop", "Sudden stop time (thời gian dừng khựng)", "s", 0.05, 0.005, null, ["Dừng bằng stopper cứng, E-stop: 0.02–0.05 s; có giảm chấn: 0.1–0.2 s.", [0.03, 0.05, 0.15]]),
+          num("angle", "Rotation angle (góc quay)", "°", 90, 1, 360), num("T", "Rotation time (tổng thời gian quay)", "s", 0.8, 0.05),
+          num("R", "Swing radius (khoảng cách phôi tới tâm quay)", "mm", 250, 0)],
+          ["av", "ah", "w", "alpha"]],
         ["Gripper (tay kẹp)", [
-          sel("grip", "Grip type (kiểu kẹp)", "friction", [["friction", "Friction grip (kẹp giữ bằng ma sát)"], ["form", "Form fit (ngàm đỡ dưới phôi)"]]),
+          sel("grip", "Grip type (kiểu kẹp)", "friction", [["friction", "Friction grip (kẹp giữ bằng ma sát)"], ["form", "Form fit (ngàm đỡ / ôm hình dạng phôi)"]]),
           num("n", "Number of fingers (số ngón kẹp)", "", 2, 2, 6),
-          num("mu", "Friction coefficient μ (hệ số ma sát)", "", 0.2, 0.05, 2, ["SMC thường lấy 0.1–0.2 giữa ngàm và phôi.", [0.1, 0.2, 0.5]]),
+          num("mu", "Friction coefficient μ (hệ số ma sát)", "", 0.2, 0.05, 2, ["Ma sát giữa ngàm và phôi. SMC thường lấy 0.1–0.2; giá trị tham khảo, nên thử thực tế.", JAWMU]),
+          num("e", "CG offset e (trọng tâm lệch khỏi đường kẹp)", "mm", 0, 0),
+          num("rc", "Contact pad radius (bán kính mặt tiếp xúc ngàm)", "mm", 10, 1),
           num("sf", "Safety factor (hệ số an toàn)", "", 4, 1, null, ["SMC: a = 4 cho vận chuyển thông thường; gia tốc lớn hoặc va đập lấy cao hơn.", [3, 4, 6]]),
           num("fSel", "Gripper force per finger (lực kẹp mỗi ngón của tay kẹp chọn)", "N", 300, 0, null, ["Tra đồ thị catalog theo áp suất cấp và khoảng cách điểm kẹp.", []])],
-          ["F", "Fstatic", "multiple", "margin"]]
+          ["F", "Fecc", "Fstatic", "multiple", "margin"]]
       ],
       calc: {
-        a: out("a", "Acceleration (gia tốc)", "m/s²", ({ r }) => r.a, ["v", "t"], "Vận tốc ÷ Thời gian tăng tốc", ({ p, r }) => `${n(p.v / 1000)} ÷ ${n(p.t)} = ${n(r.a)} m/s²`),
-        F: out("F", "Required grip force per finger (lực kẹp yêu cầu mỗi ngón)", "N", ({ r }) => r.F, ["sf", "m", "a", "n", "mu", "grip"], "Hệ số an toàn × Khối lượng × (g + a) ÷ (Số ngón × μ). Ngàm đỡ: bỏ μ", ({ p, r }) => `${n(p.sf)} × ${n(p.m)} × (9.81 + ${n(r.a)}) ÷ (${n(p.n)}${p.grip === "friction" ? " × " + n(p.mu) : ""}) = ${n(r.F)} N`),
+        av: out("av", "Vertical acceleration (gia tốc đứng)", "m/s²", ({ r }) => r.av, ["v", "vz", "ta", "td", "kase"], "Vận tốc ÷ Thời gian tăng hoặc giảm tốc (lấy lớn hơn)", ({ r }) => `${n(r.av)} m/s²`),
+        ah: out("ah", "Horizontal acceleration (gia tốc ngang / quay)", "m/s²", ({ r }) => r.ah, ["v", "ta", "td", "tStop", "angle", "T", "R", "kase"], "Đi thẳng: Vận tốc ÷ Thời gian tăng hoặc giảm (dừng khựng) ; Quay: √((α × R)² + (ω² × R)²)", ({ r }) => r.rot ? `√(${n(r.rot.at)}² + ${n(r.rot.ac)}²) = ${n(r.ah)} m/s²` : `${n(r.ah)} m/s²`),
+        w: out("w", "Max angular velocity ω (vận tốc góc lớn nhất)", "rad/s", ({ r }) => r.rot ? r.rot.w : "–", ["angle", "T", "ta", "td"], "Góc quay (rad) ÷ (Tổng thời gian − (Tăng tốc + Giảm tốc) ÷ 2)", ({ r }) => r.rot ? `${n(r.rot.w)} rad/s` : "Chỉ dùng cho trường hợp quay"),
+        alpha: out("alpha", "Angular acceleration α (gia tốc góc, lúc khựng)", "rad/s²", ({ r }) => r.rot ? r.rot.alpha : "–", ["w", "ta", "td"], "ω ÷ Thời gian tăng hoặc giảm tốc ngắn hơn", ({ r }) => r.rot ? `${n(r.rot.alpha)} rad/s²` : "Chỉ dùng cho trường hợp quay"),
+        F: out("F", "Required grip force per finger (lực kẹp yêu cầu mỗi ngón)", "N", ({ r }) => r.F, ["sf", "m", "av", "ah", "n", "mu", "grip", "dir", "Fecc"], "Hệ số an toàn × [ Lực trong mặt tiếp xúc ÷ (Số ngón × μ) + Lực dọc phương kẹp + Lực bù lệch tâm ]. Ngàm đỡ: bỏ μ. Lật phôi: lấy giá trị lớn hơn giữa hai lực đầu", ({ p, r }) => `${n(p.sf)} × (${p.kase === "flip" && r.fn ? "max(" + n(r.Ft) + " ; " + n(r.fn) + ")" : n(r.Ft) + " + " + n(r.fn)} + ${n(r.Fecc)}) = ${n(r.F)} N`),
+        Fecc: out("Fecc", "Offset grip force (lực bù khi kẹp lệch tâm)", "N", ({ r }) => r.Fecc, ["m", "e", "rc", "mu", "n"], "Moment lệch tâm ÷ (Số ngón × μ × ⅔ × Bán kính mặt tiếp xúc)", ({ p, r }) => `${n(r.Tecc, 3)} N·m ÷ (${n(p.n)} × ${n(p.mu)} × ⅔ × ${n(p.rc / 1000, 3)}) = ${n(r.Fecc)} N`),
         Fstatic: out("Fstatic", "Static minimum (lực tối thiểu khi đứng yên)", "N", ({ r }) => r.Fstatic, ["m", "n", "mu", "grip"], "Khối lượng × g ÷ (Số ngón × μ)", ({ r }) => `${n(r.Fstatic)} N, chưa có hệ số an toàn`),
         multiple: out("multiple", "Force / weight ratio (bội số so với trọng lượng phôi)", "lần", ({ r }) => r.multiple, ["F", "m"], "Lực kẹp yêu cầu ÷ Trọng lượng phôi (SMC khuyến nghị 10–20 lần với kẹp ma sát)", ({ r }) => `${n(r.multiple)} lần`),
         margin: out("margin", "Force margin (tỉ lệ dư lực)", "lần", ({ r }) => r.margin, ["fSel", "F"], "Lực kẹp của tay kẹp chọn ÷ Lực yêu cầu", ({ p, r }) => `${n(p.fSel)} ÷ ${n(r.F)} = ${n(r.margin)}`)
       },
-      tiles: ["F", "Fstatic", "multiple", "margin"],
-      checks: (p, r) => [chk("Grip force per finger (lực kẹp mỗi ngón)", p.fSel, r.F, "N", p.fSel >= r.F, "Chọn tay kẹp lớn hơn, tăng μ hoặc giảm gia tốc", true)],
-      formulasNote: "Giả thiết: trọng tâm phôi nằm giữa các ngón; chưa kiểm tra moment tại ngón khi điểm kẹp xa và tải đỡ cho phép của ray ngón."
+      tiles: ["ah", "F", "multiple", "margin"],
+      checks: (p, r) => [chk("Grip force per finger (lực kẹp mỗi ngón)", p.fSel, r.F, "N", p.fSel >= r.F, "Chọn tay kẹp lớn hơn, tăng μ, đổi sang ngàm đỡ hoặc kéo dài thời gian tăng giảm tốc", true)],
+      formulasNote: "Giả thiết: các ngón kẹp nằm ngang; trường hợp quay lấy tổ hợp bất lợi nhất của trọng lực, lực tiếp tuyến và lực ly tâm; chưa kiểm tra moment cho phép tại ray ngón khi điểm kẹp xa."
+    },
+
+    clamp: {
+      groups: [
+        ["Clamping case (trường hợp kẹp đồ gá)", [
+          sel("kase", "Case (trường hợp)", "slide", [["slide", "Anti-slide (kẹp ép, chống trượt do lực gia công ngang)"], ["lift", "Anti-lift (chống lực nhấc phôi lên)"], ["push", "Locating push (đẩy định vị phôi vào cữ)"]]),
+          num("Fm", "Process force (lực gia công / lực tác dụng)", "N", 80, 0), num("m", "Workpiece mass (khối lượng phôi)", "kg", 2, 0),
+          num("mu1", "μ1 clamp pad – workpiece (ma sát đầu kẹp)", "", 0.2, 0.01, 2, ["Ma sát giữa đầu kẹp và phôi.", JAWMU]),
+          num("mu2", "μ2 workpiece – table (ma sát mặt tựa)", "", 0.15, 0.01, 2, ["Ma sát giữa phôi và mặt tựa.", SLIDE]),
+          num("sf", "Safety factor (hệ số an toàn)", "", 2.5, 1, null, ["Lắp ráp, kiểm tra: 1.5–2; gia công cắt gọt: 2.5–3; cắt gián đoạn, va đập: ≥ 3.", [1.5, 2.5, 3]])], ["Fc"]],
+        ["Mechanism & cylinder (cơ cấu và xylanh)", [
+          sel("mech", "Mechanism (cơ cấu kẹp)", "direct", [["direct", "Direct (xylanh ép trực tiếp)"], ["lever", "Lever (kẹp đòn bẩy)"], ["toggle", "Toggle (cơ cấu khuỷu)"]]),
+          num("L1", "Lever arm cylinder side (tay đòn phía xylanh)", "mm", 60, 1), num("L2", "Lever arm clamp side (tay đòn phía kẹp)", "mm", 60, 1),
+          num("alpha", "Toggle end angle (góc khuỷu khi kẹp)", "°", 5, 1, 45), num("etaM", "Mechanism efficiency (hiệu suất cơ cấu)", "", 0.85, 0.1, 1),
+          num("P", "Operating pressure (áp suất làm việc)", "MPa", 0.5, 0.05, 1.6, ["Nên tính với áp thấp nhất tại máy.", [0.4, 0.5, 0.6]]),
+          num("eta", "Load ratio η (hệ số tải)", "", 0.7, 0.05, 1, ["SMC: kẹp tĩnh ≤ 0.7.", [0.5, 0.7]]),
+          sel("bore", "Bore size (đường kính xylanh)", "auto", boreOptions), num("stroke", "Stroke (hành trình)", "mm", 30, 1)],
+          ["Fcyl", "Freq", "dExact", "bore_", "actual"]]
+      ],
+      calc: {
+        Fc: out("Fc", "Required clamp force (lực kẹp yêu cầu tại phôi)", "N", ({ r }) => r.Fc, ["kase", "Fm", "m", "mu1", "mu2", "sf"], "Chống trượt: (S × Lực gia công − μ2 × m × g) ÷ (μ1 + μ2) ; Chống nhấc: S × Lực − m × g ; Đẩy định vị: S × (Lực + μ2 × m × g)", ({ r }) => `${n(r.Fc)} N`),
+        Fcyl: out("Fcyl", "Cylinder force needed (lực xylanh cần sinh ra)", "N", ({ r }) => r.Fcyl, ["Fc", "mech", "L1", "L2", "alpha", "etaM"], "Trực tiếp: = Lực kẹp ; Đòn bẩy: Lực kẹp × L2 ÷ (L1 × Hiệu suất) ; Khuỷu: Lực kẹp × 2 × tan(Góc) ÷ Hiệu suất", ({ r }) => `${n(r.Fc)} ÷ ${n(r.gain, 3)} = ${n(r.Fcyl)} N`),
+        Freq: out("Freq", "Required theoretical thrust (lực đẩy lý thuyết yêu cầu)", "N", ({ r }) => r.Freq, ["Fcyl", "eta"], "Lực xylanh cần ÷ Hệ số tải", ({ p, r }) => `${n(r.Fcyl)} ÷ ${n(p.eta)} = ${n(r.Freq)} N`),
+        dExact: out("dExact", "Required bore (đường kính yêu cầu)", "mm", ({ r }) => r.dExact, ["Freq", "P"], "√(4 × Lực yêu cầu ÷ (π × Áp suất))", ({ r }) => `${n(r.dExact)} mm`),
+        bore_: out("bore_", "Selected bore (bore đang dùng)", "mm", ({ r }) => "Ø" + r.bore, ["dExact", "bore"], "Auto: cỡ tiêu chuẩn nhỏ nhất đủ lực", ({ r }) => `Ø${r.bore}, ti Ø${r.rod}`),
+        actual: out("actual", "Actual clamp force (lực kẹp đạt được)", "N", ({ r }) => r.actual, ["bore_", "P", "eta", "Fcyl"], "Lực đẩy lý thuyết × Hệ số tải × Hệ số khuếch đại của cơ cấu", ({ p, r }) => `${n(r.Te)} × ${n(p.eta)} × ${n(r.gain, 3)} = ${n(r.actual)} N`)
+      },
+      tiles: ["Fc", "Fcyl", "dExact", "bore_", "actual"],
+      checks: (p, r) => [chk("Clamp force (lực kẹp)", r.actual, r.Fc, "N", r.actual >= r.Fc - 1e-6, "Tăng bore, áp suất hoặc đổi tỉ số đòn bẩy", true)],
+      formulasNote: "Giả thiết: một điểm kẹp, mặt tựa phẳng nằm ngang; cơ cấu khuỷu chỉ lấy lực tại góc đã nhập và không được dùng khi góc gần 0° nếu chưa có cữ chặn."
     },
 
     rotary: {
@@ -153,6 +195,50 @@
     }
   };
 
+  // Shared "air supply & accessories" group.
+  const tubeOptions = Object.keys(C.TUBES).map((k) => [k, "Ø" + C.TUBES[k][0] + " × " + C.TUBES[k][1]]);
+  Object.entries(TOOLS).forEach(([key, T]) => {
+    const byBore = key === "cylinder" || key === "clamp";
+    const inputs = [], deps = [];
+    if (key !== "cylinder" && key !== "clamp") inputs.push(num("P", "Supply pressure (áp suất cấp)", "MPa", 0.5, 0.05, 1.6, ["Nhà máy thường cấp 0.5–0.6 MPa.", [0.4, 0.5, 0.6]]));
+    if (key === "gripper" || key === "rotary") {
+      inputs.push(num("vol", "Internal volume per stroke (thể tích buồng mỗi hành trình)", "cm³", key === "gripper" ? 8 : 30, 0.01, null, ["Tra catalog của tay kẹp / xylanh xoay.", []]),
+        num("tAct", "Actuation time (thời gian tác động)", "s", key === "gripper" ? 0.2 : 0.8, 0.02));
+      deps.push("vol", "tAct");
+    } else if (key === "clamp") { inputs.push(num("tAct", "Actuation time (thời gian kẹp)", "s", 0.5, 0.05)); deps.push("bore_", "stroke", "tAct"); }
+    else if (key === "cylinder") deps.push("bore_", "stroke", "te", "tr");
+    else {
+      inputs.push(num("qEj", "Ejector air consumption (khí tiêu thụ của 1 ejector)", "L/min ANR", 45, 0, null, ["Tra catalog ejector. Cỡ nozzle 0.7 mm khoảng 25; 1.0 mm khoảng 45; 1.5 mm khoảng 100.", [25, 45, 100]]),
+        num("nEj", "Number of ejectors (số ejector)", "pcs", 1, 1), num("tSuc", "Suction time per cycle (thời gian hút mỗi chu kỳ)", "s", 3, 0));
+      deps.push("qEj");
+    }
+    inputs.push(num("rate", "Cycle rate (số chu kỳ mỗi phút)", "1/min", 10, 0.01));
+    if (key !== "vacuum") inputs.push(num("qty", "Actuator quantity (số lượng cơ cấu chạy đồng thời)", "", 1, 1));
+    inputs.push(sel("tube", "Tube size (cỡ ống đang dùng)", "6x4", tubeOptions),
+      num("tubeLen", "Tube length (chiều dài ống từ van tới cơ cấu)", "m", 2, 0),
+      num("dP", "Allowable pressure drop (sụt áp cho phép)", "MPa", 0.1, 0.01, 0.5, ["Thường lấy 0.05–0.1 MPa. Sụt áp nhỏ hơn thì phụ kiện phải lớn hơn.", [0.05, 0.1]]),
+      num("kSeries", "Series factor (dự phòng do phụ kiện nối tiếp)", "", 1.7, 1, null, ["Van, tiết lưu, ống, co nối nằm nối tiếp nên mỗi món phải lớn hơn mức tính cho 1 món. Lấy khoảng 1.5–2.", [1.5, 1.7, 2]]));
+    T.groups.push(["Air supply & accessories (cấp khí và phụ kiện)", inputs, ["aQ", "aQsim", "aAvg", "aComp", "aC", "aS", "aTube", "aCtube", "aValve", "aFRL"]]);
+    Object.assign(T.calc, {
+      aQ: out("aQ", "Required peak flow per actuator (lưu lượng cấp yêu cầu cho 1 cơ cấu)", "L/min ANR", ({ r }) => r.air.Qpeak, [...deps, "P"],
+        key === "vacuum" ? "Bằng lượng khí tiêu thụ của 1 ejector" : byBore ? "Diện tích piston × Hành trình × (P + 0.101) ÷ 0.101 ÷ Thời gian × 60" : "Thể tích buồng × (P + 0.101) ÷ 0.101 ÷ Thời gian tác động × 60", ({ r }) => `${n(r.air.Qpeak)} L/min`),
+      aQsim: out("aQsim", "Total peak flow (tổng lưu lượng tức thời, để chọn FRL)", "L/min ANR", ({ r }) => r.air.Qsim, ["aQ", key === "vacuum" ? "nEj" : "qty"], "Lưu lượng 1 cơ cấu × Số lượng chạy đồng thời", ({ r }) => `${n(r.air.Qsim)} L/min`),
+      aAvg: out("aAvg", "Air consumption (khí tiêu thụ trung bình)", "L/min ANR", ({ r }) => r.air.Qavg, ["aQ", "rate", key === "vacuum" ? "tSuc" : "tube", key === "vacuum" ? "nEj" : "tubeLen"],
+        key === "vacuum" ? "Khí 1 ejector × Thời gian hút ÷ 60 × Số chu kỳ × Số ejector" : "(Khí trong buồng 2 chiều + Khí trong 2 đường ống) × Số chu kỳ × Số lượng", ({ r }) => `${n(r.air.Qavg)} L/min`),
+      aComp: out("aComp", "Compressor capacity (lưu lượng máy nén nên có)", "L/min ANR", ({ r }) => r.air.Qcomp, ["aAvg"], "Khí tiêu thụ trung bình × 1.4", ({ r }) => `${n(r.air.Qavg)} × 1.4 = ${n(r.air.Qcomp)}`),
+      aC: out("aC", "Required conductance C (độ dẫn yêu cầu của mỗi phụ kiện)", "dm³/(s·bar)", ({ r }) => r.air.Creq, ["aQ", "P", "dP", "kSeries"],
+        "Lưu lượng ÷ (600 × (P + 0.101) × √(1 − ((P2/P1 − 0.3) ÷ 0.7)²)) × Hệ số nối tiếp (ISO 6358, b = 0.3)", ({ p, r }) => `${n(r.air.C, 3)} × ${n(p.kSeries)} = ${n(r.air.Creq, 3)}`),
+      aS: out("aS", "Effective area S (tiết diện hữu hiệu) / Cv", "mm²", ({ r }) => `${n(r.air.S)} / Cv ${n(r.air.Cv)}`, ["aC"], "S ≈ 5 × C ; Cv ≈ S ÷ 18", ({ r }) => `S = ${n(r.air.S)} mm² ; Cv = ${n(r.air.Cv)}`),
+      aTube: out("aTube", "Suggested tube (ống đề xuất)", "mm", ({ r }) => r.air.tube ? "Ø" + r.air.tube.replace("x", " × ") : "Không có cỡ đạt", ["aC", "tubeLen"], "Ống nhỏ nhất có C ước tính (theo đường kính trong và chiều dài) ≥ C yêu cầu", ({ r }) => `C yêu cầu ${n(r.air.Creq, 3)} → ${r.air.tube || "tăng đường kính hoặc rút ngắn ống"}`),
+      aCtube: out("aCtube", "Selected tube C (độ dẫn ống đang dùng)", "dm³/(s·bar)", ({ r }) => r.air.Ctube, ["tube", "tubeLen"], "Tiết diện trong ÷ √(1 + 0.02 × Chiều dài ÷ Đường kính trong) ÷ 5 (ước tính)", ({ r }) => `${n(r.air.Ctube, 3)}`),
+      aValve: out("aValve", "Valve, speed controller, fitting port (cỡ ren van, tiết lưu, co nối tham khảo)", "", ({ r }) => r.air.valve, ["aC"], "Tra cỡ theo C yêu cầu (bảng tham khảo; xác nhận C của từng model)", ({ r }) => `C ≥ ${n(r.air.Creq, 3)} → ${r.air.valve}`),
+      aFRL: out("aFRL", "FRL unit size (cỡ bộ lọc, điều áp, bôi trơn tham khảo)", "", ({ r }) => r.air.frl, ["aQsim"], "Tra cỡ theo tổng lưu lượng tức thời × 1.2 (xác nhận bằng đồ thị lưu lượng của hãng)", ({ r }) => `${n(r.air.Qsim)} × 1.2 → ${r.air.frl}`)
+    });
+    T.tiles.push("aQ", "aC", "aTube", "aValve", "aFRL");
+    const base = T.checks;
+    T.checks = (p, r) => [...base(p, r), chk("Tube capacity (khả năng cấp của ống)", r.air.Ctube, r.air.Creq, "dm³/(s·bar)", r.air.Ctube >= r.air.Creq, "Đổi sang ống lớn hơn hoặc rút ngắn ống", true)];
+  });
+
   const STORE = "h871:pneumatic:";
   const form = $("bs-form");
   let tool = "cylinder", open = null;
@@ -185,7 +271,7 @@
   const serialize = () => new URLSearchParams([["tool", tool], ...fields().map((f) => [f.k, $(f.k).value])]).toString();
   function restore(query) {
     const q = new URLSearchParams(query);
-    fields().forEach((f) => { if (q.has(f.k)) $(f.k).value = q.get(f.k); });
+    fields().forEach((f) => { if (q.has(f.k)) $(f.k).value = q.get(f.k); if (f.options && !$(f.k).value) $(f.k).value = f.def; });
   }
   function read() {
     const p = {}, bad = [];
@@ -243,8 +329,9 @@
     const [text, chips] = fields().find((f) => f.k === id).hint;
     box.append(el("div", "", "Gợi ý: " + text));
     const bar = el("div", "bs-chips");
-    chips.forEach((v) => {
-      const b = el("button", "", String(v)); b.type = "button";
+    chips.forEach((chip) => {
+      const [v, note] = Array.isArray(chip) ? chip : [chip];
+      const b = el("button", "", note ? v + " · " + note : String(v)); b.type = "button";
       b.addEventListener("click", () => { $(id).value = v; $(id).dispatchEvent(new Event("input", { bubbles: true })); });
       bar.append(b);
     });
