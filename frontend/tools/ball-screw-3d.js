@@ -7,7 +7,7 @@ const playBtn = document.getElementById("bs-play");
 const BS = window.H871BallScrew;
 
 let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches, time = 0, last = null, view = null;
-const label = () => (playBtn.textContent = playing ? "Tạm dừng" : "Chạy");
+const label = () => (playBtn.textContent = playing ? "Pause (tạm dừng)" : "Play (chạy)");
 label();
 playBtn.addEventListener("click", () => { playing = !playing; label(); });
 slider.addEventListener("input", () => { playing = false; label(); if (window.h871BS) time = slider.value / 1000 * window.h871BS.r.cycle; });

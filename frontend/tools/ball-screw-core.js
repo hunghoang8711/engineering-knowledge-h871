@@ -59,14 +59,14 @@
       }
       phases.push({ name, t, dir, a, v0, v1, F, T: Tm });
     };
-    push("Tăng tốc (đi)", prof.t1, 1, prof.acc, 0, prof.v);
-    push("Đều (đi)", prof.t2, 1, 0, prof.v, prof.v);
-    push("Giảm tốc (đi)", prof.t3, 1, -prof.dec, prof.v, 0);
-    push("Dừng", p.dwell, 0, 0, 0, 0);
-    push("Tăng tốc (về)", prof.t1, -1, -prof.acc, 0, -prof.v);
-    push("Đều (về)", prof.t2, -1, 0, -prof.v, -prof.v);
-    push("Giảm tốc (về)", prof.t3, -1, prof.dec, -prof.v, 0);
-    push("Dừng", p.dwell, 0, 0, 0, 0);
+    push("Accel (tăng tốc, đi)", prof.t1, 1, prof.acc, 0, prof.v);
+    push("Constant (chạy đều, đi)", prof.t2, 1, 0, prof.v, prof.v);
+    push("Decel (giảm tốc, đi)", prof.t3, 1, -prof.dec, prof.v, 0);
+    push("Dwell (dừng)", p.dwell, 0, 0, 0, 0);
+    push("Accel (tăng tốc, về)", prof.t1, -1, -prof.acc, 0, -prof.v);
+    push("Constant (chạy đều, về)", prof.t2, -1, 0, -prof.v, -prof.v);
+    push("Decel (giảm tốc, về)", prof.t3, -1, prof.dec, -prof.v, 0);
+    push("Dwell (dừng)", p.dwell, 0, 0, 0, 0);
 
     const cycle = phases.reduce((s, q) => s + q.t, 0);
     const moving = phases.filter((q) => q.dir !== 0);
@@ -99,15 +99,15 @@
     const power = Math.max(...moving.map((q) => Math.abs(q.T))) * nMotor * 2 * Math.PI / 60;
 
     const checks = [
-      { key: "speed", label: "Tốc độ motor", value: nMotor, limit: p.nRated, unit: "rpm", ok: nMotor <= p.nRated, hint: "Tăng lead hoặc giảm tỉ số truyền" },
-      { key: "trms", label: "Moment hiệu dụng T_rms", value: Trms * p.sf, limit: p.tRated, unit: "N·m", ok: Trms * p.sf <= p.tRated, hint: "Chọn motor lớn hơn, tăng tỉ số truyền hoặc giảm lead" },
-      { key: "tpeak", label: "Moment đỉnh", value: Tpeak * p.sf, limit: p.tMax, unit: "N·m", ok: Tpeak * p.sf <= p.tMax, hint: "Tăng thời gian tăng/giảm tốc hoặc chọn motor lớn hơn" },
-      { key: "inertia", label: "Tỉ số quán tính J_L/J_M", value: inertiaRatio, limit: p.jRatioMax, unit: "lần", ok: inertiaRatio <= p.jRatioMax, hint: "Tăng tỉ số truyền, giảm lead hoặc chọn motor quán tính lớn" },
-      { key: "ncrit", label: "Tốc độ tới hạn trục vít", value: nScrew, limit: Ncrit, unit: "rpm", ok: nScrew <= Ncrit, hint: "Tăng đường kính, giảm chiều dài hoặc đổi kiểu gối đỡ" },
-      { key: "dn", label: "Giá trị DN", value: DN, limit: p.dnMax, unit: "", ok: DN <= p.dnMax, hint: "Tăng lead hoặc chọn nut tốc độ cao" },
-      { key: "buckling", label: "Tải dọc trục (buckling / kéo nén)", value: Fmax, limit: Paxial, unit: "N", ok: Fmax <= Paxial, hint: "Tăng đường kính trục hoặc giảm chiều dài chịu nén" },
-      { key: "static", label: "Hệ số an toàn tĩnh C0a/Fmax", value: fs, limit: p.fsMin, unit: "", min: true, ok: fs >= p.fsMin, hint: "Chọn nut có C0a lớn hơn" },
-      { key: "life", label: "Tuổi thọ L10h", value: Lh, limit: p.lifeReq, unit: "h", min: true, ok: Lh >= p.lifeReq, hint: "Chọn trục có Ca lớn hơn" }
+      { key: "speed", label: "Motor speed (tốc độ motor)", value: nMotor, limit: p.nRated, unit: "rpm", ok: nMotor <= p.nRated, hint: "Tăng lead hoặc giảm tỉ số truyền" },
+      { key: "trms", label: "RMS torque (moment hiệu dụng)", value: Trms * p.sf, limit: p.tRated, unit: "N·m", ok: Trms * p.sf <= p.tRated, hint: "Chọn motor lớn hơn, tăng tỉ số truyền hoặc giảm lead" },
+      { key: "tpeak", label: "Peak torque (moment đỉnh)", value: Tpeak * p.sf, limit: p.tMax, unit: "N·m", ok: Tpeak * p.sf <= p.tMax, hint: "Tăng thời gian tăng/giảm tốc hoặc chọn motor lớn hơn" },
+      { key: "inertia", label: "Inertia ratio J_L/J_M (tỉ số quán tính)", value: inertiaRatio, limit: p.jRatioMax, unit: "lần", ok: inertiaRatio <= p.jRatioMax, hint: "Tăng tỉ số truyền, giảm lead hoặc chọn motor quán tính lớn" },
+      { key: "ncrit", label: "Critical speed (tốc độ tới hạn trục vít)", value: nScrew, limit: Ncrit, unit: "rpm", ok: nScrew <= Ncrit, hint: "Tăng đường kính, giảm chiều dài hoặc đổi kiểu gối đỡ" },
+      { key: "dn", label: "DN value (giá trị DN)", value: DN, limit: p.dnMax, unit: "", ok: DN <= p.dnMax, hint: "Tăng lead hoặc chọn nut tốc độ cao" },
+      { key: "buckling", label: "Axial load – buckling (tải dọc trục, mất ổn định)", value: Fmax, limit: Paxial, unit: "N", ok: Fmax <= Paxial, hint: "Tăng đường kính trục hoặc giảm chiều dài chịu nén" },
+      { key: "static", label: "Static safety factor C0a/Fmax (hệ số an toàn tĩnh)", value: fs, limit: p.fsMin, unit: "", min: true, ok: fs >= p.fsMin, hint: "Chọn nut có C0a lớn hơn" },
+      { key: "life", label: "Life L10h (tuổi thọ)", value: Lh, limit: p.lifeReq, unit: "h", min: true, ok: Lh >= p.lifeReq, hint: "Chọn trục có Ca lớn hơn" }
     ];
 
     return {

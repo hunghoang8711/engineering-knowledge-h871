@@ -5,31 +5,33 @@
   const $ = (id) => document.getElementById(id);
   // [key, label, unit, default, min, max, sliderMax]
   const GROUPS = [
-    ["Tải trọng & lắp đặt", true, [
-      ["mTool", "Khối lượng bàn trượt + tool", "kg", 15, 0], ["mWork", "Khối lượng sản phẩm", "kg", 35, 0],
-      ["angle", "Góc nghiêng trục (0 ngang, 90 đứng)", "°", 0, -90, 90, 90],
-      ["mu", "Hệ số ma sát dẫn hướng μ", "", 0.01, 0], ["fGuide", "Lực cản ray + phớt", "N", 20, 0],
-      ["fExt", "Lực công tác khi đi tới", "N", 0, -1e6]]],
-    ["Chuyển động", true, [
-      ["stroke", "Hành trình", "mm", 600, 1, 1e5], ["vmax", "Vận tốc lớn nhất", "mm/s", 300, 1, 5000, 1000],
-      ["ta", "Thời gian tăng tốc", "s", 0.2, 0.01, 60, 1], ["td", "Thời gian giảm tốc", "s", 0.2, 0.01, 60, 1],
-      ["dwell", "Thời gian dừng mỗi đầu", "s", 0.5, 0, 3600]]],
-    ["Vít me bi", true, [
-      ["lead", "Bước vít (lead)", "mm", 10, 1, 200], ["dia", "Đường kính danh nghĩa", "mm", 25, 4, 200],
-      ["root", "Đường kính chân ren d1", "mm", 21.9, 3, 200], ["pcd", "Đường kính tâm bi (PCD)", "mm", 25.75, 4, 220],
-      ["screwLength", "Chiều dài tổng trục vít", "mm", 900, 10, 1e5], ["lb", "Khoảng cách gối / chiều dài không đỡ", "mm", 800, 10, 1e5],
-      ["ca", "Tải động Ca", "N", 16000, 1], ["c0a", "Tải tĩnh C0a", "N", 33000, 1],
-      ["preload", "Lực preload", "N", 800, 0], ["eta", "Hiệu suất vít me η", "", 0.9, 0.1, 1],
-      ["tBearing", "Moment cản ổ đỡ + phớt", "N·m", 0.1, 0]]],
-    ["Motor & truyền động", true, [
-      ["ratio", "Tỉ số giảm tốc i (motor/vít)", "", 1, 0.1, 100], ["etaGear", "Hiệu suất hộp số / đai", "", 0.95, 0.1, 1],
-      ["jCoupling", "Quán tính khớp nối / puly", "kg·cm²", 0.1, 0], ["jMotor", "Quán tính rotor J_M", "kg·cm²", 1.26, 0.001],
-      ["nRated", "Tốc độ định mức", "rpm", 3000, 1], ["tRated", "Moment định mức", "N·m", 2.39, 0.001],
-      ["tMax", "Moment cực đại", "N·m", 7.16, 0.001]]],
-    ["Tiêu chuẩn đánh giá", false, [
-      ["sf", "Hệ số an toàn moment", "", 1.2, 1], ["jRatioMax", "Tỉ số quán tính cho phép", "lần", 10, 1],
-      ["fw", "Hệ số tải f_w (êm 1.0–1.2, rung 1.5–3)", "", 1.2, 1], ["fsMin", "Hệ số an toàn tĩnh tối thiểu", "", 2, 1],
-      ["dnMax", "Giới hạn DN của nut", "", 70000, 1000], ["lifeReq", "Tuổi thọ yêu cầu", "h", 20000, 1]]]
+    ["Load & mounting (tải trọng và lắp đặt)", true, [
+      ["mTool", "Table + tool mass (khối lượng bàn trượt và đồ gá)", "kg", 15, 0], ["mWork", "Workpiece mass (khối lượng sản phẩm)", "kg", 35, 0],
+      ["angle", "Tilt angle (góc nghiêng: 0 ngang, 90 đứng)", "°", 0, -90, 90, 90],
+      ["mu", "Friction coefficient μ (hệ số ma sát dẫn hướng)", "", 0.01, 0], ["fGuide", "Guide resistance (lực cản ray và phớt)", "N", 20, 0],
+      ["fExt", "External force (lực công tác khi đi tới)", "N", 0, -1e6]]],
+    ["Motion (chuyển động)", true, [
+      ["stroke", "Stroke (hành trình)", "mm", 600, 1, 1e5], ["vmax", "Max velocity (vận tốc lớn nhất)", "mm/s", 300, 1, 5000, 1000],
+      ["ta", "Accel time (thời gian tăng tốc)", "s", 0.2, 0.01, 60, 1], ["td", "Decel time (thời gian giảm tốc)", "s", 0.2, 0.01, 60, 1],
+      ["dwell", "Dwell time (thời gian dừng mỗi đầu)", "s", 0.5, 0, 3600]]],
+    ["Ball screw (vít me bi)", true, [
+      ["lead", "Lead (bước vít)", "mm", 10, 1, 200], ["dia", "Nominal diameter (đường kính danh nghĩa)", "mm", 25, 4, 200],
+      ["root", "Root diameter d1 (đường kính chân ren)", "mm", 21.9, 3, 200], ["pcd", "Ball PCD (đường kính tâm bi)", "mm", 25.75, 4, 220],
+      ["screwLength", "Shaft length (chiều dài tổng trục vít)", "mm", 900, 10, 1e5], ["lb", "Unsupported length (khoảng cách gối đỡ)", "mm", 800, 10, 1e5],
+      ["ca", "Dynamic load rating Ca (tải động)", "N", 16000, 1], ["c0a", "Static load rating C0a (tải tĩnh)", "N", 33000, 1],
+      ["preload", "Preload (lực căng trước)", "N", 800, 0], ["eta", "Efficiency η (hiệu suất vít me)", "", 0.9, 0.1, 1],
+      ["tBearing", "Bearing drag torque (moment cản ổ đỡ và phớt)", "N·m", 0.1, 0]]],
+    ["Motor & transmission (motor và truyền động)", true, [
+      ["ratio", "Gear ratio i (tỉ số truyền motor/vít)", "", 1, 0.1, 100], ["etaGear", "Gear efficiency (hiệu suất hộp số, đai)", "", 0.95, 0.1, 1],
+      ["jCoupling", "Coupling inertia (quán tính khớp nối, puly)", "kg·cm²", 0.1, 0], ["jMotor", "Rotor inertia J_M (quán tính rotor)", "kg·cm²", 1.26, 0.001],
+      ["pRated", "Rated power (công suất định mức)", "W", 750, 1],
+      ["nRated", "Rated speed (tốc độ định mức theo hãng)", "rpm", 3000, 1],
+      ["tRated", "Rated torque (moment định mức)", "N·m", 2.39, 0.001],
+      ["tMax", "Max torque (moment cực đại)", "N·m", 7.16, 0.001]]],
+    ["Design criteria (tiêu chuẩn đánh giá)", false, [
+      ["sf", "Safety factor (hệ số an toàn moment)", "", 1.2, 1], ["jRatioMax", "Inertia ratio limit (tỉ số quán tính cho phép)", "lần", 10, 1],
+      ["fw", "Load factor f_w (hệ số tải: êm 1.0–1.2, rung 1.5–3)", "", 1.2, 1], ["fsMin", "Min. static safety factor (hệ số an toàn tĩnh tối thiểu)", "", 2, 1],
+      ["dnMax", "DN limit (giới hạn DN của đai ốc)", "", 70000, 1000], ["lifeReq", "Required life (tuổi thọ yêu cầu)", "h", 20000, 1]]]
   ];
   const FIELDS = GROUPS.flatMap((g) => g[2]);
   // Example values only; every maker differs.
@@ -45,11 +47,11 @@
   }
   GROUPS.forEach(([title, open, fields]) => {
     const g = el("details", "bs-group"); g.open = open; g.append(el("summary", "", title));
-    if (title === "Vít me bi") {
-      g.append(selectRow("screwPreset", "Chọn nhanh cỡ vít (số liệu ví dụ, thay bằng catalog)", [["", "Tự nhập"], ...Object.keys(SCREWS).map((k) => [k, k + " (Ø" + SCREWS[k][0] + ", lead " + SCREWS[k][1] + ")"])], ""));
-      g.append(selectRow("mount", "Kiểu lắp gối đỡ", Object.entries(BS.MOUNTS).map(([k, m]) => [k, m.label]), "fixed-supported"));
+    if (title.startsWith("Ball screw")) {
+      g.append(selectRow("screwPreset", "Screw preset (chọn nhanh cỡ vít; số liệu ví dụ, cần thay bằng catalog)", [["", "Tự nhập"], ...Object.keys(SCREWS).map((k) => [k, k + " (Ø" + SCREWS[k][0] + ", lead " + SCREWS[k][1] + ")"])], ""));
+      g.append(selectRow("mount", "Mounting type (kiểu lắp gối đỡ)", Object.entries(BS.MOUNTS).map(([k, m]) => [k, m.label]), "fixed-supported"));
     }
-    if (title === "Motor & truyền động") g.append(selectRow("motorPreset", "Chọn nhanh servo (giá trị điển hình)", [["", "Tự nhập"], ...Object.keys(MOTORS).map((k) => [k, k])], "750 W"));
+    if (title.startsWith("Motor")) g.append(selectRow("motorPreset", "Servo preset (chọn nhanh servo; giá trị điển hình)", [["", "Tự nhập"], ...Object.keys(MOTORS).map((k) => [k, k])], "750 W"));
     fields.forEach(([key, label, unit, def, min, max, slider]) => {
       const row = el("label", "bs-field"), input = el("input");
       input.type = "number"; input.id = key; input.step = "any"; input.value = def; input.min = min; if (max != null) input.max = max;
@@ -129,9 +131,9 @@
     if (ul.children.length) verdict.append(ul);
 
     $("bs-tiles").replaceChildren(...[
-      ["Tốc độ motor", r.nMotor, "rpm"], ["Moment đỉnh", r.Tpeak, "N·m"], ["Moment hiệu dụng", r.Trms, "N·m"],
-      ["Công suất đỉnh", r.power, "W"], ["Lực dọc trục lớn nhất", r.Fmax, "N"], ["Tỉ số quán tính", r.inertiaRatio, "lần"],
-      ["Tuổi thọ L10h", r.Lh, "h"], ["Thời gian chu kỳ", r.cycle, "s"]
+      ["Motor speed (tốc độ motor)", r.nMotor, "rpm"], ["Peak torque (moment đỉnh)", r.Tpeak, "N·m"], ["RMS torque (moment hiệu dụng)", r.Trms, "N·m"],
+      ["Peak power (công suất đỉnh)", r.power, "W"], ["Max axial load (lực dọc trục lớn nhất)", r.Fmax, "N"], ["Inertia ratio (tỉ số quán tính)", r.inertiaRatio, "lần"],
+      ["Life L10h (tuổi thọ)", r.Lh, "h"], ["Cycle time (thời gian chu kỳ)", r.cycle, "s"]
     ].map(([label, v, unit]) => { const t = el("div", "bs-tile"), s = el("strong", "", fmt(v)); t.append(el("span", "", label), s, el("small", "", unit)); return t; }));
 
     $("bs-checks").replaceChildren(...r.checks.map((c) => row([c.label, fmt(c.value) + " " + c.unit, (c.min ? "≥ " : "≤ ") + fmt(c.limit) + " " + c.unit, c.ok ? "Đạt" : "Không đạt"], c.ok ? "bs-ok" : "bs-ng")));
@@ -140,18 +142,19 @@
     let t = 0; const vp = [], tp = [];
     r.phases.forEach((q) => { vp.push([t, q.v0]); tp.push([t, q.T]); t += q.t; vp.push([t, q.v1]); tp.push([t, q.T]); });
     cursors.length = 0;
-    chart($("bs-chart-v"), "Vận tốc (mm/s)", vp, r.cycle, "#22d3ee");
-    chart($("bs-chart-t"), "Moment motor (N·m)", tp, r.cycle, "#a78bfa");
+    chart($("bs-chart-v"), "Velocity (vận tốc, mm/s)", vp, r.cycle, "#22d3ee");
+    chart($("bs-chart-t"), "Motor torque (moment motor, N·m)", tp, r.cycle, "#a78bfa");
 
     const F = [
-      ["Lực dọc trục", `F = m·a + m·g·sinθ ± (μ·m·g·cosθ + f) + F_công tác\nm = ${fmt(r.m)} kg ; m·g·sinθ = ${fmt(r.Fg)} N ; ma sát + cản = ${fmt(r.Ff)} N`],
-      ["Moment tại trục vít", `T_vít = F·Ph/(2π·η) (khi dẫn động) hoặc F·Ph·η/(2π) (khi bị kéo ngược) + J_vít·α + T_preload + T_ổ\nT_preload = 0.05·(tanβ)^-0.5·F_preload·Ph/2π = ${fmt(r.Tpre, 3)} N·m ; β = ${fmt(r.leadAngle)}°`],
-      ["Moment tại motor", `T_M = T_vít/(i·η_g) + (J_M + J_khớp)·α_motor\nT_rms = √(ΣT²·t / t_chu kỳ)`],
-      ["Quán tính quy về motor", `J_L = (π·ρ·L·d⁴/32 + m·(Ph/2π)²)/i² + J_khớp\nJ_vít = ${fmt(r.Js * 1e4)} ; J_tải = ${fmt(r.Jmass * 1e4)} ; J_L = ${fmt(r.JL * 1e4)} kg·cm²`],
-      ["Tuổi thọ", `Fm = ∛(Σ|F|³·n·t / Σn·t) = ${fmt(r.Fm)} N\nL = (Ca/(f_w·Fm))³·10⁶ vòng = ${fmt(r.Lkm)} km ; L10h = L/(60·n_tb), n_tb = ${fmt(r.nMean)} rpm (tính cả thời gian dừng)`],
-      ["Tốc độ tới hạn", `n_c = 0.8·(60·λ²/(2π·lb²))·√(E·I/(γ·A)) = ${fmt(r.Ncrit)} rpm`],
-      ["Buckling / kéo nén", `P1 = 0.5·η·π²·E·I/lb² = ${fmt(r.Pbuck)} N ; P2 = 147·π·d1²/4 = ${fmt(r.Pyield)} N`]
+      ["Axial force (lực dọc trục)", `F = m·a + m·g·sinθ ± (μ·m·g·cosθ + f) + F_công tác\nm = ${fmt(r.m)} kg ; m·g·sinθ = ${fmt(r.Fg)} N ; ma sát + cản = ${fmt(r.Ff)} N`],
+      ["Screw torque (moment tại trục vít)", `T_vít = F·Ph/(2π·η) (khi dẫn động) hoặc F·Ph·η/(2π) (khi bị kéo ngược) + J_vít·α + T_preload + T_ổ\nT_preload = 0.05·(tanβ)^-0.5·F_preload·Ph/2π = ${fmt(r.Tpre, 3)} N·m ; β = ${fmt(r.leadAngle)}°`],
+      ["Motor torque (moment tại motor)", `T_M = T_vít/(i·η_g) + (J_M + J_khớp)·α_motor\nT_rms = √(ΣT²·t / t_chu kỳ)`],
+      ["Reflected inertia (quán tính quy về motor)", `J_L = (π·ρ·L·d⁴/32 + m·(Ph/2π)²)/i² + J_khớp\nJ_vít = ${fmt(r.Js * 1e4)} ; J_tải = ${fmt(r.Jmass * 1e4)} ; J_L = ${fmt(r.JL * 1e4)} kg·cm²`],
+      ["Life (tuổi thọ)", `Fm = ∛(Σ|F|³·n·t / Σn·t) = ${fmt(r.Fm)} N\nL = (Ca/(f_w·Fm))³·10⁶ vòng = ${fmt(r.Lkm)} km ; L10h = L/(60·n_tb), n_tb = ${fmt(r.nMean)} rpm (tính cả thời gian dừng)`],
+      ["Critical speed (tốc độ tới hạn)", `n_c = 0.8·(60·λ²/(2π·lb²))·√(E·I/(γ·A)) = ${fmt(r.Ncrit)} rpm`],
+      ["Buckling / tension-compression (mất ổn định, kéo nén)", `P1 = 0.5·η·π²·E·I/lb² = ${fmt(r.Pbuck)} N ; P2 = 147·π·d1²/4 = ${fmt(r.Pyield)} N`]
     ];
+    F.splice(3, 0, ["Motor rated torque (moment định mức motor)", `T_rated = P·60/(2π·n_rated) ; n_rated là tốc độ định mức của hãng, không phải tốc độ cơ cấu yêu cầu\nMax torque tạm lấy ≈ 3·T_rated khi nhập công suất, cần kiểm tra lại theo catalog`]);
     const box = $("bs-formulas"); box.replaceChildren();
     F.forEach(([h, body]) => box.append(el("strong", "", h), el("code", "", body)));
     box.append(el("p", "", "Giả thiết: biên dạng vận tốc hình thang; lực công tác chỉ tác dụng ở hành trình đi; tải Fm chưa cộng ảnh hưởng preload; chưa xét moment lật lên ray dẫn hướng, độ cứng, sai số định vị và nhiệt."));
@@ -166,8 +169,13 @@
     else if (t.type === "number") { const r = form.querySelector('[data-for="' + t.id + '"]'); if (r) r.value = t.value; }
     if (t.id === "screwPreset" && SCREWS[t.value]) ["dia", "lead", "root", "pcd", "ca", "c0a"].forEach((k, i) => setValue(k, SCREWS[t.value][i]));
     else if (["dia", "lead", "root", "pcd", "ca", "c0a"].includes(t.id)) $("screwPreset").value = "";
-    if (t.id === "motorPreset" && MOTORS[t.value]) ["jMotor", "tRated", "tMax", "nRated"].forEach((k, i) => setValue(k, MOTORS[t.value][i]));
-    else if (["jMotor", "tRated", "tMax", "nRated"].includes(t.id)) $("motorPreset").value = "";
+    if (t.id === "motorPreset" && MOTORS[t.value]) { ["jMotor", "tRated", "tMax", "nRated"].forEach((k, i) => setValue(k, MOTORS[t.value][i])); setValue("pRated", parseFloat(t.value) * (t.value.includes("kW") ? 1000 : 1)); }
+    else if (["jMotor", "pRated", "tRated", "tMax", "nRated"].includes(t.id)) $("motorPreset").value = "";
+    // Rated torque follows the maker's rated speed, never the speed the axis requires.
+    if (t.id === "pRated" || t.id === "nRated") {
+      const T = Number($("pRated").value) * 60 / (2 * Math.PI * Number($("nRated").value));
+      if (Number.isFinite(T) && T > 0) { setValue("tRated", +T.toFixed(3)); setValue("tMax", +(3 * T).toFixed(3)); }
+    }
     render();
   });
   $("bs-reset").addEventListener("click", () => {
@@ -177,7 +185,7 @@
   $("bs-share").addEventListener("click", async (e) => {
     const url = location.origin + location.pathname + "#" + serialize(), b = e.currentTarget;
     try { await navigator.clipboard.writeText(url); b.textContent = "Đã sao chép"; } catch (err) { location.hash = serialize(); b.textContent = "Link ở thanh địa chỉ"; }
-    setTimeout(() => (b.textContent = "Sao chép link"), 2000);
+    setTimeout(() => (b.textContent = "Copy link (sao chép)"), 2000);
   });
   let resizeTimer; window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 200); });
   restore(); render();

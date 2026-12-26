@@ -1694,3 +1694,8 @@ The production URL was `/projects` (no `.html`).
 - Verified in headless Chromium with a local copy of three.js: render, horizontal and vertical cases, invalid input, phone width, card click with mocked supabase-js. Unverified: real Cloudflare/Pages site, real devices, results against maker software. The 83-check performance suite was not re-run.
 - Preset screw and servo values are examples, not catalog data.
 - Plan: `docs/engineering-tools-roadmap.md`.
+
+### 2026-12-26 follow-up - wording and motor rated torque
+- Owner rule for tool pages: technical terms in English with Vietnamese in parentheses; descriptions in Vietnamese.
+- Added motor rated power: rated torque = P·60/(2π·n_rated) using the maker's rated speed (the owner confirmed the Excel C35 had used the screw-derived speed by mistake). Max torque is prefilled as 3x rated when power or speed is typed.
+- Merged to `main` on the owner's instruction. Asset version `20261226-bs2`.
