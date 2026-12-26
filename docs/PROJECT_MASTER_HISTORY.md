@@ -1699,3 +1699,9 @@ The production URL was `/projects` (no `.html`).
 - Owner rule for tool pages: technical terms in English with Vietnamese in parentheses; descriptions in Vietnamese.
 - Added motor rated power: rated torque = P·60/(2π·n_rated) using the maker's rated speed (the owner confirmed the Excel C35 had used the screw-derived speed by mistake). Max torque is prefilled as 3x rated when power or speed is typed.
 - Merged to `main` on the owner's instruction. Asset version `20261226-bs2`.
+
+### 2026-12-26 follow-up 2 - locked fields, formula help, 3D zoom
+- Request: only needed values are editable; calculated values are locked, with a "?" showing the formula and highlighting the inputs it uses; constants show hints. Bug: the 3D model disappeared on zoom until refresh.
+- Added `frontend/tools/ball-screw-explain.js` (calculated fields, explanations, hints). Rated torque is now calculated only.
+- Zoom cause (reproduced): unlimited dolly put the camera inside the screw or past the far plane. Fixed with min/max distance, no pan, Reset view button. Asset version `20261226-bs3`.
+- Verified in headless Chromium (every "?" opens, hint chip applies, zoom limits, phone width). Real devices not tested.

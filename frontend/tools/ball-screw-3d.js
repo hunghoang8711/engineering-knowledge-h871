@@ -22,6 +22,14 @@ async function init3d() {
   camera.position.set(6, 6.5, 13);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, 0.6, 0); controls.enableDamping = true;
+  // Keep the model on screen: no dolly into the parts or past the far plane, no panning it away.
+  controls.minDistance = 7; controls.maxDistance = 34; controls.enablePan = false; controls.maxPolarAngle = Math.PI * 0.62;
+  let framedPosition = camera.position.clone();
+  const resetView = () => { camera.zoom = 1; camera.position.copy(framedPosition); camera.updateProjectionMatrix(); controls.update(); };
+  document.getElementById("bs-view-reset").addEventListener("click", resetView);
+  renderer.domElement.addEventListener("dblclick", resetView);
+  // A lost WebGL context (GPU reset, memory pressure) can be restored without reloading the page.
+  renderer.domElement.addEventListener("webglcontextlost", (e) => e.preventDefault());
   scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 2.2));
   const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(5, 10, 7); scene.add(sun);
   const grid = new THREE.GridHelper(30, 30, 0x2b4263, 0x1a2a42); scene.add(grid);
@@ -85,6 +93,7 @@ async function init3d() {
       framed = p.angle;
       const k = Math.abs(Math.sin(th)), side = p.angle > 30 ? -1 : 1;
       camera.position.set(side * (6 + 3 * k), controls.target.y + 5.5 - 2.5 * k, 13 + 6 * k);
+      framedPosition = camera.position.clone();
     }
     scene.add(rig);
 
@@ -113,8 +122,8 @@ async function init3d() {
     arrows.weight.setLength(1.1, 0.3, 0.2);
   }
 
-  const resize = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); renderer.domElement.style.width = w + "px"; renderer.domElement.style.height = h + "px"; camera.aspect = w / h; camera.fov = w / h < 1.2 ? 52 : 36; camera.updateProjectionMatrix(); };
-  new ResizeObserver(resize).observe(host); resize();
+  const resize = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); renderer.domElement.style.width = w + "px"; renderer.domElement.style.height = h + "px"; camera.aspect = w / h; camera.fov = w / h < 1.2 ? 52 : 36; camera.updateProjectionMatrix(); };
+  new ResizeObserver(resize).observe(host); addEventListener("resize", resize); resize();
   return { build, update, draw: () => { controls.update(); renderer.render(scene, camera); } };
 }
 

@@ -1,7 +1,7 @@
 /* Form, results and charts for the ball screw calculator. */
 (() => {
   "use strict";
-  const BS = window.H871BallScrew;
+  const BS = window.H871BallScrew, X = window.H871Explain;
   const $ = (id) => document.getElementById(id);
   // [key, label, unit, default, min, max, sliderMax]
   const GROUPS = [
@@ -26,7 +26,6 @@
       ["jCoupling", "Coupling inertia (quán tính khớp nối, puly)", "kg·cm²", 0.1, 0], ["jMotor", "Rotor inertia J_M (quán tính rotor)", "kg·cm²", 1.26, 0.001],
       ["pRated", "Rated power (công suất định mức)", "W", 750, 1],
       ["nRated", "Rated speed (tốc độ định mức theo hãng)", "rpm", 3000, 1],
-      ["tRated", "Rated torque (moment định mức)", "N·m", 2.39, 0.001],
       ["tMax", "Max torque (moment cực đại)", "N·m", 7.16, 0.001]]],
     ["Design criteria (tiêu chuẩn đánh giá)", false, [
       ["sf", "Safety factor (hệ số an toàn moment)", "", 1.2, 1], ["jRatioMax", "Inertia ratio limit (tỉ số quán tính cho phép)", "lần", 10, 1],
@@ -53,15 +52,19 @@
     }
     if (title.startsWith("Motor")) g.append(selectRow("motorPreset", "Servo preset (chọn nhanh servo; giá trị điển hình)", [["", "Tự nhập"], ...Object.keys(MOTORS).map((k) => [k, k])], "750 W"));
     fields.forEach(([key, label, unit, def, min, max, slider]) => {
-      const row = el("label", "bs-field"), input = el("input");
+      const row = el("div", "bs-field"), input = el("input"), name = el("span"), lab = el("label", "", label + " ");
       input.type = "number"; input.id = key; input.step = "any"; input.value = def; input.min = min; if (max != null) input.max = max;
-      row.append(el("span", "", label), input, el("span", "bs-unit", unit));
+      lab.htmlFor = key; name.append(lab);
+      if (X.HINTS[key]) name.append(X.helpButton(key, label));
+      row.append(name, input, el("span", "bs-unit", unit));
       if (slider) {
         const r = el("input"); r.type = "range"; r.min = min; r.max = slider; r.step = key === "ta" || key === "td" ? 0.01 : 1; r.value = def; r.dataset.for = key;
         r.setAttribute("aria-label", label); row.append(r);
       }
       g.append(row);
     });
+    const group = title.startsWith("Load") ? "load" : title.startsWith("Motion") ? "motion" : title.startsWith("Ball screw") ? "screw" : title.startsWith("Motor") ? "motor" : "";
+    Object.keys(X.CALC).filter((id) => X.CALC[id].g === group).forEach((id) => g.append(X.calcRow(id)));
     form.append(g);
   });
 
@@ -87,6 +90,7 @@
       if (raw === "" || !Number.isFinite(v) || v < min || (max != null && v > max)) bad.push(label);
       p[key] = v;
     });
+    p.tRated = p.pRated * 60 / (2 * Math.PI * p.nRated);
     p.jMotor *= 1e-4; p.jCoupling *= 1e-4; // kg·cm² -> kg·m²
     if (!bad.length && p.root >= p.pcd) bad.push("Đường kính chân ren phải nhỏ hơn PCD");
     return { p, bad };
@@ -118,9 +122,10 @@
   function render() {
     const { p, bad } = read(), err = $("bs-error");
     err.hidden = !bad.length; $("bs-results").hidden = !!bad.length;
-    if (bad.length) { err.textContent = "Kiểm tra lại giá trị: " + bad.join("; "); window.h871BS = null; return; }
+    if (bad.length) { err.textContent = "Kiểm tra lại giá trị: " + bad.join("; "); window.h871BS = null; X.update(); return; }
     const r = BS.compute(p);
     window.h871BS = { p, r };
+    X.update();
     const fails = r.checks.filter((c) => !c.ok);
     const verdict = $("bs-verdict"); verdict.classList.toggle("ng", !!fails.length);
     verdict.replaceChildren(el("strong", "", fails.length ? "KHÔNG ĐẠT – " + fails.length + " hạng mục" : "ĐẠT – tất cả " + r.checks.length + " điều kiện"));
@@ -130,11 +135,11 @@
     if (Math.abs(r.Fg) > 1) ul.append(el("li", "", "Trục nghiêng/đứng: dùng motor có phanh; moment giữ " + fmt(r.Thold) + " N·m."));
     if (ul.children.length) verdict.append(ul);
 
-    $("bs-tiles").replaceChildren(...[
-      ["Motor speed (tốc độ motor)", r.nMotor, "rpm"], ["Peak torque (moment đỉnh)", r.Tpeak, "N·m"], ["RMS torque (moment hiệu dụng)", r.Trms, "N·m"],
-      ["Peak power (công suất đỉnh)", r.power, "W"], ["Max axial load (lực dọc trục lớn nhất)", r.Fmax, "N"], ["Inertia ratio (tỉ số quán tính)", r.inertiaRatio, "lần"],
-      ["Life L10h (tuổi thọ)", r.Lh, "h"], ["Cycle time (thời gian chu kỳ)", r.cycle, "s"]
-    ].map(([label, v, unit]) => { const t = el("div", "bs-tile"), s = el("strong", "", fmt(v)); t.append(el("span", "", label), s, el("small", "", unit)); return t; }));
+    $("bs-tiles").replaceChildren(...["Fmax", "nMotor", "TpeakReq", "TrmsReq", "power", "jRatio", "Lh", "cycle"].map((id) => {
+      const c = X.CALC[id], t = el("div", "bs-tile"), name = el("span", "", c.label + " ");
+      name.append(X.helpButton(id, c.label));
+      t.append(name, el("strong", "", fmt(c.v({ p, r }))), el("small", "", c.unit)); return t;
+    }));
 
     $("bs-checks").replaceChildren(...r.checks.map((c) => row([c.label, fmt(c.value) + " " + c.unit, (c.min ? "≥ " : "≤ ") + fmt(c.limit) + " " + c.unit, c.ok ? "Đạt" : "Không đạt"], c.ok ? "bs-ok" : "bs-ng")));
     $("bs-phases").replaceChildren(...r.phases.map((q) => row([q.name, fmt(q.t, 3), fmt(q.F), fmt(q.T, 3)])));
@@ -169,12 +174,12 @@
     else if (t.type === "number") { const r = form.querySelector('[data-for="' + t.id + '"]'); if (r) r.value = t.value; }
     if (t.id === "screwPreset" && SCREWS[t.value]) ["dia", "lead", "root", "pcd", "ca", "c0a"].forEach((k, i) => setValue(k, SCREWS[t.value][i]));
     else if (["dia", "lead", "root", "pcd", "ca", "c0a"].includes(t.id)) $("screwPreset").value = "";
-    if (t.id === "motorPreset" && MOTORS[t.value]) { ["jMotor", "tRated", "tMax", "nRated"].forEach((k, i) => setValue(k, MOTORS[t.value][i])); setValue("pRated", parseFloat(t.value) * (t.value.includes("kW") ? 1000 : 1)); }
-    else if (["jMotor", "pRated", "tRated", "tMax", "nRated"].includes(t.id)) $("motorPreset").value = "";
+    if (t.id === "motorPreset" && MOTORS[t.value]) { ["jMotor", "", "tMax", "nRated"].forEach((k, i) => k && setValue(k, MOTORS[t.value][i])); setValue("pRated", parseFloat(t.value) * (t.value.includes("kW") ? 1000 : 1)); }
+    else if (["jMotor", "pRated", "tMax", "nRated"].includes(t.id)) $("motorPreset").value = "";
     // Rated torque follows the maker's rated speed, never the speed the axis requires.
     if (t.id === "pRated" || t.id === "nRated") {
       const T = Number($("pRated").value) * 60 / (2 * Math.PI * Number($("nRated").value));
-      if (Number.isFinite(T) && T > 0) { setValue("tRated", +T.toFixed(3)); setValue("tMax", +(3 * T).toFixed(3)); }
+      if (Number.isFinite(T) && T > 0) setValue("tMax", +(3 * T).toFixed(3));
     }
     render();
   });

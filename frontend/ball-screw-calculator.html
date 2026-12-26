@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="./styles.css?v=20261226-bs2">
-<link rel="stylesheet" href="./tools/ball-screw.css?v=20261226-bs2">
+<link rel="stylesheet" href="./styles.css?v=20261226-bs3">
+<link rel="stylesheet" href="./tools/ball-screw.css?v=20261226-bs3">
 <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg?v=20261110-crop1" sizes="any">
 <link rel="apple-touch-icon" href="./assets/brand/logo.png?v=20261109-logo2">
 </head>
@@ -40,7 +40,7 @@
   </div></header>
 
   <div class="bs-layout">
-    <form class="bs-inputs" id="bs-form" autocomplete="off" onsubmit="return false"></form>
+    <form class="bs-inputs" id="bs-form" autocomplete="off" onsubmit="return false"><p class="bs-legend">Ô 🔒 là giá trị tự tính. Bấm <b>?</b> để xem công thức hoặc gợi ý.</p></form>
 
     <div class="bs-view">
       <section class="bs-panel bs-stage">
@@ -49,9 +49,10 @@
         <div class="bs-player">
           <button type="button" id="bs-play" class="back-button">Pause (tạm dừng)</button>
           <input type="range" id="bs-time" min="0" max="1000" value="0" aria-label="Thời gian trong chu kỳ">
+          <button type="button" id="bs-view-reset" class="back-button">Reset view (đặt lại góc nhìn)</button>
           <label>Playback speed (tốc độ phát) <select id="bs-rate"><option value="0.1">0.1×</option><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
         </div>
-        <p class="bs-note">Kéo để xoay, cuộn để phóng to. Mô hình minh họa, không đúng tỉ lệ chế tạo; tốc độ quay của trục vít được giảm khi hiển thị để dễ quan sát.</p>
+        <p class="bs-note">Kéo để xoay, cuộn để phóng to, nhấp đúp để đặt lại góc nhìn. Mô hình minh họa, không đúng tỉ lệ chế tạo; tốc độ quay của trục vít được giảm khi hiển thị để dễ quan sát.</p>
       </section>
 
       <p class="bs-error" id="bs-error" role="alert" hidden></p>
@@ -75,9 +76,10 @@
   <footer>H871 Engineering Knowledge Hub <span>·</span> Kết quả là tính toán sơ bộ, hãy xác nhận lại bằng catalog / phần mềm của nhà sản xuất</footer>
 </main>
 </div>
-<script src="./tools/ball-screw-core.js?v=20261226-bs2"></script>
-<script src="./tools/ball-screw-page.js?v=20261226-bs2"></script>
+<script src="./tools/ball-screw-core.js?v=20261226-bs3"></script>
+<script src="./tools/ball-screw-explain.js?v=20261226-bs3"></script>
+<script src="./tools/ball-screw-page.js?v=20261226-bs3"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="./tools/ball-screw-3d.js?v=20261226-bs2"></script>
+<script type="module" src="./tools/ball-screw-3d.js?v=20261226-bs3"></script>
 </body>
 </html>
