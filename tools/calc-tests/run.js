@@ -72,6 +72,12 @@ const rj = { kind: "rot", type: "pneumatic", rAxis: "horizontal", angle: 90, rTi
 const lj = (kind, type) => ({ kind, type, stroke: kind === "z" ? 150 : 600, v: kind === "z" ? 300 : 500, ta: 0.2, mass: kind === "z" ? 1.5 : 3, body: kind === "z" ? 6 : 8, screw: "auto", belt: "S8M", z1: 24, ratio: 5, eta: 0.5, offset: 80, height: 100, railSpan: 150, blockSpan: 120 });
 const mr = MC.compute({ ...head, joints: [rj, lj("z", "cylinder"), lj("x", "screw")] });
 near("Z moving mass", mr.joints[1].mass, 2.8 + 2 + 1.5);
+// regressions from the 2026-12-28 audit
+const gfs = (offset) => MC.compute({ ...head, joints: [{ ...lj("x", "screw"), offset }] }).joints[0].checks.find((c) => c.key === "gfs").value;
+near("load CG offset reaches the guide blocks", gfs(800) < gfs(0) / 3 ? 1 : 0, 1);
+const hc = MC.compute({ ...head, joints: [{ ...lj("x", "cylinder"), mass: 10, etaMode: "manual", eta: 0.7, v: 300, stroke: 300 }] }).joints[0];
+near("horizontal cylinder: rod side also reaches the thrust", Math.PI * (hc.bore ** 2 - PN.BORES[hc.bore] ** 2) / 4 * head.P >= hc.Freq ? 1 : 0, 1);
+near("anti-lift clamp at 90 deg holds the sliding weight", PN.clamp({ ...sup, m: 10, kase: "lift", tilt: 90, sf: 2.5, Fm: 0, mu1: 0.15, mu2: 0.15, mech: "direct", eta: 0.7, bore: "auto", stroke: 30, tAct: 0.5 }).Fc, 2.5 * 10 * 9.81 / 0.3, 0.01);
 near("X carries Z axis too", mr.joints[2].mass, 2.8 + 2 + 1.5 + 6 + 3);
 const Jh = (1.5 * ((100 ** 2 + 60 ** 2) / 12 + 120 ** 2) + 1.3 * (2 * 80 ** 2 / 12 + 60 ** 2)) / 1e6;
 near("rotary inertia", mr.joints[0].J, Jh);

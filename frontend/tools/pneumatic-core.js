@@ -142,7 +142,7 @@
   function clamp(p) {
     // Fixture tilted: part of the weight leaves the table (cos) and pulls down the slope (sin).
     const tl = rad(p.tilt || 0), W = p.m * G * Math.cos(tl), Ws = p.m * G * Math.sin(tl);
-    const Fc = p.kase === "slide" ? Math.max(0, (p.sf * (p.Fm + Ws) - p.mu2 * W) / (p.mu1 + p.mu2)) : p.kase === "lift" ? Math.max(0, p.sf * p.Fm - W) : p.sf * (p.Fm + p.mu2 * W + Ws);
+    const Fc = p.kase === "slide" ? Math.max(0, (p.sf * (p.Fm + Ws) - p.mu2 * W) / (p.mu1 + p.mu2)) : p.kase === "lift" ? Math.max(0, p.sf * p.Fm - W, (p.sf * Ws - p.mu2 * W) / (p.mu1 + p.mu2)) : p.sf * (p.Fm + p.mu2 * W + Ws);
     const gain = p.mech === "lever" ? p.L1 * p.etaM / p.L2 : p.mech === "toggle" ? p.etaM / (2 * Math.tan(rad(p.alpha))) : 1;
     const Fcyl = Fc / gain, Freq = Fcyl / p.eta;
     const pick = sizes.find((b) => area(b) * p.P >= Freq);

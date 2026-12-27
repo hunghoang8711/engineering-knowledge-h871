@@ -162,7 +162,7 @@
           ["Fcyl", "Freq", "dExact", "bore_", "actual"]]
       ],
       calc: {
-        Fc: out("Fc", "Required clamp force (lực kẹp yêu cầu tại phôi)", "N", ({ r }) => r.Fc, ["kase", "Fm", "m", "mu1", "mu2", "sf", "tilt"], "Chống trượt: (S × (Lực gia công + m g sin θ) − μ2 × m g cos θ) ÷ (μ1 + μ2) ; Chống nhấc: S × Lực − m g cos θ ; Đẩy định vị: S × (Lực + μ2 × m g cos θ + m g sin θ)", ({ r }) => `${n(r.Fc)} N`),
+        Fc: out("Fc", "Required clamp force (lực kẹp yêu cầu tại phôi)", "N", ({ r }) => r.Fc, ["kase", "Fm", "m", "mu1", "mu2", "sf", "tilt"], "Chống trượt: (S × (Lực gia công + m g sin θ) − μ2 × m g cos θ) ÷ (μ1 + μ2) ; Chống nhấc: lớn hơn trong hai giá trị S × Lực − m g cos θ và (S × m g sin θ − μ2 × m g cos θ) ÷ (μ1 + μ2) ; Đẩy định vị: S × (Lực + μ2 × m g cos θ + m g sin θ)", ({ r }) => `${n(r.Fc)} N`),
         Fcyl: out("Fcyl", "Cylinder force needed (lực xylanh cần sinh ra)", "N", ({ r }) => r.Fcyl, ["Fc", "mech", "L1", "L2", "alpha", "etaM"], "Trực tiếp: = Lực kẹp ; Đòn bẩy: Lực kẹp × L2 ÷ (L1 × Hiệu suất) ; Khuỷu: Lực kẹp × 2 × tan(Góc) ÷ Hiệu suất", ({ r }) => `${n(r.Fc)} ÷ ${n(r.gain, 3)} = ${n(r.Fcyl)} N`),
         Freq: out("Freq", "Required theoretical thrust (lực đẩy lý thuyết yêu cầu)", "N", ({ r }) => r.Freq, ["Fcyl", "eta"], "Lực xylanh cần ÷ Hệ số tải", ({ p, r }) => `${n(r.Fcyl)} ÷ ${n(p.eta)} = ${n(r.Freq)} N`),
         dExact: out("dExact", "Required bore (đường kính yêu cầu)", "mm", ({ r }) => r.dExact, ["Freq", "P"], "√(4 × Lực yêu cầu ÷ (π × Áp suất))", ({ r }) => `${n(r.dExact)} mm`),
@@ -171,7 +171,7 @@
       },
       tiles: ["Fc", "Fcyl", "dExact", "bore_", "actual"],
       checks: (p, r) => [chk("Clamp force (lực kẹp)", r.actual, r.Fc, "N", r.actual >= r.Fc - 1e-6, "Tăng bore, áp suất hoặc đổi tỉ số đòn bẩy", true)],
-      formulasNote: "Giả thiết: một điểm kẹp, mặt tựa phẳng nằm ngang; cơ cấu khuỷu chỉ lấy lực tại góc đã nhập và không được dùng khi góc gần 0° nếu chưa có cữ chặn."
+      formulasNote: "Giả thiết: một điểm kẹp, mặt tựa phẳng (nghiêng theo góc θ đã nhập); cơ cấu khuỷu chỉ lấy lực tại góc đã nhập và không được dùng khi góc gần 0° nếu chưa có cữ chặn."
     },
 
     rotary: {
@@ -258,7 +258,7 @@
     vacuum: { vz: (p) => p.std !== "smc" && p.lcase !== "2", tz: (p) => p.std !== "smc" && p.lcase !== "2", vh: (p) => p.std !== "smc" && ["2", "4", "5"].includes(p.lcase), th: (p) => p.std !== "smc" && ["2", "4", "5"].includes(p.lcase), mu: (p) => p.std !== "smc" && p.lcase !== "1", surface: (p) => p.std !== "smc", tilt: (p) => p.lcase === "5" },
     gripper: { tilt: (p) => !turns(p), dir: (p) => p.kase !== "lift", v: (p) => !turns(p), vz: (p) => p.kase === "combined", td: (p) => p.kase !== "estop", tStop: (p) => p.kase === "estop",
       angle: turns, T: turns, R: turns, mu: friction, e: friction, rc: (p) => friction(p) && p.e > 0 },
-    clamp: { mu1: (p) => p.kase === "slide", mu2: (p) => p.kase !== "lift", L1: (p) => p.mech === "lever", L2: (p) => p.mech === "lever", alpha: (p) => p.mech === "toggle", etaM: (p) => p.mech !== "direct" },
+    clamp: { mu1: (p) => p.kase === "slide" || (p.kase === "lift" && p.tilt > 0), mu2: (p) => p.kase !== "lift" || p.tilt > 0, L1: (p) => p.mech === "lever", L2: (p) => p.mech === "lever", alpha: (p) => p.mech === "toggle", etaM: (p) => p.mech !== "direct" },
     rotary: { D: (p) => p.shape === "disc", a: (p) => p.shape === "plate", b: (p) => p.shape === "plate", kr: (p) => p.axis === "horizontal" }
   };
   // Which input the case decides, per tool; the field is locked while its mode is "auto".

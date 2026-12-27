@@ -1818,3 +1818,12 @@ The production URL was `/projects` (no `.html`).
 - Owner approved. Applied `0017_admin_only_delete.sql` (as migration `admin_only_delete`): only admins can delete project and document records; the web page already shows those buttons to admins only.
 - Verified in a rolled-back transaction: admin can delete, both editors delete 0 rows; 7 projects and 10 documents unchanged.
 - **Note:** Storage delete policy is unchanged, so editors can still remove stored files through the API.
+
+## 2026-12-28 — Formula audit of all calculators and the simulator
+- Owner request: check the formulas of every calculator page, including the simulator. Read all calculation cores; fixed four defects.
+- Simulator, ball screw axis: the typed load CG offset did not affect the guide loads (the mass was entered as the centred table mass). Now eccentric; guide life and safety factor drop accordingly.
+- Simulator, horizontal air cylinder axis: the bore was checked on the push side only; the rod side must reach the thrust too.
+- Simulator: displayed worst acceleration counted rotary acceleration twice in "together" mode; now taken from the pose scan (forces were unaffected).
+- Pneumatic fixture clamp, anti-lift on a tilted fixture: the in-plane weight was ignored (0 N at 90 deg). μ1, μ2 are now editable when tilted.
+- Not changed (small, flagged): cable chain drag is applied on the "go" stroke only; "together" mode also adds Z acceleration.
+- Not re-verified: maker catalog constants. Asset version `20261228-au1`. Validation: calc tests 74/74; simulator screw and belt axes match the standalone pages.

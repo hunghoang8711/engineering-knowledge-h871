@@ -13,6 +13,7 @@
   const area = (d) => Math.PI * d * d / 4;
   const bores = Object.keys(PN.BORES).map(Number);
   const pickBore = (F, P) => bores.find((b) => area(b) * P >= F) || null;
+  const rodSide = (d) => area(d) - area(PN.BORES[d]);
   // size: [dia, lead, root, pcd, Ca, C0a] - same presets as the Ball screw page
   const SCREWS = { "1605": [16, 5, 13.2, 16.5, 8000, 15000], "1610": [16, 10, 13.2, 16.75, 7000, 13000], "2005": [20, 5, 17.2, 20.5, 10000, 22000], "2010": [20, 10, 17, 20.75, 10500, 21000], "2510": [25, 10, 21.9, 25.75, 16000, 33000], "3210": [32, 10, 27.3, 33.25, 30000, 65000], "4010": [40, 10, 35.3, 41.25, 35000, 90000] };
   const GUIDES = { "HGH15CA": [14700, 23470], "HGH20CA": [27100, 36680], "HGH25CA": [34900, 52820], "HGH30CA": [48500, 71870], "HGH35CA": [64600, 93880], "HGH45CA": [103800, 146710] };
@@ -27,7 +28,7 @@
   function screwAxis(p, a, mass, vertical) {
     const sm = motorSf(p, vertical);
     const base = {
-      mTool: mass, mWork: 0, angle: vertical ? 90 : 0, mu: 0.01, fGuide: 20, fExt: a.drag, stroke: a.stroke, vmax: a.v, ta: a.ta, td: a.ta, dwell: a.dwell,
+      mTool: 0, mWork: mass, angle: vertical ? 90 : 0, mu: 0.01, fGuide: 20, fExt: a.drag, stroke: a.stroke, vmax: a.v, ta: a.ta, td: a.ta, dwell: a.dwell,
       mount: "fixed-supported", screwLength: a.stroke + 300, lb: a.stroke + 200, preload: 0, eta: 0.9, tBearing: 0.1, ratio: 1, etaGear: 0.95, jCoupling: 1e-5,
       railSpan: a.railSpan, blockSpan: a.blockSpan, wx: 0, wy: a.offset, wz: a.height, hTool: a.height, hScrew: 40,
       gfw: 1.5, gFsMin: 2, sf: sm.v, jRatioMax: 10, fw: 1.2, fsMin: 2, dnMax: 70000, lifeReq: p.lifeReq
@@ -48,7 +49,7 @@
     }
     const guide = Object.keys(GUIDES).find((g) => run(best.screw, g, best.used).checks.filter((c) => ["gfs", "glife"].includes(c.key)).every((c) => c.ok)) || "HGH45CA";
     const r = run(best.screw, guide, best.used), m = servo(best.used), [dia, lead, root_, pcd, ca, c0a] = SCREWS[best.screw], [gC, gC0] = GUIDES[guide];
-    const link = { mTool: mass, mWork: 0, fExt: a.drag, angle: base.angle, stroke: a.stroke, vmax: a.v, ta: a.ta, td: a.ta, dwell: a.dwell, lead, dia, root: root_, pcd, screwLength: base.screwLength, lb: base.lb, ca, c0a, preload: 0.05 * ca,
+    const link = { mTool: 0, mWork: mass, fExt: a.drag, angle: base.angle, stroke: a.stroke, vmax: a.v, ta: a.ta, td: a.ta, dwell: a.dwell, lead, dia, root: root_, pcd, screwLength: base.screwLength, lb: base.lb, ca, c0a, preload: 0.05 * ca,
       railSpan: a.railSpan, blockSpan: a.blockSpan, wx: 0, wy: a.offset, wz: a.height, hTool: a.height, gC, gC0, guidePreset: "", jMotor: m.jMotor, pRated: m.pRated, nRated: m.nRated, tMax: Number(m.tMax.toFixed(2)), sf: sm.v, lifeReq: p.lifeReq };
     return { sfUsed: sm.v, sfWhy: sm.why, force: r.Fmax, nMotor: r.nMotor, Trms: r.Trms * sm.v, Tpeak: r.Tpeak * sm.v, size: "Vít " + best.screw + " · ray " + guide, motor: best.used,
       checks: r.checks, link: "./motor-calculator.html#" + new URLSearchParams(link) };
@@ -70,10 +71,12 @@
     const prof = D.trapezoid(a.stroke / 1000, a.v / 1000, a.ta);
     const F = (vertical ? mass * (G + prof.a) : mass * (prof.a + 0.05 * G)) + a.drag;
     const load = a.etaMode === "manual" ? { v: a.eta, why: "Hệ số nhập tay." } : SF.cylinder(vertical ? "move" : "guide");
-    const Freq = F / load.v, pick = pickBore(Freq, p.P), bore = pick || bores[bores.length - 1];
+    // A horizontal axis needs the same force both ways, so the smaller rod-side area decides. Vertical: extend lifts.
+    const thrustArea = vertical ? area : rodSide;
+    const Freq = F / load.v, pick = bores.find((b) => thrustArea(b) * p.P >= Freq) || null, bore = pick || bores[bores.length - 1];
     const E = 0.5 * mass * Math.pow(1.4 * a.stroke / 1000 / (prof.t1 + prof.t2 + prof.t3), 2);
     return { sfUsed: load.v, sfWhy: load.why, force: F, Freq, bore, E, size: "Xylanh Ø" + bore + " (cần " + Freq.toFixed(0) + " N)",
-      checks: [{ key: "thrust", label: "Cylinder thrust (lực đẩy xylanh)", value: Freq, limit: area(bore) * p.P, unit: "N", ok: !!pick, hint: "Tăng áp suất hoặc dùng 2 xylanh" }] };
+      checks: [{ key: "thrust", label: "Cylinder thrust (lực đẩy xylanh)", value: Freq, limit: thrustArea(bore) * p.P, unit: "N", ok: !!pick, hint: "Tăng áp suất hoặc dùng 2 xylanh" }] };
   }
 
   // Plastic cable chain on a moving axis. Length = S/2 + K with K = πR + 2 × pitch (igus, fixed end at mid travel).
@@ -183,18 +186,18 @@
     });
 
     // --- acceleration seen by the product
-    const alone = [G];
     let up = 0, hx = 0, hy = 0, spin = 0;
     joints.forEach((q, k) => {
       const j = p.joints[k];
       if (q.kind === "rot") {
         const r = Math.abs(j.rWork) / 1000, a = Math.hypot(q.alpha * r, q.omega * q.omega * r);
-        q.productAcc = a; spin += a; alone.push(G + a);
-      } else if (q.kind === "z") { up += q.a; alone.push(G + q.a); }
-      else { if (q.kind === "x") hx += q.a; else hy += q.a; alone.push(Math.hypot(G, q.a)); }
+        q.productAcc = a; spin += a;
+      } else if (q.kind === "z") up += q.a;
+      else if (q.kind === "x") hx += q.a; else hy += q.a;
     });
     const side = Math.hypot(hx, hy);
-    const A = p.together ? Math.hypot(G + up + spin, side + spin) : Math.max(...alone);
+    let A = G;
+    scanPoses(p, joints, (f) => { A = Math.max(A, Math.sqrt(dot(f, f))); });
 
     let tool;
     const rotates = joints.some((q) => q.kind === "rot"), manual = p.sfGripMode === "manual";
