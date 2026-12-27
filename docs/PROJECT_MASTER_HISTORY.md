@@ -1808,3 +1808,8 @@ The production URL was `/projects` (no `.html`).
 - Owner connected the Supabase connector and asked to use it. Applied `0016_project_calc_sheets.sql` (as migration `project_calc_sheets`; trigger function now sets an empty `search_path`).
 - Verified in a rolled-back transaction: RLS on, anon has no access, editor/admin can insert and read, a user without a role sees nothing. No rows left behind.
 - **Observed, not changed:** live read policies of the older tables are still `using (true)`, so the changes of `0014_enforce_disabled_account_access.sql` are not in effect. Waiting for the owner's decision.
+
+## 2026-12-27 — Migration 0014 applied to live Supabase
+- Owner approved. Applied `0014_enforce_disabled_account_access.sql` (as migration `enforce_disabled_account_access`): reading projects, customers, documents and other records, and project files in Storage, now needs an active H871 role.
+- Verified in a rolled-back transaction: the admin and both editors read the same data (7 projects, 3 customers, 10 documents, 10 files); a signed-in user without a role reads nothing. No open read policy left.
+- **Observed, not changed:** `0017_admin_only_delete.sql` is in the repository but its policies are not in the live database.
