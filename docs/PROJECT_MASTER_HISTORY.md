@@ -1789,3 +1789,10 @@ The production URL was `/projects` (no `.html`).
 - Tilt angle: pneumatic vacuum (new case V), gripper (gripping-axis tilt, straight moves), fixture clamp (inclined fixture); simulator joint 1. With horizontal-axis rotary joints the simulator sweeps tilt to tilt + rotation and takes the worst angle; it also shows force at 0/30/45/60/90 deg. SMC vacuum method uses 8 above 5 deg tilt (H871 choice).
 - Cable chain (simulator, default on for linear joints): length S/2 + pi*R + 2 x 33 mm pitch (igus, fixed end mid travel); the axis moves half the chain mass, outer joints carry all of it; drag force default 5 N. Mass per metre, pitch, drag and the half-mass share are assumptions: check against the chosen chain.
 - New `tools/parts-3d.js` (gripper, clamp cylinder, vacuum head, rotary units, linear modules with screw / belt / cylinder, cable chain). Asset version `20261227-tl1`.
+
+## 2026-12-27 — Simulator: three-axis tool angle and rotary axis X / Y / Z
+- Owner request: the gripper angle in the simulator must be adjustable in three directions, not one.
+- Tool mounting angles Rx, Ry, Rz replace the single tilt (applied Rz·Ry·Rx; Z is up). Rotary joints can turn about X, Y or Z, with a selectable direction. Saved links with the old tilt map to Ry = -θ.
+- Grip and suction forces now use real space directions: every rotary angle is sampled and the worst pose is shown. This replaces the 0/30/45/60/90 deg table in the simulator (the pneumatic page keeps its table). Accelerations that do not occur together are no longer stacked, so some results are lower (default chain, vacuum: 247 -> 225 N; default gripper unchanged at 285 N).
+- 3D follows the angles and rotary axis; X/Y/Z triad on the floor. Asset version `20261227-r3`.
+- Validation: calc tests 71/71, local Chromium; live site not checked.
