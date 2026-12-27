@@ -1813,3 +1813,8 @@ The production URL was `/projects` (no `.html`).
 - Owner approved. Applied `0014_enforce_disabled_account_access.sql` (as migration `enforce_disabled_account_access`): reading projects, customers, documents and other records, and project files in Storage, now needs an active H871 role.
 - Verified in a rolled-back transaction: the admin and both editors read the same data (7 projects, 3 customers, 10 documents, 10 files); a signed-in user without a role reads nothing. No open read policy left.
 - **Observed, not changed:** `0017_admin_only_delete.sql` is in the repository but its policies are not in the live database.
+
+## 2026-12-27 — Migration 0017 applied to live Supabase
+- Owner approved. Applied `0017_admin_only_delete.sql` (as migration `admin_only_delete`): only admins can delete project and document records; the web page already shows those buttons to admins only.
+- Verified in a rolled-back transaction: admin can delete, both editors delete 0 rows; 7 projects and 10 documents unchanged.
+- **Note:** Storage delete policy is unchanged, so editors can still remove stored files through the API.
