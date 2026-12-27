@@ -1,0 +1,74 @@
+// Suggests Time Chart dependency links. Small text request, so it answers synchronously.
+// The browser applies nothing without the user's confirmation.
+// Secrets: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY,
+// H871_GEMINI_DATA_PROCESSING_APPROVED. Optional: H871_AI_MODELS_STANDARD.
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getCorsHeaders, isAccountActive, isAllowedOrigin } from "../enqueue-analysis/access-control.ts";
+import { generate } from "../_shared/ai/gemini.ts";
+import { buildPrompt, parseInput, SCHEMA, validate } from "./suggest.ts";
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get("Origin");
+  const cors = getCorsHeaders(origin);
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+  if (!isAllowedOrigin(origin)) return json({ error: "ORIGIN_NOT_ALLOWED" }, 403);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "METHOD_NOT_ALLOWED" }, 405);
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const apiKey = Deno.env.get("GEMINI_API_KEY");
+  if (!url || !anonKey || !serviceKey || !apiKey) return json({ error: "SERVER_CONFIGURATION_INCOMPLETE" }, 503);
+  if (Deno.env.get("H871_GEMINI_DATA_PROCESSING_APPROVED") !== "true") {
+    return json({ error: "AI_DATA_PROCESSING_NOT_APPROVED" }, 503);
+  }
+  const authorization = req.headers.get("Authorization");
+  if (!authorization?.startsWith("Bearer ")) return json({ error: "AUTHENTICATION_REQUIRED" }, 401);
+
+  const options = { auth: { persistSession: false, autoRefreshToken: false } };
+  const userClient = createClient(url, anonKey, { ...options, global: { headers: { Authorization: authorization } } });
+  const admin = createClient(url, serviceKey, options);
+  const { data: userData, error: userError } = await userClient.auth.getUser();
+  if (userError || !userData.user) return json({ error: "INVALID_SESSION" }, 401);
+  const [account, role] = await Promise.all([
+    admin.from("hub_user_accounts").select("status").eq("user_id", userData.user.id).maybeSingle(),
+    admin.from("user_roles").select("role").eq("user_id", userData.user.id).maybeSingle(),
+  ]);
+  if (account.error || role.error) return json({ error: "LOOKUP_FAILED" }, 500);
+  if (!isAccountActive(account.data?.status)) return json({ error: "ACCOUNT_DISABLED" }, 403);
+  if (!role.data || !["admin", "editor"].includes(role.data.role)) return json({ error: "EDITOR_ROLE_REQUIRED" }, 403);
+
+  let input: ReturnType<typeof parseInput> = null;
+  try { input = parseInput(await req.json()); } catch { /* handled below */ }
+  if (!input) return json({ error: "INVALID_REQUEST", message: "Cần từ 2 đến 150 công đoạn hợp lệ." }, 400);
+
+  const models = (Deno.env.get("H871_AI_MODELS_STANDARD") || "gemini-3.5-flash-lite,gemini-3.1-flash-lite")
+    .split(",").map((m) => m.trim()).filter(Boolean);
+  const request = { prompt: buildPrompt(input.operations, input.existing), pdfBase64: "", schema: SCHEMA, thinking: "low" };
+  let quota = false;
+  for (const model of models) {
+    const since = Date.now();
+    const outcome = await generate(apiKey, { ...request, model }, 45_000);
+    await admin.from("ai_usage_events").insert({
+      model, mode: "flow_links", http_status: outcome.status,
+      outcome: "detail" in outcome ? `${outcome.kind}:${outcome.detail}`.slice(0, 300) : outcome.kind,
+      latency_ms: Date.now() - since,
+      input_tokens: outcome.kind === "ok" ? outcome.inputTokens ?? null : null,
+      output_tokens: outcome.kind === "ok" ? outcome.outputTokens ?? null : null,
+    });
+    if (outcome.kind === "ok") {
+      try {
+        return json({ model, links: validate(outcome.text, input.operations, input.existing) });
+      } catch {
+        return json({ error: "MODEL_OUTPUT_INVALID", message: "AI trả về dữ liệu không đọc được, hãy thử lại." }, 502);
+      }
+    }
+    quota ||= outcome.kind === "quota";
+    if (outcome.kind === "fatal") break;
+  }
+  return quota
+    ? json({ error: "GEMINI_QUOTA_EXHAUSTED", message: "Đã hết quota Gemini miễn phí, thử lại sau." }, 429)
+    : json({ error: "GEMINI_UNAVAILABLE", message: "Gemini chưa phản hồi, hãy thử lại." }, 502);
+});

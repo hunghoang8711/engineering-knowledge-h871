@@ -46,7 +46,7 @@ export function classify(status: number, raw: string): Outcome {
 // One-request path. If the model rejects the schema, repeat once without it.
 export async function generate(key: string, req: Request, timeoutMs: number, fetcher: Fetcher = fetch): Promise<Outcome> {
   const body = (withSchema: boolean) => ({
-    contents: [{ role: "user", parts: [{ text: req.prompt }, { inline_data: { mime_type: "application/pdf", data: req.pdfBase64 } }] }],
+    contents: [{ role: "user", parts: [{ text: req.prompt }, ...(req.pdfBase64 ? [{ inline_data: { mime_type: "application/pdf", data: req.pdfBase64 } }] : [])] }],
     generationConfig: {
       responseMimeType: "application/json",
       ...(withSchema ? { responseJsonSchema: req.schema } : {}),
