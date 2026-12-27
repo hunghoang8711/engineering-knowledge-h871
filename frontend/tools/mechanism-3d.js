@@ -1,4 +1,4 @@
-/* Nested 3D model: X carriage > Z slide > rotary joint > tool > product. The player runs even without WebGL. */
+/* Nested 3D model built from the joint chain, outermost joint first. The player runs even without WebGL. */
 const $ = (id) => document.getElementById(id);
 const host = $("bs-3d"), hud = $("bs-hud"), slider = $("bs-time"), playBtn = $("bs-play");
 const M = window.H871Mech;
@@ -32,72 +32,82 @@ async function init3d() {
     if (!data) return;
     if (rig) { scene.remove(rig.root); rig.root.traverse((o) => o.geometry && o.geometry.dispose()); }
     const { p, r } = data, root = new THREE.Group();
-    const TX = r.x ? clamp(p.x_stroke / 80, 3, 11) : 0, TZ = r.z ? clamp(p.z_stroke / 80, 1.2, 4) : 0;
-    const baseY = 5.2 + TZ;
-    // X axis
-    const x = new THREE.Group(); root.add(x);
-    if (r.x) {
-      add(root, box(TX + 2.4, 0.25, 0.3, C.steel), 0, baseY, -0.55); add(root, box(TX + 2.4, 0.25, 0.3, C.steel), 0, baseY, 0.55);
-      if (r.x.type === "screw") { const s = cyl(0.13, TX + 2.4, C.dark); s.rotation.z = Math.PI / 2; add(root, s, 0, baseY, 0); }
-      else if (r.x.type === "belt") add(root, box(TX + 2.4, 0.06, 0.4, C.cup), 0, baseY + 0.15, 0);
-      else { const s = cyl(0.3, TX + 1.6, C.tool); s.rotation.z = Math.PI / 2; add(root, s, 0, baseY + 0.1, 0); }
-      for (const s of [-1, 1]) add(root, box(0.3, baseY, 1.6, C.base), s * (TX / 2 + 1.35), baseY / 2, -0.2);
-    } else add(root, box(0.5, baseY, 1.4, C.base), 0, baseY / 2, -1.2);
-    add(x, box(1.7, 0.45, 1.7, C.x), 0, baseY, 0);
-    // Z axis hangs in front of the X carriage
-    const z = new THREE.Group(); add(x, z, 0, baseY, 1.1);
-    if (r.z) {
-      add(x, box(0.9, TZ + 1.4, 0.3, C.base), 0, baseY - TZ / 2, 0.85);
-      add(z, box(0.8, 0.8, 0.35, C.z), 0, -TZ - 0.3, 0);
-      add(z, box(0.35, TZ + 0.6, 0.25, C.z), 0, -TZ / 2, 0);
-    } else add(z, box(0.8, 1.2, 0.35, C.base), 0, -0.7, 0);
-    const head = add(z, new THREE.Group(), 0, r.z ? -TZ - 0.8 : -1.5, 0.45);
-    // Rotary joint: horizontal axis turns about world Z (front), vertical axis about Y.
-    const joint = add(head, new THREE.Group(), 0, 0, 0);
-    if (r.rotary) {
-      const body = cyl(0.55, 0.5, C.rot);
-      if (p.rAxis === "horizontal") body.rotation.x = Math.PI / 2;
-      add(head, body, 0, p.rAxis === "horizontal" ? 0 : 0.2, p.rAxis === "horizontal" ? -0.2 : 0);
+    const n = r.joints.length;
+    const travel = r.joints.map((q) => q.kind === "rot" ? 0 : q.kind === "z" ? clamp(q.stroke / 100, 0.8, 3) : clamp(q.stroke / 100, 2, 8));
+    const zSum = r.joints.reduce((s, q, k) => s + (q.kind === "z" ? travel[k] : 0), 0);
+    const baseY = 4.6 + zSum + n * 0.9;
+    // Build from the outermost joint inwards; each joint hands a moving group to the next one.
+    const movers = [];
+    let parent = add(root, new THREE.Group(), 0, baseY, 0);
+    for (let k = n - 1; k >= 0; k--) {
+      const q = r.joints[k], j = p.joints[k], T = travel[k], outer = k === n - 1;
+      const next = new THREE.Group();
+      if (q.kind === "x" || q.kind === "y") {
+        const rail = add(parent, new THREE.Group());
+        if (q.kind === "y") rail.rotation.y = -Math.PI / 2;
+        for (const s of [-0.4, 0.4]) add(rail, box(T + 1.6, 0.18, 0.22, C.steel), 0, 0, s);
+        if (q.type === "screw") { const m = cyl(0.11, T + 1.6, C.dark); m.rotation.z = Math.PI / 2; add(rail, m); }
+        else if (q.type === "belt") add(rail, box(T + 1.6, 0.06, 0.3, C.cup), 0, 0.14, 0);
+        else { const m = cyl(0.22, T + 1, C.tool); m.rotation.z = Math.PI / 2; add(rail, m); }
+        if (outer) for (const s of [-1, 1]) add(rail, box(0.3, baseY, 1.1, C.base), s * (T / 2 + 0.95), -baseY / 2, -0.2);
+        add(parent, next, 0, -0.55, 0);
+        const slide = add(next, box(1.2, 0.35, 1.2, q.kind === "x" ? C.x : C.rot), 0, 0.5, 0);
+        movers.push({ no: q.no, move(u) { const d = -T / 2 + u * T; if (q.kind === "x") next.position.x = d; else next.position.z = d; } });
+        if (q.kind === "y") slide.rotation.y = Math.PI / 2;
+      } else if (q.kind === "z") {
+        if (outer) add(root, box(0.4, baseY + 0.4, 0.4, C.base), 0, (baseY + 0.4) / 2, -1.1);
+        add(parent, box(0.7, T + 1, 0.25, C.base), 0, -T / 2, -0.15);
+        add(parent, next, 0, -T - 0.4, 0.3);
+        add(next, box(0.7, 0.6, 0.25, C.z), 0, 0, 0); add(next, box(0.28, T + 0.3, 0.2, C.z), 0, T / 2 + 0.2, 0);
+        movers.push({ no: q.no, move(u) { next.position.y = -T - 0.4 + u * T; } });
+      } else {
+        if (outer) add(root, box(0.4, baseY, 0.4, C.base), 0, baseY / 2, -1.1);
+        const flat = j.rAxis === "horizontal", body = cyl(0.55, 0.45, C.rot);
+        if (flat) body.rotation.x = Math.PI / 2;
+        add(parent, body, 0, -0.35, flat ? -0.1 : 0);
+        const pivot = add(parent, new THREE.Group(), 0, -0.35, flat ? 0.3 : 0);
+        add(pivot, box(0.28, 0.55, 0.28, C.dark), 0, -0.45, 0);
+        add(pivot, next, 0, -0.7, 0);
+        const end = j.angle * Math.PI / 180;
+        movers.push({ no: q.no, move(u) { pivot.rotation.set(0, flat ? 0 : u * end, flat ? u * end : 0); } });
+      }
+      parent = next;
     }
-    const unitAt = r.rotary ? clamp(p.rUnit / 80, -2, 2) : 0.7, workAt = r.rotary ? clamp(p.rWork / 80, -3, 3) : 1.6;
+    // Joint 1: the tool and the product, pointing down.
+    const rot = r.joints.findIndex((q) => q.kind === "rot"), first = rot >= 0 ? p.joints[rot] : null;
+    const unitAt = first ? clamp(first.rUnit / 90, 0.3, 1.8) : 0.55, workAt = first ? clamp(first.rWork / 90, unitAt + 0.6, 3) : 1.5;
     const W = clamp(p.wA / 80, 0.6, 2.2), H = clamp(p.wB / 80, 0.4, 2);
-    // tool points down (-y)
-    add(joint, box(0.3, Math.max(0.2, Math.abs(unitAt)), 0.3, C.dark), 0, -unitAt / 2, 0);
-    add(joint, box(1.3, 0.55, 0.8, C.tool), 0, -unitAt, 0);
-    const jaws = [], vacuum = p.tool === "vacuum";
-    const work = add(joint, box(W, H, 0.8, C.work), 0, -workAt, 0);
-    if (vacuum) {
-      const gap = Math.max(0.1, workAt - H / 2 - unitAt - 0.27);
-      for (const s of [-1, 1]) { add(joint, cyl(0.07, gap, C.dark), s * W * 0.28, -(unitAt + 0.27 + gap / 2), 0); add(joint, cyl(0.2, 0.12, C.cup), s * W * 0.28, -(workAt - H / 2 - 0.06), 0); }
+    add(parent, box(0.26, unitAt, 0.26, C.dark), 0, -unitAt / 2, 0);
+    add(parent, box(1.3, 0.5, 0.8, C.tool), 0, -unitAt, 0);
+    const jaws = [], work = add(parent, box(W, H, 0.8, C.work), 0, -workAt, 0);
+    if (p.tool === "vacuum") {
+      const gap = Math.max(0.1, workAt - H / 2 - unitAt - 0.25);
+      for (const s of [-1, 1]) { add(parent, cyl(0.07, gap, C.dark), s * W * 0.28, -(unitAt + 0.25 + gap / 2), 0); add(parent, cyl(0.2, 0.12, C.cup), s * W * 0.28, -(workAt - H / 2 - 0.06), 0); }
     } else {
       const len = Math.max(0.3, workAt - unitAt - 0.1);
-      for (const s of [-1, 1]) jaws.push({ s, o: add(joint, box(0.16, len, 0.5, C.jaw), 0, -(unitAt + 0.27 + len / 2), 0) });
+      for (const s of [-1, 1]) jaws.push({ s, o: add(parent, box(0.16, len, 0.5, C.jaw), 0, -(unitAt + 0.25 + len / 2), 0) });
     }
-    // pick and place tables under the product
-    const drop = baseY + (r.z ? -TZ - 0.8 : -1.5), pickY = drop - workAt - H / 2;
-    const end = r.rotary ? p.angle * Math.PI / 180 : 0;
-    const turned = p.rAxis === "horizontal" && r.rotary ? { x: workAt * Math.sin(end), y: -workAt * Math.cos(end) } : { x: 0, y: -workAt };
-    const table = (cx, topY, cz) => { if (topY > 0.2) add(root, box(1.8, topY, 1.2, C.base), cx, topY / 2, cz); };
-    table(-TX / 2, Math.max(0, pickY), 1.55);
-    if (r.x || r.rotary) table(TX / 2 + turned.x, Math.max(0, drop + turned.y - (Math.abs(Math.sin(end)) * W + Math.abs(Math.cos(end)) * H) / 2), 1.55);
     scene.add(root);
-    const parked = add(root, box(W, H, 0.8, C.work), 0, 0, 1.55);
-    const place = { x: TX / 2 + turned.x, y: drop + turned.y, angle: p.rAxis === "horizontal" ? end : 0 };
-    parked.position.set(place.x, place.y, 1.55); parked.rotation.z = place.angle;
+    // Pose the mechanism at the pick and place points to put the tables under the product.
+    const poseAt = (u) => { movers.forEach((m) => { const z = r.joints[m.no - 2].kind === "z"; m.move(z ? 0 : u); }); root.updateMatrixWorld(true); return { pos: work.getWorldPosition(new THREE.Vector3()), quat: work.getWorldQuaternion(new THREE.Quaternion()) }; };
+    const pick = poseAt(0), place = poseAt(1);
+    const table = (at) => { const top = at.pos.y - Math.max(W, H) / 2 - 0.05; if (top > 0.2) add(root, box(1.6, top, 1.2, C.base), at.pos.x, top / 2, at.pos.z); };
+    table(pick); if (pick.pos.distanceTo(place.pos) > 0.5) table(place);
+    const parked = add(root, box(W, H, 0.8, C.work));
+    parked.position.copy(place.pos); parked.quaternion.copy(place.quat);
 
+    const span = Math.max(Math.abs(place.pos.x - pick.pos.x), Math.abs(place.pos.z - pick.pos.z));
     rig = { root, lookY: baseY * 0.55, update(s, done) {
-      x.position.x = r.x ? -TX / 2 + s.x * TX : 0;
-      z.position.y = baseY + (r.z ? s.z * TZ : 0);
-      const a = r.rotary ? s.rot * end : 0;
-      joint.rotation.set(0, p.rAxis === "vertical" ? a : 0, p.rAxis === "horizontal" ? a : 0);
+      movers.forEach((m) => m.move(s["j" + m.no]));
       jaws.forEach((j) => (j.o.position.x = j.s * (W / 2 + 0.1 + (1 - s.grip) * 0.28)));
-      work.visible = !done && (s.grip > 0.5 || (s.z < 0.02 && s.x < 0.02 && s.rot < 0.02));
+      const home_ = Object.keys(s).every((key) => key === "name" || key === "grip" || s[key] < 0.02);
+      work.visible = !done && (s.grip > 0.5 || home_);
       parked.visible = done;
     } };
-    const distance = clamp(Math.max(baseY * 2.3, TX * 1.8 + 8), 14, 30);
+    const distance = clamp(Math.max(baseY * 2.2, span * 2 + 9), 14, 38);
     controls.target.set(0, rig.lookY, 0);
-    const key = [distance, !!r.x, !!r.z, !!r.rotary].join();
-    if (framed !== key) { framed = key; home = new THREE.Vector3(0.32, 0.22, 0.92).setLength(distance).add(new THREE.Vector3(0, rig.lookY, 0)); camera.position.copy(home); }
+    const key = [distance, ...r.joints.map((q) => q.kind)].join();
+    if (framed !== key) { framed = key; home = new THREE.Vector3(0.42, 0.26, 0.87).setLength(distance).add(new THREE.Vector3(0, rig.lookY, 0)); camera.position.copy(home); }
   }
   const reset = () => { camera.position.copy(home); controls.update(); };
   $("bs-view-reset").addEventListener("click", reset);
@@ -121,7 +131,7 @@ function frame(now) {
   const s = M.stateAt(r, t);
   // after release the product stays on the place table
   let sum = 0, released = false;
-  for (const q of r.seq) { if (q.name.startsWith("Release")) { released = t > sum + q.t; break; } sum += q.t; }
+  for (const q of r.seq) { if (q.name.startsWith("Nhả")) { released = t > sum + q.t; break; } sum += q.t; }
   hud.textContent = `${s.name}\nt = ${t.toFixed(1)} / ${r.cycle.toFixed(1)} s`;
   view?.draw(s, released);
 }

@@ -1,5 +1,5 @@
-/* Stacked mechanism load calculator: end tool -> rotary joint -> vertical (Z) axis -> horizontal (X) axis.
- * Masses accumulate outward; grip force uses the accelerations produced by every stage. Pure, no DOM.
+/* Stacked mechanism load calculator. Joint 1 holds the product; p.joints lists the outer joints from inside to outside:
+ * { kind: "rot" | "z" | "x" | "y", ...settings }. Masses accumulate outward; grip force uses every joint's acceleration. Pure, no DOM.
  * Units: mass kg, force N, length mm, time s, speed mm/s, pressure MPa (vacuum kPa), torque N·m, inertia kg·m². */
 (function (root) {
   "use strict";
@@ -69,26 +69,25 @@
       checks: [{ key: "thrust", label: "Cylinder thrust (lực đẩy xylanh)", value: Freq, limit: area(bore) * p.P, unit: "N", ok: !!pick, hint: "Tăng áp suất hoặc dùng 2 xylanh" }] };
   }
 
-  function linearStage(p, key, mass, vertical) {
-    const a = {};
-    ["type", "stroke", "v", "ta", "mass", "screw", "belt", "z1", "ratio", "eta", "offset", "height", "railSpan", "blockSpan"].forEach((k) => (a[k] = p[key + "_" + k]));
-    a.dwell = 0.3;
+  function linearStage(p, j, mass, vertical) {
+    const a = { ...j, dwell: 0.3 };
     const prof = D.trapezoid(a.stroke / 1000, a.v / 1000, a.ta);
     const fn = { screw: screwAxis, belt: beltAxis, cylinder: cylinderAxis }[a.type];
     return { type: a.type, vertical, mass, a: prof.a, v: prof.v, time: prof.t1 + prof.t2 + prof.t3, stroke: a.stroke, ...fn(p, a, mass, vertical) };
   }
 
-  function rotaryStage(p, items) {
+  function rotaryStage(s_, j, items) {
+    const p = { ...j, sfMotor: s_.sfMotor };
     const th = p.angle * Math.PI / 180;
     const J = items.reduce((s, q) => s + q.m * ((q.a * q.a + q.b * q.b) / 12 + q.r * q.r) / 1e6, 0);
     const moment = Math.abs(items.reduce((s, q) => s + q.m * q.r / 1000, 0));
     const Tg = p.rAxis === "horizontal" ? G * moment : 0;
     const mass = items.reduce((s, q) => s + q.m, 0);
     const bearing = mass * G * p.rOverhang / 1000;
-    if (p.rotary === "pneumatic") {
+    if (p.type === "pneumatic") {
       const omega = 2 * th / p.rTime, alpha = 2 * th / (p.rTime * p.rTime), Ta = J * alpha;
       const Treq = p.ki * Ta + p.kr * Tg, E = 0.5 * J * omega * omega;
-      return { type: p.rotary, J, Tg, Ta, alpha, omega, time: p.rTime, Treq, E, bearing, mass,
+      return { type: p.type, J, Tg, Ta, alpha, omega, time: p.rTime, Treq, E, bearing, mass,
         checks: [{ key: "rt", label: "Rotary actuator torque (moment cơ cấu xoay)", value: Treq, limit: p.tSel, unit: "N·m", ok: Treq <= p.tSel, hint: "Chọn cơ cấu xoay lớn hơn hoặc đưa trọng tâm về gần trục" },
           { key: "rE", label: "Kinetic energy (động năng cuối hành trình)", value: E, limit: p.eAllow, unit: "J", ok: E <= p.eAllow, hint: "Quay chậm hơn hoặc thêm giảm chấn (shock absorber)" }] };
     }
@@ -103,36 +102,50 @@
       return { s, checks: D.motorChecks({ nRated: m.nRated, sf: p.sfMotor, jRatioMax: 10 }, { nMotor, Trun: Tg / (p.rRatio * eta), Trms: s.Trms, Tpeak: s.Tpeak, inertiaRatio: JL / Jm, tRated: m.tRated, tMax: m.tMax }) };
     };
     const found = servos.find((m) => run(m).checks.every((c) => c.ok)), name = found || servos[servos.length - 1], r = run(name);
-    return { type: p.rotary, J, Tg, Ta, alpha, omega, time: p.rTime, Treq: (Tg + Ta) * p.sfMotor, E: 0.5 * J * omega * omega, bearing, mass, nMotor, motor: name, Trms: r.s.Trms * p.sfMotor, Tpeak: r.s.Tpeak * p.sfMotor, checks: r.checks };
+    return { type: p.type, J, Tg, Ta, alpha, omega, time: p.rTime, Treq: (Tg + Ta) * p.sfMotor, E: 0.5 * J * omega * omega, bearing, mass, nMotor, motor: name, Trms: r.s.Trms * p.sfMotor, Tpeak: r.s.Tpeak * p.sfMotor, checks: r.checks };
   }
 
   function compute(p) {
     const vac = p.tool === "vacuum";
-    const hasRot = p.rotary !== "none", hasZ = p.z_type !== "none", hasX = p.x_type !== "none";
-    // --- masses
-    const mTool = p.mUnit + p.mAcc;
-    const mHead = mTool + p.mWork;
-    let rotary = null, rUnit = 0;
-    if (hasRot) {
-      rotary = rotaryStage(p, [
-        { m: p.mWork, r: p.rWork, a: p.wA, b: p.wB }, { m: p.mUnit, r: p.rUnit, a: p.uSize, b: p.uSize }, { m: p.mAcc, r: p.rUnit, a: p.uSize, b: p.uSize }
-      ]);
-      rUnit = p.mRot;
-    }
-    const zMass = hasZ ? mHead + rUnit + p.z_mass : 0;
-    const xMass = hasX ? mHead + rUnit + (hasZ ? p.z_mass + p.z_body : 0) + p.x_mass : 0;
-    const z = hasZ ? linearStage(p, "z", zMass, true) : null;
-    const x = hasX ? linearStage(p, "x", xMass, false) : null;
+    const mHead = p.mUnit + p.mAcc + p.mWork;
+    // --- joints from inside to outside; "carried" is everything inside the current joint
+    let carried = mHead;
+    const joints = p.joints.map((j, k) => {
+      let out;
+      if (j.kind === "rot") {
+        const inner = carried - mHead;
+        const items = [{ m: p.mWork, r: j.rWork, a: p.wA, b: p.wB }, { m: p.mUnit + p.mAcc, r: j.rUnit, a: j.uSize, b: j.uSize }];
+        if (inner > 0) items.push({ m: inner, r: j.rInner, a: j.inSize, b: j.inSize }); // inner joints as one block
+        out = { ...rotaryStage(p, j, items), kind: "rot", carried };
+        carried += j.mRot;
+      } else {
+        const moving = carried + j.mass;
+        out = { ...linearStage(p, j, moving, j.kind === "z"), kind: j.kind, carried };
+        carried = moving + j.body;
+      }
+      out.no = k + 2;
+      return out;
+    });
 
     // --- acceleration seen by the product
-    const at = rotary ? rotary.alpha * Math.abs(p.rWork) / 1000 : 0;
-    const ac = rotary ? rotary.omega * rotary.omega * Math.abs(p.rWork) / 1000 : 0;
-    const ar = Math.hypot(at, ac), az = z ? z.a : 0, ax = x ? x.a : 0;
-    const A = p.together ? Math.hypot(G + az + ar, ax + ar) : Math.max(G + az, Math.hypot(G, ax), G + ar);
-    const flipped = !!rotary && p.rAxis === "horizontal" && p.angle >= 45;
+    const alone = [G];
+    let up = 0, hx = 0, hy = 0, spin = 0, flipped = false;
+    joints.forEach((q, k) => {
+      const j = p.joints[k];
+      if (q.kind === "rot") {
+        const r = Math.abs(j.rWork) / 1000, a = Math.hypot(q.alpha * r, q.omega * q.omega * r);
+        q.productAcc = a; spin += a; alone.push(G + a);
+        if (j.rAxis === "horizontal" && j.angle >= 45) flipped = true;
+      } else if (q.kind === "z") { up += q.a; alone.push(G + q.a); }
+      else { if (q.kind === "x") hx += q.a; else hy += q.a; alone.push(Math.hypot(G, q.a)); }
+    });
+    const side = Math.hypot(hx, hy);
+    const A = p.together ? Math.hypot(G + up + spin, side + spin) : Math.max(...alone);
+
     let tool;
     if (vac) {
-      const Ft = p.together ? ax + ar : Math.max(ax, ar), Fn = G + Math.max(az, ar);
+      const flat = joints.filter((q) => q.kind === "x" || q.kind === "y").map((q) => q.a);
+      const Ft = p.together ? side + spin : Math.max(0, spin, ...flat), Fn = G + Math.max(up, spin);
       const F = flipped ? p.mWork / p.mu * A * p.sfGrip : p.mWork * (Fn + Ft / p.mu) * p.sfGrip;
       const dReq = Math.sqrt(4 * F / (p.pads * Math.PI * p.vac / 1000));
       const d = PN.PADS.find((q) => q >= dReq) || null;
@@ -148,29 +161,28 @@
           : [{ key: "grip", label: "Gripper force per finger (lực kẹp mỗi ngón)", value: F, limit: p.fSel, unit: "N", ok: F <= p.fSel, hint: "Chọn tay kẹp lớn hơn, ngàm ma sát cao hoặc ôm hình (form-fit)" }] };
     }
 
-    // --- motion sequence; s = [grip, z(0 low,1 high), rot(0..1), x(0..1)]
+    // --- motion sequence: lift (Z), travel (the others), lower, release, lift, return, lower
     const seq = [];
-    let state = { grip: 0, z: 0, rot: 0, x: 0 };
-    const step = (name, t, to) => { seq.push({ name, t, from: state, to: { ...state, ...to } }); state = seq[seq.length - 1].to; };
-    const move = (dir, label) => {
-      const parts = [];
-      if (rotary) parts.push(["Rotate (xoay) " + label, rotary.time, { rot: dir }]);
-      if (x) parts.push(["Move X (tịnh tiến ngang) " + label, x.time, { x: dir }]);
-      if (p.together && parts.length > 1) step("Rotate + move X (xoay và đi cùng lúc) " + label, Math.max(...parts.map((q) => q[1])), Object.assign({}, ...parts.map((q) => q[2])));
-      else parts.forEach((q) => step(...q));
+    let state = { grip: 0 };
+    joints.forEach((q) => (state["j" + q.no] = 0));
+    const step = (name, t, to) => { const from = state; state = { ...from, ...to }; seq.push({ name, t, from, to: state }); };
+    const title = (q) => "khớp " + q.no + " " + (q.kind === "rot" ? "xoay" : "trục " + q.kind.toUpperCase());
+    const run = (list, to, label) => {
+      if (!list.length) return;
+      if (p.together && list.length > 1) step(list.map(title).join(" + ") + " " + label, Math.max(...list.map((q) => q.time)), Object.fromEntries(list.map((q) => ["j" + q.no, to])));
+      else list.forEach((q) => step(title(q) + " " + label, q.time, { ["j" + q.no]: to }));
     };
-    const lift = (dir) => { if (z) step(dir ? "Z up (nâng)" : "Z down (hạ)", z.time, { z: dir }); };
-    step("Clamp (kẹp)", p.tGrip, { grip: 1 }); lift(1); move(1, "đi"); lift(0);
-    step("Release (nhả)", p.tGrip, { grip: 0 }); lift(1); move(0, "về"); lift(0);
+    const zs = joints.filter((q) => q.kind === "z"), others = joints.filter((q) => q.kind !== "z");
+    step("Kẹp (khớp 1)", p.tGrip, { grip: 1 }); run(zs, 1, "nâng"); run(others, 1, "đi"); run(zs, 0, "hạ");
+    step("Nhả (khớp 1)", p.tGrip, { grip: 0 }); run(zs, 1, "nâng"); run([...others].reverse(), 0, "về"); run(zs, 0, "hạ");
     const cycle = seq.reduce((s, q) => s + q.t, 0);
 
-    const stages = [["tool", tool], ["rotary", rotary], ["z", z], ["x", x]].filter((q) => q[1]);
-    const checks = stages.flatMap(([k, s]) => s.checks.map((c) => ({ ...c, stage: k })));
+    const checks = [...tool.checks.map((c) => ({ ...c, label: "Khớp 1 · " + c.label })), ...joints.flatMap((q) => q.checks.map((c) => ({ ...c, label: "Khớp " + q.no + " · " + c.label })))];
     const warnings = [];
-    if (z && z.type !== "cylinder") warnings.push("Trục Z: motor phải có phanh để không rơi tải khi mất điện.");
-    if (z && z.type === "belt") warnings.push("Trục đứng dùng đai: cần cơ cấu chống rơi khi đứt đai, hoặc đổi sang vít me.");
+    if (zs.some((q) => q.type !== "cylinder")) warnings.push("Trục Z: motor phải có phanh để không rơi tải khi mất điện.");
+    if (zs.some((q) => q.type === "belt")) warnings.push("Trục đứng dùng đai: cần cơ cấu chống rơi khi đứt đai, hoặc đổi sang vít me.");
     if (!vac) warnings.push("Kẹp ma sát phải giữ được phôi khi mất khí: dùng van giữ áp hoặc tay kẹp có lò xo.");
-    return { mTool, mHead, rUnit, zMass, xMass, tool, rotary, z, x, at, ac, az, ax, A, seq, cycle, checks, warnings, ok: checks.every((c) => c.ok) };
+    return { mHead, total: carried, tool, joints, up, side, spin, A, seq, cycle, checks, warnings, ok: checks.every((c) => c.ok) };
   }
   // Position of each joint at time t.
   function stateAt(r, t) {

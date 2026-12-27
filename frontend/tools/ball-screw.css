@@ -58,3 +58,8 @@
 .pn-tabs a[aria-selected=true]{border-color:#22d3ee;color:#ecfeff;background:#0e3a4a}
 .ms-formula{display:block;margin-top:6px;white-space:normal}.ms-formula[hidden]{display:none}.bs-field[hidden]{display:none}
 #ms-stages{display:grid;gap:12px}#ms-stages .back-button{margin-top:10px;display:inline-block}
+.ms-top{margin-bottom:14px}.ms-chain{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.ms-chain li{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:8px 10px;font-size:13px}
+.ms-chain select{background:#0b1426;color:#e2e8f0;border:1px solid var(--line);border-radius:8px;padding:6px;font:inherit}
+.ms-btn{border:1px solid var(--line);border-radius:8px;background:var(--panel);color:#a5f3fc;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer}.ms-btn:disabled{opacity:.35;cursor:default}
+.ms-add{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}.ms-flow{margin:10px 0 0;color:#8ea3bb;font-size:13px}

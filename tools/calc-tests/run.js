@@ -65,26 +65,28 @@ const bl = BD.linear({ m: 10, mBelt: 0, angle: 0, mu: 0.05, fExt: 0, stroke: 100
 near("linear belt force", bl.Te, 10 * 4 + 0.05 * 10 * 9.80665);
 near("linear motor speed", bl.nMotor, 1 / 0.12 * 60 * 5);
 
-// ---- stacked mechanism
+// ---- stacked mechanism (joint chain)
 const MC = require(dir + "mechanism-core.js");
-const ax = (k, o) => Object.fromEntries(Object.entries(o).map(([n, v]) => [k + "_" + n, v]));
-const mp = { tool: "gripper", mWork: 1.5, wA: 100, wB: 60, mUnit: 0.8, mAcc: 0.5, mu: 0.2, sfGrip: 2, fingers: 2, fSel: 80, etaClamp: 0.7, pads: 4, vac: 60, P: 0.5, tGrip: 0.3,
-  rotary: "pneumatic", rAxis: "horizontal", angle: 90, rTime: 0.8, rTa: 0.2, rRatio: 50, rWork: 120, rUnit: 60, uSize: 80, rOverhang: 50, mRot: 2, ki: 10, kr: 5, tSel: 20, eAllow: 0.5, together: false, sfMotor: 1.5, lifeReq: 20000,
-  ...ax("z", { type: "cylinder", stroke: 150, v: 300, ta: 0.2, mass: 1.5, body: 6, screw: "auto", belt: "S8M", z1: 24, ratio: 5, eta: 0.5, offset: 80, height: 100, railSpan: 80, blockSpan: 120 }),
-  ...ax("x", { type: "screw", stroke: 600, v: 500, ta: 0.2, mass: 3, screw: "auto", belt: "S8M", z1: 24, ratio: 5, eta: 0.5, offset: 80, height: 100, railSpan: 150, blockSpan: 120 }) };
-const mr = MC.compute(mp);
-near("rotary load mass Z", mr.zMass, 1.5 + 0.8 + 0.5 + 2 + 1.5);
-near("X carries Z axis too", mr.xMass, 2.8 + 2 + 1.5 + 6 + 3);
+const head = { tool: "gripper", mWork: 1.5, wA: 100, wB: 60, mUnit: 0.8, mAcc: 0.5, mu: 0.2, sfGrip: 2, fingers: 2, fSel: 100, etaClamp: 0.7, pads: 4, vac: 60, P: 0.5, tGrip: 0.3, together: false, sfMotor: 1.5, lifeReq: 20000 };
+const rj = { kind: "rot", type: "pneumatic", rAxis: "horizontal", angle: 90, rTime: 0.8, rTa: 0.2, rRatio: 50, rWork: 120, rUnit: 60, uSize: 80, rInner: 100, inSize: 150, rOverhang: 50, mRot: 2, ki: 10, kr: 5, tSel: 20, eAllow: 0.5 };
+const lj = (kind, type) => ({ kind, type, stroke: kind === "z" ? 150 : 600, v: kind === "z" ? 300 : 500, ta: 0.2, mass: kind === "z" ? 1.5 : 3, body: kind === "z" ? 6 : 8, screw: "auto", belt: "S8M", z1: 24, ratio: 5, eta: 0.5, offset: 80, height: 100, railSpan: 150, blockSpan: 120 });
+const mr = MC.compute({ ...head, joints: [rj, lj("z", "cylinder"), lj("x", "screw")] });
+near("Z moving mass", mr.joints[1].mass, 2.8 + 2 + 1.5);
+near("X carries Z axis too", mr.joints[2].mass, 2.8 + 2 + 1.5 + 6 + 3);
 const Jh = (1.5 * ((100 ** 2 + 60 ** 2) / 12 + 120 ** 2) + 1.3 * (2 * 80 ** 2 / 12 + 60 ** 2)) / 1e6;
-near("rotary inertia", mr.rotary.J, Jh);
-near("rotary gravity torque", mr.rotary.Tg, 9.80665 * (1.5 * 0.12 + 1.3 * 0.06));
-near("rotary torque", mr.rotary.Treq, 10 * Jh * 2 * (Math.PI / 2) / 0.64 + 5 * mr.rotary.Tg);
-near("Z cylinder force", mr.z.force, mr.zMass * (9.80665 + 0.3 / 0.2));
+near("rotary inertia", mr.joints[0].J, Jh);
+near("rotary gravity torque", mr.joints[0].Tg, 9.80665 * (1.5 * 0.12 + 1.3 * 0.06));
+near("rotary torque", mr.joints[0].Treq, 10 * Jh * 2 * (Math.PI / 2) / 0.64 + 5 * mr.joints[0].Tg);
+near("Z cylinder force", mr.joints[1].force, mr.joints[1].mass * (9.80665 + 0.3 / 0.2));
 near("grip force", mr.tool.F, 2 * 1.5 * mr.tool.A / (2 * 0.2));
-near("sequence ends at start", Object.values(MC.stateAt(mr, mr.cycle - 1e-9)).slice(1).reduce((a, b) => a + b, 0) < 0.001 ? 1 : 0, 1);
-for (const [t, z, x] of [["vacuum", "belt", "belt"], ["clamp", "screw", "cylinder"], ["gripper", "none", "none"]]) {
-  const o = MC.compute({ ...mp, tool: t, z_type: z, x_type: x, rotary: "servo", together: true });
-  near("finite " + t, JSON.stringify(o, (k, v) => typeof v === "number" && !Number.isFinite(v) ? "BAD" : v).includes("BAD") ? 0 : 1, 1);
+// rotary outside a Z axis also turns the Z axis
+const outer = MC.compute({ ...head, joints: [lj("z", "cylinder"), rj] });
+near("outer rotary mass", outer.joints[1].mass, 2.8 + 1.5 + 6);
+near("outer rotary gravity", outer.joints[1].Tg, 9.80665 * (1.5 * 0.12 + 1.3 * 0.06 + 7.5 * 0.1));
+near("sequence ends at start", Object.entries(MC.stateAt(mr, mr.cycle - 1e-9)).filter(([k]) => k !== "name").reduce((a, [, v]) => a + v, 0) < 0.001 ? 1 : 0, 1);
+for (const [t, joints] of [["vacuum", [lj("y", "belt"), lj("x", "belt")]], ["clamp", [rj, { ...rj, type: "servo", rAxis: "vertical" }, lj("z", "screw"), lj("x", "cylinder"), lj("y", "screw")]], ["gripper", []]]) {
+  const o = MC.compute({ ...head, tool: t, joints, together: true });
+  near("finite " + t + " " + joints.length, JSON.stringify(o, (k, v) => typeof v === "number" && !Number.isFinite(v) ? "BAD" : v).includes("BAD") ? 0 : 1, 1);
 }
 
 console.log(`RESULT: ${pass} passed, ${fail} failed`);

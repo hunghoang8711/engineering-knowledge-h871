@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="./styles.css?v=20261227-ms1">
-<link rel="stylesheet" href="./tools/ball-screw.css?v=20261227-ms1">
+<link rel="stylesheet" href="./styles.css?v=20261227-ms2">
+<link rel="stylesheet" href="./tools/ball-screw.css?v=20261227-ms2">
 <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg?v=20261110-crop1" sizes="any">
 <link rel="apple-touch-icon" href="./assets/brand/logo.png?v=20261109-logo2">
 </head>
@@ -32,13 +32,14 @@
   <header class="topbar"><div>
     <p class="eyebrow">ENGINEERING CALCULATION</p>
     <h1>Mechanism Load Simulator</h1>
-    <p class="subtitle">Tính tải cho cơ cấu lồng ghép: đầu kẹp → khớp xoay → trục đứng Z → trục ngang X. Khối lượng tầng trong tự cộng vào tầng ngoài.</p>
+    <p class="subtitle">Tính tải cho cơ cấu lồng ghép: lập sơ đồ các khớp trước, rồi chọn loại cơ cấu và thông số cho từng khớp.</p>
   </div><div class="bs-head-actions">
     <a class="back-button" href="./knowledge.html">← Knowledge Library</a>
     <button type="button" class="back-button" id="bs-share">Copy link (sao chép)</button>
     <button type="button" class="back-button" id="bs-reset">Reset (đặt lại)</button>
   </div></header>
 
+  <div class="bs-panel ms-top"><h2>Sơ đồ nguyên lý (cấu hình tổng)</h2><p>Khớp 1 giữ sản phẩm. Mỗi khớp sau mang toàn bộ các khớp trước nó.</p><div id="ms-principle"></div></div>
   <div class="bs-layout">
     <form class="bs-inputs" id="bs-form" autocomplete="off" onsubmit="return false"></form>
 
@@ -78,13 +79,13 @@
   <footer>H871 Engineering Knowledge Hub <span>·</span> Kết quả là tính toán sơ bộ, hãy xác nhận lại bằng catalog / phần mềm của nhà sản xuất</footer>
 </main>
 </div>
-<script src="./tools/drive-common.js?v=20261227-ms1"></script>
-<script src="./tools/ball-screw-core.js?v=20261227-ms1"></script>
-<script src="./tools/belt-core.js?v=20261227-ms1"></script>
-<script src="./tools/pneumatic-core.js?v=20261227-ms1"></script>
-<script src="./tools/mechanism-core.js?v=20261227-ms1"></script>
-<script src="./tools/mechanism-page.js?v=20261227-ms1"></script>
+<script src="./tools/drive-common.js?v=20261227-ms2"></script>
+<script src="./tools/ball-screw-core.js?v=20261227-ms2"></script>
+<script src="./tools/belt-core.js?v=20261227-ms2"></script>
+<script src="./tools/pneumatic-core.js?v=20261227-ms2"></script>
+<script src="./tools/mechanism-core.js?v=20261227-ms2"></script>
+<script src="./tools/mechanism-page.js?v=20261227-ms2"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="./tools/mechanism-3d.js?v=20261227-ms1"></script>
+<script type="module" src="./tools/mechanism-3d.js?v=20261227-ms2"></script>
 </body>
 </html>

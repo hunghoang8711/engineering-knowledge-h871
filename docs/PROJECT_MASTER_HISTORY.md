@@ -1750,3 +1750,8 @@ The production URL was `/projects` (no `.html`).
 - New page `mechanism-simulator.html` (`tools/mechanism-{core,page,3d}.js`): end tool (gripper / clamp cylinder / vacuum) -> rotary joint (pneumatic or servo) -> Z axis -> X axis (ball screw, timing belt or air cylinder). Masses accumulate outward; grip force uses the accelerations of all stages. Ball screw and belt axes reuse the existing calculator cores and link to the detailed pages with the values filled in.
 - Fixed: ball screw page showed "∞" instead of the suggested block name. Asset version `20261227-ms1`.
 - Limits: preliminary sizing; no deflection, vibration, cable chain force or combined-axis guide moments; rotary and gripper sizes are entered from the catalog.
+
+## 2026-12-27 — Mechanism Load Simulator: joint chain (sơ đồ nguyên lý)
+- Owner request: enter the overall principle first (joint 1 grip, joint 2 rotate, ...), then choose details per joint.
+- Top section builds the chain: joint 1 holds the product; up to 6 outer joints (rotary, Z, X, Y) can be added, removed and reordered. Masses accumulate in chain order; 3D model and motion sequence follow the chain. Asset version `20261227-ms2`.
+- Note: a `section` directly under `.main-content` is hidden by styles.css on Knowledge pages; use `div` for such panels.
