@@ -11,7 +11,7 @@
   // Vacuum pad. method "schmalz": accelerations are inside the formula. "smc": S multiplies the static weight only.
   function vacuum(method, surface, rotates, padVertical) {
     if (method === "smc") {
-      if (padVertical) return { v: 8, why: "Mặt pad thẳng đứng (hoặc bị lật tới đứng): S = 8 trên trọng lượng tĩnh (SMC). SMC khuyên tránh kiểu này nếu được." };
+      if (padVertical) return { v: 8, why: "Mặt pad nghiêng, đứng hoặc bị lật: S = 8 trên trọng lượng tĩnh (SMC cho nâng đứng; H871 áp cả khi nghiêng trên 5°). SMC khuyên tránh kiểu này nếu được." };
       if (rotates) return { v: 8, why: "Pad nằm ngang nhưng phôi bị xoay: S = 8 (H871, lấy bằng mức nâng đứng của SMC; phôi vừa xoay vừa đi ngang nên lấy lớn hơn nữa)." };
       return { v: 4, why: "Pad nằm ngang, nâng và di chuyển thẳng: S = 4 trên trọng lượng tĩnh (SMC)." };
     }

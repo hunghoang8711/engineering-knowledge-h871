@@ -11,19 +11,17 @@ slider.addEventListener("input", () => { playing = false; label(); if (window.h8
 async function init3d() {
   const THREE = await import("three");
   const { OrbitControls } = await import("three/addons/controls/OrbitControls.js");
+  const { makeParts } = await import("./parts-3d.js?v=20261227-tl1");
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   host.append(renderer.domElement);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, 0.1, 300);
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true; controls.minDistance = 7; controls.maxDistance = 45; controls.maxPolarAngle = Math.PI * 0.62;
+  controls.enableDamping = true; controls.minDistance = 4; controls.maxDistance = 45; controls.maxPolarAngle = Math.PI * 0.62;
   scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 2.2));
   const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(5, 10, 7); scene.add(sun);
   scene.add(new THREE.GridHelper(40, 40, 0x2b4263, 0x1a2a42));
-  const mat = (color, metal = 0.35, rough = 0.45) => new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: rough });
-  const C = { base: mat(0x475569), steel: mat(0xd7dee8, 0.8, 0.28), dark: mat(0x334155), x: mat(0x0891b2), z: mat(0x7c6cf0), rot: mat(0x0f9d78), tool: mat(0x94a3b8, 0.6), jaw: mat(0xe2e8f0, 0.7, 0.3), work: mat(0xd99a2b, 0.1, 0.7), cup: mat(0x111827, 0.1, 0.9) };
-  const add = (parent, mesh, x = 0, y = 0, z = 0) => { mesh.position.set(x, y, z); parent.add(mesh); return mesh; };
-  const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-  const cyl = (r, h, m) => new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 32), m);
+  const P = makeParts(THREE), { M: MT, box, cyl, group } = P;
+  const add = (parent, o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); parent.add(o); return o; };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   let rig = null, framed = null, home = new THREE.Vector3();
@@ -35,76 +33,100 @@ async function init3d() {
     const n = r.joints.length;
     const travel = r.joints.map((q) => q.kind === "rot" ? 0 : q.kind === "z" ? clamp(q.stroke / 100, 0.8, 3) : clamp(q.stroke / 100, 2, 8));
     const zSum = r.joints.reduce((s, q, k) => s + (q.kind === "z" ? travel[k] : 0), 0);
-    const baseY = 4.6 + zSum + n * 0.9;
+    const baseY = 5.2 + zSum + n * 1.1;
     // Build from the outermost joint inwards; each joint hands a moving group to the next one.
     const movers = [];
-    let parent = add(root, new THREE.Group(), 0, baseY, 0);
+    let parent = add(root, group(), 0, baseY, 0);
     for (let k = n - 1; k >= 0; k--) {
       const q = r.joints[k], j = p.joints[k], T = travel[k], outer = k === n - 1;
-      const next = new THREE.Group();
+      const next = group();
       if (q.kind === "x" || q.kind === "y") {
-        const rail = add(parent, new THREE.Group());
+        const rail = add(parent, group());
         if (q.kind === "y") rail.rotation.y = -Math.PI / 2;
-        for (const s of [-0.4, 0.4]) add(rail, box(T + 1.6, 0.18, 0.22, C.steel), 0, 0, s);
-        if (q.type === "screw") { const m = cyl(0.11, T + 1.6, C.dark); m.rotation.z = Math.PI / 2; add(rail, m); }
-        else if (q.type === "belt") add(rail, box(T + 1.6, 0.06, 0.3, C.cup), 0, 0.14, 0);
-        else { const m = cyl(0.22, T + 1, C.tool); m.rotation.z = Math.PI / 2; add(rail, m); }
-        if (outer) for (const s of [-1, 1]) add(rail, box(0.3, baseY, 1.1, C.base), s * (T / 2 + 0.95), -baseY / 2, -0.2);
-        add(parent, next, 0, -0.55, 0);
-        const slide = add(next, box(1.2, 0.35, 1.2, q.kind === "x" ? C.x : C.rot), 0, 0.5, 0);
-        movers.push({ no: q.no, move(u) { const d = -T / 2 + u * T; if (q.kind === "x") next.position.x = d; else next.position.z = d; } });
-        if (q.kind === "y") slide.rotation.y = Math.PI / 2;
+        const axis = add(rail, P.linearAxis(q.type, T, q.kind === "x" ? MT.x : MT.y));
+        const R = 0.34, chain = q.chain ? add(rail, P.cableChain(T, R, 0.42), 0, 0.42, -0.98) : null;
+        if (chain) add(rail, box(axis.userData.length, 0.05, 0.55, MT.base), 0, 0.29, -0.98);
+        const arm = chain ? add(rail, group(box(0.14, 0.07, 0.55, MT.dark, 0, 1.2, -0.74), box(0.14, 1.5, 0.07, MT.dark, 0, 0.47, -0.66))) : null;
+        if (outer) for (const s of [-1, 1]) add(rail, group(box(0.34, baseY, 0.34, MT.base, 0, 0, -0.7), box(0.34, baseY, 0.34, MT.base, 0, 0, 0.7), box(0.34, 0.18, 1.74, MT.base, 0, baseY / 2 + 0.05, 0), box(0.9, 0.1, 1.9, MT.dark, 0, -baseY / 2 + 0.05, 0)), s * (T / 2 + 0.7), -baseY / 2 + 0.3, 0);
+        add(parent, next, 0, -0.62, 0);
+        movers.push({ no: q.no, move(u) {
+          const d = -T / 2 + u * T;
+          if (q.kind === "x") { next.position.x = d; axis.userData.move(d); if (chain) { chain.userData.move(d); arm.position.x = d - 0.13; } }
+          else { next.position.z = d; axis.userData.move(d); if (chain) { chain.userData.move(d); arm.position.x = d - 0.13; } }
+        } });
       } else if (q.kind === "z") {
-        if (outer) add(root, box(0.4, baseY + 0.4, 0.4, C.base), 0, (baseY + 0.4) / 2, -1.1);
-        add(parent, box(0.7, T + 1, 0.25, C.base), 0, -T / 2, -0.15);
-        add(parent, next, 0, -T - 0.4, 0.3);
-        add(next, box(0.7, 0.6, 0.25, C.z), 0, 0, 0); add(next, box(0.28, T + 0.3, 0.2, C.z), 0, T / 2 + 0.2, 0);
-        movers.push({ no: q.no, move(u) { next.position.y = -T - 0.4 + u * T; } });
+        if (outer) add(root, group(box(0.45, baseY + 0.5, 0.45, MT.base, 0, (baseY + 0.5) / 2, -1.25), box(1.6, 0.14, 1.6, MT.dark, 0, 0.07, -1.25), box(0.45, 0.35, 1.1, MT.base, 0, baseY + 0.25, -0.75)));
+        // Vertical axis: the same linear module turned upright; its carriage drives the next joint.
+        const stand = add(parent, group(), 0, -T / 2 - 0.5, -0.45);
+        stand.rotation.order = "XYZ";
+        const turned = add(stand, group()); turned.rotation.z = Math.PI / 2;
+        const tilt = add(turned, group()); tilt.rotation.x = -Math.PI / 2;
+        const axis = add(tilt, P.linearAxis(q.type, T, MT.z));
+        // +Z of the stand: carriage face. The next joint hangs in front of it.
+        add(parent, next, 0, -T - 0.5, 0.3);
+        const plate = add(next, box(0.9, 0.7, 0.16, MT.z), 0, 0, -0.3); plate.castShadow = false;
+        add(next, box(0.5, 0.16, 0.5, MT.z), 0, -0.2, -0.08);
+        const chain = q.chain ? add(stand, group(), -0.85, 0, 0) : null;
+        const loop = chain ? add(chain, P.cableChain(T, 0.28, 0.36)) : null;
+        if (chain) { chain.rotation.z = Math.PI / 2; add(stand, box(0.3, 0.1, 0.5, MT.dark), -0.95, 0, 0.1); }
+        const link = chain ? add(stand, box(0.75, 0.08, 0.3, MT.dark), -0.95, 0, 0) : null;
+        movers.push({ no: q.no, move(u) {
+          const d = -T / 2 + u * T;
+          next.position.y = -T - 0.5 + u * T; axis.userData.move(d);
+          if (loop) { loop.userData.move(d); link.position.y = d - 0.13; }
+        } });
       } else {
-        if (outer) add(root, box(0.4, baseY, 0.4, C.base), 0, baseY / 2, -1.1);
-        const flat = j.rAxis === "horizontal", body = cyl(0.55, 0.45, C.rot);
-        if (flat) body.rotation.x = Math.PI / 2;
-        add(parent, body, 0, -0.35, flat ? -0.1 : 0);
-        const pivot = add(parent, new THREE.Group(), 0, -0.35, flat ? 0.3 : 0);
-        add(pivot, box(0.28, 0.55, 0.28, C.dark), 0, -0.45, 0);
-        add(pivot, next, 0, -0.7, 0);
-        const end = j.angle * Math.PI / 180;
-        movers.push({ no: q.no, move(u) { pivot.rotation.set(0, flat ? 0 : u * end, flat ? u * end : 0); } });
+        const flat = j.rAxis === "horizontal";
+        if (outer) add(root, group(box(0.45, baseY, 0.45, MT.base, 0, baseY / 2, -1.6), box(1.6, 0.14, 1.6, MT.dark, 0, 0.07, -1.6), box(0.45, 0.3, 1.2, MT.base, 0, baseY - 0.15, -1.1)));
+        const unit = add(parent, P.rotaryUnit(j.type), 0, -0.55, flat ? -0.25 : 0);
+        if (!flat) unit.rotation.x = Math.PI / 2;
+        const pivot = add(parent, group(), 0, -0.55, flat ? 0.24 : 0);
+        add(pivot, box(0.34, 0.6, 0.12, MT.alu), 0, -0.42, 0);
+        add(pivot, box(0.5, 0.1, 0.4, MT.dark), 0, -0.74, 0);
+        add(pivot, next, 0, -0.95, 0);
+        const end = j.angle * Math.PI / 180, flange = unit.userData.flange;
+        movers.push({ no: q.no, move(u) { pivot.rotation.set(0, flat ? 0 : u * end, flat ? u * end : 0); flange.rotation.z = flat ? u * end : -u * end; } });
       }
       parent = next;
     }
-    // Joint 1: the tool and the product, pointing down.
+    // Joint 1: the tool and the product, hanging from a wrist that carries the tool tilt.
     const rot = r.joints.findIndex((q) => q.kind === "rot"), first = rot >= 0 ? p.joints[rot] : null;
-    const unitAt = first ? clamp(first.rUnit / 90, 0.3, 1.8) : 0.55, workAt = first ? clamp(first.rWork / 90, unitAt + 0.6, 3) : 1.5;
-    const W = clamp(p.wA / 80, 0.6, 2.2), H = clamp(p.wB / 80, 0.4, 2);
-    add(parent, box(0.26, unitAt, 0.26, C.dark), 0, -unitAt / 2, 0);
-    add(parent, box(1.3, 0.5, 0.8, C.tool), 0, -unitAt, 0);
-    const jaws = [], work = add(parent, box(W, H, 0.8, C.work), 0, -workAt, 0);
-    if (p.tool === "vacuum") {
-      const gap = Math.max(0.1, workAt - H / 2 - unitAt - 0.25);
-      for (const s of [-1, 1]) { add(parent, cyl(0.07, gap, C.dark), s * W * 0.28, -(unitAt + 0.25 + gap / 2), 0); add(parent, cyl(0.2, 0.12, C.cup), s * W * 0.28, -(workAt - H / 2 - 0.06), 0); }
-    } else {
-      const len = Math.max(0.3, workAt - unitAt - 0.1);
-      for (const s of [-1, 1]) jaws.push({ s, o: add(parent, box(0.16, len, 0.5, C.jaw), 0, -(unitAt + 0.25 + len / 2), 0) });
-    }
+    const W = clamp(p.wA / 80, 0.6, 2.2), H = clamp(p.wB / 80, 0.4, 2), D = 0.8;
+    const tool = p.tool === "vacuum" ? P.vacuumHead(p.pads, W, H, D) : p.tool === "clamp" ? P.clampUnit(W, H) : P.gripper(p.fingers, W, H);
+    const top = tool.userData.top;
+    const drop = first ? clamp(first.rWork / 90, top + 0.5, 3.4) : top + 0.8;
+    add(parent, cyl(0.2, 0.14, MT.alu), 0, -0.07, 0);
+    add(parent, box(0.24, Math.max(0.1, drop - top), 0.24, MT.dark), 0, -Math.max(0.1, drop - top) / 2, 0);
+    const wrist = add(parent, group(), 0, -drop, 0);
+    const theta = r.tool.theta * Math.PI / 180;
+    wrist.rotation.z = theta;
+    add(wrist, tool);
+    const work = add(wrist, group(box(W, H, D, MT.work), box(W * 0.5, H * 0.3, 0.02, MT.brass)));
+    work.children[1].position.z = D / 2 + 0.01;
+    add(parent, P.hose([P.V(0.15, -0.1, 0.2), P.V(0.7, -drop * 0.4, 0.55), P.V(0.3, -drop + top * 0.7, 0.45)]));
     scene.add(root);
-    // Pose the mechanism at the pick and place points to put the tables under the product.
+    // Pose the mechanism at the pick and place points to put the nests under the product.
     const poseAt = (u) => { movers.forEach((m) => { const z = r.joints[m.no - 2].kind === "z"; m.move(z ? 0 : u); }); root.updateMatrixWorld(true); return { pos: work.getWorldPosition(new THREE.Vector3()), quat: work.getWorldQuaternion(new THREE.Quaternion()) }; };
     const pick = poseAt(0), place = poseAt(1);
-    const table = (at) => { const top = at.pos.y - Math.max(W, H) / 2 - 0.05; if (top > 0.2) add(root, box(1.6, top, 1.2, C.base), at.pos.x, top / 2, at.pos.z); };
-    table(pick); if (pick.pos.distanceTo(place.pos) > 0.5) table(place);
-    const parked = add(root, box(W, H, 0.8, C.work));
+    const nest = (at) => {
+      const under = new THREE.Vector3(0, -H / 2 - 0.08, 0).applyQuaternion(at.quat).add(at.pos);
+      const plate = add(root, box(W + 0.3, 0.14, D + 0.3, MT.alu)); plate.position.copy(under); plate.quaternion.copy(at.quat);
+      const h = under.y - 0.12;
+      if (h > 0.2) add(root, group(box(0.5, h, 0.5, MT.base, 0, h / 2, 0), box(1.6, 0.14, 1.2, MT.dark, 0, 0.07, 0)), under.x, 0, under.z - 0.1);
+    };
+    nest(pick); if (pick.pos.distanceTo(place.pos) > 0.5) nest(place);
+    const parked = add(root, box(W, H, D, MT.work));
     parked.position.copy(place.pos); parked.quaternion.copy(place.quat);
 
     const span = Math.max(Math.abs(place.pos.x - pick.pos.x), Math.abs(place.pos.z - pick.pos.z));
-    rig = { root, lookY: baseY * 0.55, update(s, done) {
+    rig = { root, lookY: baseY * 0.6, update(s, done) {
       movers.forEach((m) => m.move(s["j" + m.no]));
-      jaws.forEach((j) => (j.o.position.x = j.s * (W / 2 + 0.1 + (1 - s.grip) * 0.28)));
+      tool.userData.set(s.grip);
       const home_ = Object.keys(s).every((key) => key === "name" || key === "grip" || s[key] < 0.02);
       work.visible = !done && (s.grip > 0.5 || home_);
       parked.visible = done;
     } };
-    const distance = clamp(Math.max(baseY * 2.2, span * 2 + 9), 14, 38);
+    const distance = clamp(Math.max(baseY * 1.5, span * 1.45 + 6), 11, 38);
     controls.target.set(0, rig.lookY, 0);
     const key = [distance, ...r.joints.map((q) => q.kind)].join();
     if (framed !== key) { framed = key; home = new THREE.Vector3(0.42, 0.26, 0.87).setLength(distance).add(new THREE.Vector3(0, rig.lookY, 0)); camera.position.copy(home); }
