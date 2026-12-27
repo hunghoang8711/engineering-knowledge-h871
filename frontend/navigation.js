@@ -474,7 +474,7 @@
     if(error){let detail=error.message||"Queue request failed";try{const ctx=error.context;if(ctx&&typeof ctx.json==="function"){const body=await ctx.json();detail=body.message||body.error||detail;}}catch{}throw new Error(detail);}
     if(data?.error)throw new Error(data.message||data.error);
     if(!data?.analysisId)throw new Error("The server did not return an analysis ID.");
-    const row=await waitForAnalysis(data.analysisId,(status,seconds)=>show("Analysis "+status+" · "+seconds+" s"));
+    const row=await waitForAnalysis(data.analysisId,(status,seconds)=>show("Analysis "+status+" · "+seconds+" s"+(deep?" · Deep analysis can take several minutes; you may leave this page and check History later.":"")));
     if(!row){show("The analysis is still running. Click “Resume analysis” to keep watching the same request.");return;}
     forgetKey();
     if(row.status==="succeeded"){if(output.isConnected)renderProjectAIResult(output,d,{result:row.result});}
@@ -496,7 +496,8 @@
    .subscribe();
   const started=Date.now();
   try{
-   while(Date.now()-started<5*60*1000){
+   // Longer than the server's 20-minute job limit, so the page sees the final state.
+   while(Date.now()-started<21*60*1000){
     const {data:row,error}=await client.from("project_ai_analyses").select("status,result,error_code,error_message").eq("id",analysisId).maybeSingle();
     if(error)throw new Error("Could not check analysis status: "+error.message);
     if(!row)throw new Error("The analysis record could not be found.");
