@@ -11,6 +11,10 @@ on:
       - "supabase/functions/process-analysis-queue/**"
       - "supabase/functions/analyze-document/**"
       - "frontend/navigation.js"
+      - "supabase/functions/_shared/**"
+      - "supabase/functions/ai-gateway/**"
+      - "supabase/functions/ai-worker/**"
+      - "supabase/migrations/0015_ai_gateway.sql"
       - "supabase/migrations/0008_gemini_background_interactions.sql"
       - "supabase/migrations/0009_gemini_poll_retry_accounting.sql"
       - "supabase/migrations/0007_async_analysis_jobs.sql"
@@ -22,6 +26,10 @@ on:
       - "supabase/functions/process-analysis-queue/**"
       - "supabase/functions/analyze-document/**"
       - "frontend/navigation.js"
+      - "supabase/functions/_shared/**"
+      - "supabase/functions/ai-gateway/**"
+      - "supabase/functions/ai-worker/**"
+      - "supabase/migrations/0015_ai_gateway.sql"
       - "supabase/migrations/0008_gemini_background_interactions.sql"
       - "supabase/migrations/0009_gemini_poll_retry_accounting.sql"
       - "supabase/migrations/0007_async_analysis_jobs.sql"
@@ -62,6 +70,9 @@ jobs:
           supabase/functions/process-analysis-queue/analysis-result_test.ts
           supabase/functions/process-analysis-queue/storage-path.ts
           supabase/functions/process-analysis-queue/storage-path_test.ts
+          supabase/functions/ai-gateway/index.ts
+          supabase/functions/ai-worker/index.ts
+          supabase/functions/_shared/ai/run-job_test.ts
 
       - name: Check frontend JavaScript syntax
         run: node --check frontend/navigation.js
@@ -72,3 +83,4 @@ jobs:
           supabase/functions/enqueue-analysis/access-control_test.ts
           supabase/functions/process-analysis-queue/analysis-result_test.ts
           supabase/functions/process-analysis-queue/storage-path_test.ts
+          supabase/functions/_shared/ai/run-job_test.ts
