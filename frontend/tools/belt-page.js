@@ -24,7 +24,7 @@
   });
   const make = (fn) => (p) => {
     const m = withMotor(p, (q, family) => B.autoMotor(fn, q, family));
-    return { r: fn(m.q), p: m.q, set: m.set, lock: m.lock };
+    return { r: fn(m.q), p: m.q, set: m.set, lock: m.lock, why: m.why };
   };
   const tips = [
     ["Chọn đai và puly", ["Định vị chính xác (servo): ưu tiên răng tròn S5M/S8M (HTD/STD) hoặc AT, khe hở nhỏ hơn đai L, H.", "Puly nhỏ nên nhiều hơn số răng tối thiểu; puly quá nhỏ làm đai mỏi nhanh.", "Puly chủ động hoặc bị động phải có gờ chặn (flange) để đai không trượt ra."]],

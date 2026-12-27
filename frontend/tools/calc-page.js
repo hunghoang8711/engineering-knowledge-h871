@@ -50,6 +50,8 @@
     const q = new URLSearchParams(query);
     fields().forEach((f) => { if (q.has(f.k)) { $(f.k).value = q.get(f.k); if (typeof f.options === "function") { refreshOptions(f); $(f.k).value = q.get(f.k); } } });
     fields().forEach(refreshOptions);
+    // Saved before the auto factor existed: a value the user had changed stays manual.
+    if ($("sfMode") && q.has("sf") && !q.has("sfMode") && Number(q.get("sf")) !== 1.5) $("sfMode").value = "manual";
   }
   function read() {
     const p = {}, bad = [];
@@ -92,6 +94,8 @@
     Object.entries(out.set || {}).forEach(([k, v]) => { if ($(k)) $(k).value = v; });
     (out.lock || []).forEach(([k, locked]) => { if ($(k)) $(k).readOnly = locked; });
     window.h871CALC = { tool, p: out.p, r };
+    form.querySelectorAll(".sf-why").forEach((x) => x.remove());
+    Object.entries(out.why || {}).forEach(([k, t]) => $(k)?.closest(".bs-field").after(el("p", "bs-legend sf-why", t)));
     Object.entries(T().calc).forEach(([id, c]) => { const o = $("c-" + id); if (o) o.textContent = n(c.v(state)); });
     const fails = r.checks.filter((c) => !c.ok);
     const verdict = $("bs-verdict"); verdict.classList.toggle("ng", !!fails.length);
@@ -139,7 +143,7 @@
     const bar = el("div", "bs-chips");
     (chips || []).forEach((v) => {
       const b = el("button", "", String(v)); b.type = "button";
-      b.addEventListener("click", () => { $(id).value = v; $(id).dispatchEvent(new Event("input", { bubbles: true })); });
+      b.addEventListener("click", () => { if (id === "sf" && $("sfMode")) $("sfMode").value = "manual"; $(id).value = v; $(id).dispatchEvent(new Event("input", { bubbles: true })); });
       bar.append(b);
     });
     box.append(bar);

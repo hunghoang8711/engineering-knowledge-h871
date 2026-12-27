@@ -67,7 +67,7 @@ near("linear motor speed", bl.nMotor, 1 / 0.12 * 60 * 5);
 
 // ---- stacked mechanism (joint chain)
 const MC = require(dir + "mechanism-core.js");
-const head = { tool: "gripper", mWork: 1.5, wA: 100, wB: 60, mUnit: 0.8, mAcc: 0.5, mu: 0.2, sfGrip: 2, fingers: 2, fSel: 100, etaClamp: 0.7, pads: 4, vac: 60, P: 0.5, tGrip: 0.3, together: false, sfMotor: 1.5, lifeReq: 20000 };
+const head = { tool: "gripper", mWork: 1.5, wA: 100, wB: 60, mUnit: 0.8, mAcc: 0.5, mu: 0.2, sfGripMode: "manual", sfGrip: 2, fingers: 2, fSel: 100, etaClamp: 0.7, pads: 4, vac: 60, P: 0.5, tGrip: 0.3, together: false, sfMotorMode: "manual", sfMotor: 1.5, lifeReq: 20000 };
 const rj = { kind: "rot", type: "pneumatic", rAxis: "horizontal", angle: 90, rTime: 0.8, rTa: 0.2, rRatio: 50, rWork: 120, rUnit: 60, uSize: 80, rInner: 100, inSize: 150, rOverhang: 50, mRot: 2, ki: 10, kr: 5, tSel: 20, eAllow: 0.5 };
 const lj = (kind, type) => ({ kind, type, stroke: kind === "z" ? 150 : 600, v: kind === "z" ? 300 : 500, ta: 0.2, mass: kind === "z" ? 1.5 : 3, body: kind === "z" ? 6 : 8, screw: "auto", belt: "S8M", z1: 24, ratio: 5, eta: 0.5, offset: 80, height: 100, railSpan: 150, blockSpan: 120 });
 const mr = MC.compute({ ...head, joints: [rj, lj("z", "cylinder"), lj("x", "screw")] });
@@ -87,6 +87,26 @@ near("sequence ends at start", Object.entries(MC.stateAt(mr, mr.cycle - 1e-9)).f
 for (const [t, joints] of [["vacuum", [lj("y", "belt"), lj("x", "belt")]], ["clamp", [rj, { ...rj, type: "servo", rAxis: "vertical" }, lj("z", "screw"), lj("x", "cylinder"), lj("y", "screw")]], ["gripper", []]]) {
   const o = MC.compute({ ...head, tool: t, joints, together: true });
   near("finite " + t + " " + joints.length, JSON.stringify(o, (k, v) => typeof v === "number" && !Number.isFinite(v) ? "BAD" : v).includes("BAD") ? 0 : 1, 1);
+}
+
+// Safety factors by case
+const SF = require("../../frontend/tools/safety-core.js");
+near("grip S translate (SMC)", SF.grip(false).v, 4, 0);
+near("grip S rotating", SF.grip(true).v, 6, 0);
+near("vacuum S Schmalz swivel", SF.vacuum("schmalz", "smooth", true, false).v, 2.5, 0);
+near("vacuum S SMC horizontal", SF.vacuum("smc", "smooth", false, false).v, 4, 0);
+near("vacuum S SMC vertical", SF.vacuum("smc", "smooth", true, true).v, 8, 0);
+near("vacuum SMC force = m g S", PN.vacuum({ ...sup, m: 5, std: "smc", lcase: "3", vz: 500, tz: 0.3, vh: 0, th: 1, mu: 0.5, sf: 8, vac: 60, n: 4, pad: "auto" }).F, 5 * 9.81 * 8, 0.001);
+{
+  const base = { tool: "vacuum", mWork: 1, wA: 100, wB: 60, mUnit: 0.5, mAcc: 0.3, mu: 0.5, sfGripMode: "auto", sfGrip: 4, fingers: 2, fSel: 300, etaClamp: 0.7, pads: 4, vac: 60, P: 0.5, tGrip: 0.3, together: false, sfMotorMode: "auto", sfMotor: 1.5, lifeReq: 20000, vacStd: "schmalz", surface: "smooth" };
+  const lin = (kind) => ({ kind, type: "cylinder", stroke: 100, v: 200, ta: 0.2, mass: 1, body: 2, etaMode: "auto", eta: 0.5 });
+  const rot = { kind: "rot", type: "pneumatic", rAxis: "horizontal", angle: 90, rTime: 1, rWork: 100, rUnit: 50, uSize: 80, rOverhang: 50, mRot: 2, ki: 10, kr: 5, tSel: 20, eAllow: 0.5 };
+  const flat = MC.compute({ ...base, joints: [lin("z"), lin("x")] }), turn = MC.compute({ ...base, joints: [rot, lin("z")] });
+  near("mechanism vacuum S translate", flat.tool.sfUsed, 1.5, 0);
+  near("mechanism vacuum S 90 deg", turn.tool.sfUsed, 2.5, 0);
+  near("mechanism vacuum SMC 90 deg", MC.compute({ ...base, vacStd: "smc", joints: [rot] }).tool.sfUsed, 8, 0);
+  near("mechanism eta Z", flat.joints[0].sfUsed, 0.5, 0);
+  near("mechanism eta X guided", flat.joints[1].sfUsed, 0.7, 0);
 }
 
 console.log(`RESULT: ${pass} passed, ${fail} failed`);

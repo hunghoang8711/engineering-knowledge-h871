@@ -199,7 +199,7 @@ async function init3d() {
     },
     vacuum({ p, r }) {
       const root = new THREE.Group(), head = new THREE.Group(), part = new THREE.Group();
-      const vertical = p.lcase === "3", count = Math.min(p.n, 36), cols = Math.ceil(Math.sqrt(count)), rows = Math.ceil(count / cols);
+      const vertical = p.lcase === "3" || p.lcase === "4", count = Math.min(p.n, 36), cols = Math.ceil(Math.sqrt(count)), rows = Math.ceil(count / cols);
       const pr = clamp(r.d / 160, 0.12, 0.55), gap = pr * 2.6;
       const W = Math.max(1.8, cols * gap + 0.4), D = Math.max(1.4, rows * gap + 0.4), H = 0.45;
       root.add(box(W + 6, 0.2, D + 1, M.base, 0, 0.1));

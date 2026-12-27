@@ -58,7 +58,9 @@
 
   function vacuum(p) {
     const av = p.vz / 1000 / p.tz, ah = p.vh / 1000 / p.th;
-    const F = p.lcase === "1" ? p.m * (G + av) * p.sf : p.lcase === "2" ? p.m * (G + ah / p.mu) * p.sf : (p.m / p.mu) * (G + av) * p.sf;
+    // std "smc": the factor multiplies the static weight. Otherwise Schmalz cases I-III, IV = swivel (pad ends vertical).
+    const schmalz = (s) => p.lcase === "1" ? p.m * (G + av) * s : p.lcase === "2" ? p.m * (G + ah / p.mu) * s : (p.m / p.mu) * (G + (p.lcase === "4" ? Math.max(av, ah) : av)) * s;
+    const F = p.std === "smc" ? p.m * G * p.sf : schmalz(p.sf);
     const vac = p.vac / 1000; // N/mm²
     const dReq = Math.sqrt(4 * F / (p.n * Math.PI * vac));
     const pick = PADS.find((d) => d >= dReq) || null;

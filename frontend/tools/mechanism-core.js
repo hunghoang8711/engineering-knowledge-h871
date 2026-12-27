@@ -8,6 +8,7 @@
   const BS = node ? require("./ball-screw-core.js") : root.H871BallScrew;
   const BD = node ? require("./belt-core.js") : root.H871Belt;
   const PN = node ? require("./pneumatic-core.js") : root.H871Pneu;
+  const SF = node ? require("./safety-core.js") : root.H871Safety;
   const G = D.G;
   const area = (d) => Math.PI * d * d / 4;
   const bores = Object.keys(PN.BORES).map(Number);
@@ -20,12 +21,16 @@
   const MOTOR_KEYS = ["speed", "trms", "tpeak", "inertia"];
   const passes = (r) => r.checks.filter((c) => MOTOR_KEYS.includes(c.key)).every((c) => c.ok);
 
+  // Motor factor of one axis: typed value in manual mode, otherwise by whether it fights gravity.
+  const motorSf = (p, gravity) => (p.sfMotorMode === "manual" ? { v: p.sfMotor, why: "Hệ số nhập tay." } : SF.motor(gravity));
+
   function screwAxis(p, a, mass, vertical) {
+    const sm = motorSf(p, vertical);
     const base = {
       mTool: mass, mWork: 0, angle: vertical ? 90 : 0, mu: 0.01, fGuide: 20, fExt: 0, stroke: a.stroke, vmax: a.v, ta: a.ta, td: a.ta, dwell: a.dwell,
       mount: "fixed-supported", screwLength: a.stroke + 300, lb: a.stroke + 200, preload: 0, eta: 0.9, tBearing: 0.1, ratio: 1, etaGear: 0.95, jCoupling: 1e-5,
       railSpan: a.railSpan, blockSpan: a.blockSpan, wx: 0, wy: a.offset, wz: a.height, hTool: a.height, hScrew: 40,
-      gfw: 1.5, gFsMin: 2, sf: p.sfMotor, jRatioMax: 10, fw: 1.2, fsMin: 2, dnMax: 70000, lifeReq: p.lifeReq
+      gfw: 1.5, gFsMin: 2, sf: sm.v, jRatioMax: 10, fw: 1.2, fsMin: 2, dnMax: 70000, lifeReq: p.lifeReq
     };
     const run = (screw, guide, motor) => {
       const [dia, lead, root_, pcd, ca, c0a] = SCREWS[screw], [gC, gC0] = GUIDES[guide], m = servo(motor);
@@ -44,28 +49,30 @@
     const guide = Object.keys(GUIDES).find((g) => run(best.screw, g, best.used).checks.filter((c) => ["gfs", "glife"].includes(c.key)).every((c) => c.ok)) || "HGH45CA";
     const r = run(best.screw, guide, best.used), m = servo(best.used), [dia, lead, root_, pcd, ca, c0a] = SCREWS[best.screw], [gC, gC0] = GUIDES[guide];
     const link = { mTool: mass, mWork: 0, angle: base.angle, stroke: a.stroke, vmax: a.v, ta: a.ta, td: a.ta, dwell: a.dwell, lead, dia, root: root_, pcd, screwLength: base.screwLength, lb: base.lb, ca, c0a, preload: 0.05 * ca,
-      railSpan: a.railSpan, blockSpan: a.blockSpan, wx: 0, wy: a.offset, wz: a.height, hTool: a.height, gC, gC0, guidePreset: "", jMotor: m.jMotor, pRated: m.pRated, nRated: m.nRated, tMax: Number(m.tMax.toFixed(2)), sf: p.sfMotor, lifeReq: p.lifeReq };
-    return { force: r.Fmax, nMotor: r.nMotor, Trms: r.Trms * p.sfMotor, Tpeak: r.Tpeak * p.sfMotor, size: "Vít " + best.screw + " · ray " + guide, motor: best.used,
+      railSpan: a.railSpan, blockSpan: a.blockSpan, wx: 0, wy: a.offset, wz: a.height, hTool: a.height, gC, gC0, guidePreset: "", jMotor: m.jMotor, pRated: m.pRated, nRated: m.nRated, tMax: Number(m.tMax.toFixed(2)), sf: sm.v, lifeReq: p.lifeReq };
+    return { sfUsed: sm.v, sfWhy: sm.why, force: r.Fmax, nMotor: r.nMotor, Trms: r.Trms * sm.v, Tpeak: r.Tpeak * sm.v, size: "Vít " + best.screw + " · ray " + guide, motor: best.used,
       checks: r.checks, link: "./motor-calculator.html#" + new URLSearchParams(link) };
   }
 
   function beltAxis(p, a, mass, vertical) {
+    const sm = motorSf(p, vertical);
     const base = { m: mass, mBelt: 0.3, angle: vertical ? 90 : 0, mu: 0.05, fExt: 0, stroke: a.stroke, v: a.v, ta: a.ta, dwell: a.dwell, type: a.belt, z1: a.z1, overhang: 200, width: "auto",
-      hours: 16, fAllow: 0, eta: 0.95, ratio: a.ratio, etaGear: 0.9, sf: p.sfMotor, jRatioMax: 10, motorType: "servo" };
+      hours: 16, fAllow: 0, eta: 0.95, ratio: a.ratio, etaGear: 0.9, sf: sm.v, jRatioMax: 10, motorType: "servo" };
     const found = BD.autoMotor(BD.linear, base, "servo"), name = found || servos[servos.length - 1], m = servo(name);
     const r = BD.linear({ ...base, ...m });
     const link = { tool: "linear", ...base, motor: name };
     ["motorType", "pRated", "nRated", "kMax", "jMotor"].forEach((k) => delete link[k]);
-    return { force: r.Te, nMotor: r.nMotor, Trms: r.Trms * p.sfMotor, Tpeak: r.Tpeak * p.sfMotor, size: a.belt + " rộng " + r.width + " mm · puly " + a.z1 + " răng · i=" + a.ratio, motor: name,
+    return { sfUsed: sm.v, sfWhy: sm.why, force: r.Te, nMotor: r.nMotor, Trms: r.Trms * sm.v, Tpeak: r.Tpeak * sm.v, size: a.belt + " rộng " + r.width + " mm · puly " + a.z1 + " răng · i=" + a.ratio, motor: name,
       checks: r.checks, link: "./belt-drive-calculator.html#" + new URLSearchParams(link) };
   }
 
   function cylinderAxis(p, a, mass, vertical) {
     const prof = D.trapezoid(a.stroke / 1000, a.v / 1000, a.ta);
     const F = vertical ? mass * (G + prof.a) : mass * (prof.a + 0.05 * G);
-    const Freq = F / a.eta, pick = pickBore(Freq, p.P), bore = pick || bores[bores.length - 1];
+    const load = a.etaMode === "manual" ? { v: a.eta, why: "Hệ số nhập tay." } : SF.cylinder(vertical ? "move" : "guide");
+    const Freq = F / load.v, pick = pickBore(Freq, p.P), bore = pick || bores[bores.length - 1];
     const E = 0.5 * mass * Math.pow(1.4 * a.stroke / 1000 / (prof.t1 + prof.t2 + prof.t3), 2);
-    return { force: F, Freq, bore, E, size: "Xylanh Ø" + bore + " (cần " + Freq.toFixed(0) + " N)",
+    return { sfUsed: load.v, sfWhy: load.why, force: F, Freq, bore, E, size: "Xylanh Ø" + bore + " (cần " + Freq.toFixed(0) + " N)",
       checks: [{ key: "thrust", label: "Cylinder thrust (lực đẩy xylanh)", value: Freq, limit: area(bore) * p.P, unit: "N", ok: !!pick, hint: "Tăng áp suất hoặc dùng 2 xylanh" }] };
   }
 
@@ -77,7 +84,8 @@
   }
 
   function rotaryStage(s_, j, items) {
-    const p = { ...j, sfMotor: s_.sfMotor };
+    const sm = motorSf(s_, j.rAxis === "horizontal");
+    const p = { ...j, sfMotor: sm.v };
     const th = p.angle * Math.PI / 180;
     const J = items.reduce((s, q) => s + q.m * ((q.a * q.a + q.b * q.b) / 12 + q.r * q.r) / 1e6, 0);
     const moment = Math.abs(items.reduce((s, q) => s + q.m * q.r / 1000, 0));
@@ -102,7 +110,7 @@
       return { s, checks: D.motorChecks({ nRated: m.nRated, sf: p.sfMotor, jRatioMax: 10 }, { nMotor, Trun: Tg / (p.rRatio * eta), Trms: s.Trms, Tpeak: s.Tpeak, inertiaRatio: JL / Jm, tRated: m.tRated, tMax: m.tMax }) };
     };
     const found = servos.find((m) => run(m).checks.every((c) => c.ok)), name = found || servos[servos.length - 1], r = run(name);
-    return { type: p.type, J, Tg, Ta, alpha, omega, time: p.rTime, Treq: (Tg + Ta) * p.sfMotor, E: 0.5 * J * omega * omega, bearing, mass, nMotor, motor: name, Trms: r.s.Trms * p.sfMotor, Tpeak: r.s.Tpeak * p.sfMotor, checks: r.checks };
+    return { sfUsed: sm.v, sfWhy: sm.why, type: p.type, J, Tg, Ta, alpha, omega, time: p.rTime, Treq: (Tg + Ta) * p.sfMotor, E: 0.5 * J * omega * omega, bearing, mass, nMotor, motor: name, Trms: r.s.Trms * p.sfMotor, Tpeak: r.s.Tpeak * p.sfMotor, checks: r.checks };
   }
 
   function compute(p) {
@@ -143,19 +151,27 @@
     const A = p.together ? Math.hypot(G + up + spin, side + spin) : Math.max(...alone);
 
     let tool;
+    const rotates = joints.some((q) => q.kind === "rot"), manual = p.sfGripMode === "manual";
+    const typed = { v: p.sfGrip, why: "Hệ số nhập tay." };
     if (vac) {
+      const method = p.vacStd === "smc" ? "smc" : "schmalz";
+      const sf = manual ? typed : SF.vacuum(method, p.surface, rotates, flipped);
       const flat = joints.filter((q) => q.kind === "x" || q.kind === "y").map((q) => q.a);
       const Ft = p.together ? side + spin : Math.max(0, spin, ...flat), Fn = G + Math.max(up, spin);
-      const F = flipped ? p.mWork / p.mu * A * p.sfGrip : p.mWork * (Fn + Ft / p.mu) * p.sfGrip;
+      // Required force by each maker's method, so the page can show both.
+      const byMethod = (m, s) => (m === "smc" ? p.mWork * G * s : flipped ? p.mWork / p.mu * A * s : p.mWork * (Fn + Ft / p.mu) * s);
+      const F = byMethod(method, sf.v), other = method === "smc" ? "schmalz" : "smc";
+      const alt = { method: other, F: byMethod(other, SF.vacuum(other, p.surface, rotates, flipped).v) };
       const dReq = Math.sqrt(4 * F / (p.pads * Math.PI * p.vac / 1000));
       const d = PN.PADS.find((q) => q >= dReq) || null;
-      tool = { type: "vacuum", F, dReq, d, A, flipped,
+      tool = { type: "vacuum", F, dReq, d, A, flipped, method, alt, sfUsed: sf.v, sfWhy: sf.why,
         checks: [{ key: "pad", label: "Vacuum pad size (cỡ giác hút)", value: dReq, limit: d || PN.PADS[PN.PADS.length - 1], unit: "mm", ok: !!d, hint: "Tăng số giác hút" }] };
     } else {
       const faces = p.tool === "clamp" ? 2 : p.fingers;
-      const F = p.sfGrip * p.mWork * A / (faces * p.mu);
+      const sf = manual ? typed : SF.grip(rotates);
+      const F = sf.v * p.mWork * A / (faces * p.mu);
       const bore = p.tool === "clamp" ? pickBore(F / p.etaClamp, p.P) : null;
-      tool = { type: p.tool, F, A, faces, bore,
+      tool = { type: p.tool, F, A, faces, bore, sfUsed: sf.v, sfWhy: sf.why,
         checks: p.tool === "clamp"
           ? [{ key: "clamp", label: "Clamp cylinder thrust (lực xylanh kẹp)", value: F / p.etaClamp, limit: area(bore || bores[bores.length - 1]) * p.P, unit: "N", ok: !!bore, hint: "Tăng ma sát ngàm, áp suất, hoặc đỡ đáy phôi" }]
           : [{ key: "grip", label: "Gripper force per finger (lực kẹp mỗi ngón)", value: F, limit: p.fSel, unit: "N", ok: F <= p.fSel, hint: "Chọn tay kẹp lớn hơn, ngàm ma sát cao hoặc ôm hình (form-fit)" }] };
@@ -179,6 +195,8 @@
 
     const checks = [...tool.checks.map((c) => ({ ...c, label: "Khớp 1 · " + c.label })), ...joints.flatMap((q) => q.checks.map((c) => ({ ...c, label: "Khớp " + q.no + " · " + c.label })))];
     const warnings = [];
+    if (vac && tool.method === "smc" && !manual && tool.alt.F > tool.F) warnings.push("Gia tốc lớn: tính theo Schmalz (có gia tốc) ra lực lớn hơn cách SMC, nên chọn theo giá trị lớn hơn.");
+    if (vac && tool.flipped) warnings.push("Pad bị lật tới thẳng đứng: nếu được, đổi bố trí để pad luôn nằm ngang hoặc thêm gờ đỡ phôi.");
     if (zs.some((q) => q.type !== "cylinder")) warnings.push("Trục Z: motor phải có phanh để không rơi tải khi mất điện.");
     if (zs.some((q) => q.type === "belt")) warnings.push("Trục đứng dùng đai: cần cơ cấu chống rơi khi đứt đai, hoặc đổi sang vít me.");
     if (!vac) warnings.push("Kẹp ma sát phải giữ được phôi khi mất khí: dùng van giữ áp hoặc tay kẹp có lò xo.");

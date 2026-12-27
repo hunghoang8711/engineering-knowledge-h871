@@ -53,7 +53,7 @@
       const r = C.compute(m.q);
       if (p.ratioMode === "auto") m.set.ratio = r.i;
       m.lock.push(["ratio", p.ratioMode === "auto"]);
-      return { r, p: m.q, set: m.set, lock: m.lock };
+      return { r, p: m.q, set: m.set, lock: m.lock, why: m.why };
     },
     note: "Giả thiết: tải phân bố đều, puly đặc, truyền động ở đầu kéo; chưa tính lực gạt phôi ngang, ma sát do sản phẩm tích đống trên đai đang chạy, moment do phanh.",
     tips: [

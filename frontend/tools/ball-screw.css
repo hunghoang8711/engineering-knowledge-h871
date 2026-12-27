@@ -63,3 +63,7 @@
 .ms-chain select{background:#0b1426;color:#e2e8f0;border:1px solid var(--line);border-radius:8px;padding:6px;font:inherit}
 .ms-btn{border:1px solid var(--line);border-radius:8px;background:var(--panel);color:#a5f3fc;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer}.ms-btn:disabled{opacity:.35;cursor:default}
 .ms-add{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}.ms-flow{margin:10px 0 0;color:#8ea3bb;font-size:13px}
+
+.ms-sf td{white-space:normal;text-align:left;vertical-align:top}
+.ms-sf td:nth-child(2){white-space:nowrap;font-weight:700}
+.sf-why{margin:2px 0 8px}

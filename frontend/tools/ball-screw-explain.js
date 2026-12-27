@@ -86,7 +86,7 @@
     preload: ["Không preload: 0. Preload nhẹ thường khoảng 2–5% Ca.", [[0, "không"], ["0.02ca", "2% Ca"], ["0.05ca", "5% Ca"]]],
     tBearing: ["Moment cản của cặp ổ đỡ và phớt, thường 0.05–0.3 N·m.", [[0.05], [0.1], [0.3]]],
     jCoupling: ["Tra catalog khớp nối / puly. Khớp nối cỡ nhỏ thường 0.05–0.5 kg·cm².", [[0.1], [0.3], [0.5]]],
-    sf: ["1.2–1.5 khi tải đã rõ; 2 khi tải chưa chắc chắn.", [[1.2], [1.5], [2]]],
+    sf: ["Auto: trục ngang 1.5, trục đứng hoặc nghiêng 2 (Oriental Motor khuyên 1.5–2 cho servo). Đổi số ở đây thì chọn mode Nhập tay.", [[1.2], [1.5], [2]]],
     jRatioMax: ["Đáp ứng nhanh ≤ 5; thông thường ≤ 10; chuyển động chậm có thể tới 30 (theo hãng motor).", [[5, "nhanh"], [10, "thường"], [30, "chậm"]]],
     fw: ["Êm, không va đập 1.0–1.2; thông thường 1.2–1.5; có va đập 1.5–2.0.", [[1.1, "êm"], [1.3, "thường"], [1.8, "va đập"]]],
     fsMin: ["Chạy êm 1–2; có va đập, rung 2–3.", [[1.5, "êm"], [2], [3, "va đập"]]],
@@ -147,7 +147,7 @@
       let v = value;
       if (typeof v === "string") v = Math.round(parseFloat(v) * Number($("ca").value));
       const b = el("button", "", v.toLocaleString("en-US") + (note ? " · " + note : "")); b.type = "button";
-      b.addEventListener("click", () => { $(id).value = v; $(id).dispatchEvent(new Event("input", { bubbles: true })); });
+      b.addEventListener("click", () => { if (id === "sf" && $("sfMode")) $("sfMode").value = "manual"; $(id).value = v; $(id).dispatchEvent(new Event("input", { bubbles: true })); });
       bar.append(b);
     });
     box.append(bar);

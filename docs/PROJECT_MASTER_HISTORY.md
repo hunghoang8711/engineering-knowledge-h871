@@ -1755,3 +1755,14 @@ The production URL was `/projects` (no `.html`).
 - Owner request: enter the overall principle first (joint 1 grip, joint 2 rotate, ...), then choose details per joint.
 - Top section builds the chain: joint 1 holds the product; up to 6 outer joints (rotary, Z, X, Y) can be added, removed and reordered. Masses accumulate in chain order; 3D model and motion sequence follow the chain. Asset version `20261227-ms2`.
 - Note: a `section` directly under `.main-content` is hidden by styles.css on Knowledge pages; use `div` for such panels.
+
+## 2026-12-27 — Safety factors chosen by application case
+- Owner request: the safety factor must follow the case (e.g. vacuum pad moving straight vs. on a 90° swivel), for every mechanism and formula.
+- New `tools/safety-core.js`; each factor has an Auto mode (field locked, reason shown) and a manual mode.
+- Vacuum: Schmalz method (S 1.5 smooth / 2 porous, rough, oily / 2.5 swivel) or SMC method (static weight x4 horizontal / x8 vertical). Pneumatic page gains load case IV (swivel).
+- Gripper and moving clamp: 4 straight motion (SMC), 6 with swivel, flip or sudden stop (H871 choice; SMC gives no number).
+- Cylinder load ratio: 0.5 moving, 0.7 guided horizontal, 0.7 static (SMC limits 0.5 / 1 / 0.7).
+- Motor torque: 1.5 horizontal, 2 incline, vertical or gravity rotary (Oriental Motor range 1.5-2; split by orientation is H871).
+- Fixture clamp: 2 / 2.5 / 3.5 by process (design practice, not a maker value).
+- Defaults changed: ball screw motor factor 1.2 -> 1.5; simulator grip factor 2 -> 4/6 and selected gripper force 100 -> 300 N. Values a user had changed before stay as manual.
+- Fixed: pneumatic page reload with `#tool=...` no longer drops typed values. Asset version `20261227-sf1`.

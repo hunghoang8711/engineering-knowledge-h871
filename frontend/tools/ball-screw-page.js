@@ -40,7 +40,7 @@
       ["nRated", "Rated speed (tốc độ định mức theo hãng)", "rpm", 3000, 1],
       ["tMax", "Max torque (moment cực đại)", "N·m", 7.16, 0.001]]],
     ["Design criteria (tiêu chuẩn đánh giá)", false, [
-      ["sf", "Safety factor (hệ số an toàn moment)", "", 1.2, 1], ["jRatioMax", "Inertia ratio limit (tỉ số quán tính cho phép)", "lần", 10, 1],
+      ["sf", "Safety factor (hệ số an toàn moment)", "", 1.5, 1], ["jRatioMax", "Inertia ratio limit (tỉ số quán tính cho phép)", "lần", 10, 1],
       ["fw", "Load factor f_w (hệ số tải: êm 1.0–1.2, rung 1.5–3)", "", 1.2, 1], ["fsMin", "Min. static safety factor (hệ số an toàn tĩnh tối thiểu)", "", 2, 1],
       ["dnMax", "DN limit (giới hạn DN của đai ốc)", "", 70000, 1000], ["lifeReq", "Required life (tuổi thọ yêu cầu)", "h", 20000, 1]]]
   ];
@@ -67,6 +67,7 @@
     if (title.startsWith("Linear guide")) g.append(el("p", "bs-legend", "Cấu hình tính: 2 ray, mỗi ray 2 block, trục vít nằm giữa. Dùng khối lượng, góc nghiêng, gia tốc và lực công tác đã nhập ở trên."),
       selectRow("guidePreset", "Block selection (chọn block HIWIN; kiểm tra lại catalog)", [["auto", "Auto (tự chọn block nhỏ nhất đạt)"], ...Object.keys(GUIDES).map((k) => [k, k]), ["", "Tự nhập C, C0 theo catalog khác"]], "auto"));
     if (title.startsWith("Motor")) g.append(selectRow("motorPreset", "Servo preset (chọn nhanh servo; giá trị điển hình)", [["", "Tự nhập"], ...Object.keys(MOTORS).map((k) => [k, k])], "750 W"));
+    if (title.startsWith("Design")) g.append(selectRow("sfMode", "Safety factor mode (cách lấy hệ số an toàn moment)", [["auto", "Auto theo góc trục"], ["manual", "Nhập tay"]], "auto"));
     fields.forEach(([key, label, unit, def, min, max, slider]) => {
       const row = el("div", "bs-field"), input = el("input"), name = el("span"), lab = el("label", "", label + " ");
       input.type = "number"; input.id = key; input.step = "any"; input.value = def; input.min = min; if (max != null) input.max = max;
@@ -88,7 +89,7 @@
     const input = $(key); if (!input) return; input.value = v;
     const r = form.querySelector('[data-for="' + key + '"]'); if (r) r.value = v;
   }
-  const KEYS = () => [...FIELDS.map((f) => f[0]), "mount", "guidePreset"];
+  const KEYS = () => [...FIELDS.map((f) => f[0]), "mount", "guidePreset", "sfMode"];
   const STORE = "h871:ballscrew";
   function restore() {
     let saved = location.hash.slice(1);
@@ -96,6 +97,8 @@
     const q = new URLSearchParams(saved);
     KEYS().forEach((k) => { if (q.has(k)) setValue(k, q.get(k)); });
     if (saved) $("motorPreset").value = "";
+    // Saved before the auto factor existed: a value the user had changed stays manual.
+    if (q.has("sf") && !q.has("sfMode") && Number(q.get("sf")) !== 1.2) $("sfMode").value = "manual";
     // Saved before block selection existed: the old default becomes Auto, other values stay as typed.
     if (saved && !q.has("guidePreset") && q.has("gC")) {
       const C = Number($("gC").value), C0 = Number($("gC0").value);
@@ -144,6 +147,12 @@
     // Gear efficiency only matters when there is a transmission (i ≠ 1).
     const direct = Number($("ratio").value) === 1;
     $("etaGear").disabled = direct; $("etaGear").closest(".bs-field").classList.toggle("bs-off", direct);
+    // Safety factor follows the axis angle unless typed by hand.
+    const manual = $("sfMode").value === "manual", s = manual ? { why: "Hệ số nhập tay." } : window.H871Safety.motor(Math.abs(Number($("angle").value)) > 5);
+    if (!manual) setValue("sf", s.v);
+    $("sf").readOnly = !manual;
+    form.querySelectorAll(".sf-why").forEach((x) => x.remove());
+    $("sf").closest(".bs-field").after(el("p", "bs-legend sf-why", s.why));
     const { p, bad } = read(), err = $("bs-error");
     err.hidden = !bad.length; $("bs-results").hidden = !!bad.length;
     if (bad.length) { err.textContent = "Kiểm tra lại giá trị: " + bad.join("; "); window.h871BS = null; X.update(); return; }
@@ -220,7 +229,7 @@
     render();
   });
   $("bs-reset").addEventListener("click", () => {
-    FIELDS.forEach(([k, , , d]) => setValue(k, d)); $("mount").value = "fixed-supported"; $("screwPreset").value = ""; $("guidePreset").value = "auto"; $("motorPreset").value = "750 W";
+    FIELDS.forEach(([k, , , d]) => setValue(k, d)); $("mount").value = "fixed-supported"; $("screwPreset").value = ""; $("guidePreset").value = "auto"; $("motorPreset").value = "750 W"; $("sfMode").value = "auto";
     history.replaceState(null, "", location.pathname); render();
   });
   $("bs-share").addEventListener("click", async (e) => {

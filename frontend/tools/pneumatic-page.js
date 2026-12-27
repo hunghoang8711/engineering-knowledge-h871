@@ -1,7 +1,7 @@
 /* Pneumatic calculator: form, locked results with "?" formulas, checks and charts for four tools. */
 (() => {
   "use strict";
-  const C = window.H871Pneu;
+  const C = window.H871Pneu, SF = window.H871Safety;
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; };
   const n = (v, d) => typeof v === "string" ? v : !Number.isFinite(v) ? "∞" : v.toLocaleString("en-US", { maximumFractionDigits: d != null ? d : Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2 });
@@ -34,6 +34,8 @@
           ], []],
         ["Selection (chọn xylanh)", [
           sel("bore", "Bore size (đường kính xylanh)", "auto", boreOptions),
+          sel("duty", "Duty (kiểu làm việc)", "move", [["move", "Xylanh trực tiếp di chuyển tải"], ["guide", "Đẩy ngang, tải trên ray dẫn hướng"], ["static", "Kẹp, ép tĩnh"]]),
+          sel("sfMode", "Load ratio mode (cách lấy hệ số tải)", "auto", [["auto", "Auto theo trường hợp"], ["manual", "Nhập tay"]]),
           num("eta", "Load ratio η (hệ số tải)", "", 0.5, 0.05, 1, ["Theo SMC: kẹp tĩnh ≤ 0.7; chuyển động ≤ 0.5; đẩy ngang có ray dẫn hướng ≤ 1.", [0.5, 0.7, 1]]),
           num("eAllow", "Allowable kinetic energy (động năng cho phép)", "J", 1, 0, null, ["Tra catalog theo bore và kiểu giảm chấn. Nhập 0 nếu dùng giảm chấn/stopper ngoài.", []])],
           ["FeReq", "FrReq", "dExact", "bore_", "Te", "Tr", "loadE", "E"]]
@@ -64,7 +66,7 @@
       groups: [
         ["Workpiece & motion (phôi và chuyển động)", [
           num("m", "Workpiece mass (khối lượng phôi)", "kg", 5, 0.001),
-          sel("lcase", "Load case (trường hợp tải)", "2", [["1", "I – pad nằm ngang, nâng thẳng đứng"], ["2", "II – pad nằm ngang, di chuyển ngang"], ["3", "III – pad thẳng đứng, nâng lên"]]),
+          sel("lcase", "Load case (trường hợp tải)", "2", [["1", "I – pad nằm ngang, nâng thẳng đứng"], ["2", "II – pad nằm ngang, di chuyển ngang"], ["3", "III – pad thẳng đứng, nâng lên"], ["4", "IV – xoay, lật phôi (ví dụ cơ cấu xoay 90°)"]]),
           num("vz", "Lift velocity (vận tốc nâng)", "mm/s", 500, 0), num("tz", "Lift accel time (thời gian tăng tốc nâng)", "s", 0.3, 0.02),
           num("vh", "Transfer velocity (vận tốc di chuyển ngang)", "mm/s", 1000, 0), num("th", "Transfer accel time (thời gian tăng tốc ngang)", "s", 0.3, 0.02)],
           ["av", "ah"]],
@@ -72,13 +74,16 @@
           num("vac", "Vacuum pressure (áp chân không)", "kPa", 60, 1, 99, ["Phôi kín khí thường dùng 60–70 kPa (ejector); phôi xốp chỉ đạt 20–40 kPa.", [40, 60, 70]]),
           num("n", "Number of pads (số pad)", "pcs", 4, 1), sel("pad", "Pad diameter (đường kính pad)", "auto", padOptions),
           num("mu", "Friction coefficient μ (hệ số ma sát)", "", 0.5, 0.05, 2, ["Ma sát giữa pad và phôi (theo Schmalz). Nên thử thực tế.", PADMU]),
-          num("sf", "Safety factor S (hệ số an toàn)", "", 2, 1, null, ["Schmalz: tối thiểu 1.5 với phôi nhẵn, kín; ≥ 2 với phôi xốp, nhám, dính dầu. Tay quay, đảo phôi nên 4.", [1.5, 2, 4]])],
+          sel("std", "Sizing method (cách tính)", "schmalz", [["schmalz", "Schmalz: tính gia tốc rồi nhân S"], ["smc", "SMC: trọng lượng tĩnh × 4 (ngang) hoặc × 8 (đứng)"]]),
+          sel("surface", "Workpiece surface (bề mặt phôi)", "smooth", [["smooth", "Nhẵn, kín khí"], ["rough", "Xốp, nhám hoặc dính dầu"]]),
+          sel("sfMode", "Safety factor mode (cách lấy hệ số an toàn)", "auto", [["auto", "Auto theo trường hợp"], ["manual", "Nhập tay"]]),
+          num("sf", "Safety factor S (hệ số an toàn)", "", 2, 1, null, ["Schmalz: ≥ 1.5 phôi nhẵn kín; ≥ 2 xốp, nhám, dính dầu; ≥ 2.5 khi xoay đảo phôi. SMC (trên trọng lượng tĩnh): 4 nâng ngang, 8 nâng đứng.", [1.5, 2, 2.5, 4, 8]])],
           ["F", "dReq", "d_", "Fpad", "total", "nReq"]]
       ],
       calc: {
         av: out("av", "Lift acceleration (gia tốc nâng)", "m/s²", ({ r }) => r.av, ["vz", "tz"], "Vận tốc nâng ÷ Thời gian tăng tốc", ({ p, r }) => `${n(p.vz / 1000)} ÷ ${n(p.tz)} = ${n(r.av)} m/s²`),
         ah: out("ah", "Transfer acceleration (gia tốc ngang)", "m/s²", ({ r }) => r.ah, ["vh", "th"], "Vận tốc ngang ÷ Thời gian tăng tốc", ({ p, r }) => `${n(p.vh / 1000)} ÷ ${n(p.th)} = ${n(r.ah)} m/s²`),
-        F: out("F", "Required holding force (lực giữ yêu cầu)", "N", ({ r }) => r.F, ["m", "av", "ah", "mu", "sf", "lcase"], "I: m × (g + a_nâng) × S ; II: m × (g + a_ngang ÷ μ) × S ; III: (m ÷ μ) × (g + a_nâng) × S", ({ p, r }) => p.lcase === "1" ? `${n(p.m)} × (9.81 + ${n(r.av)}) × ${n(p.sf)} = ${n(r.F)} N` : p.lcase === "2" ? `${n(p.m)} × (9.81 + ${n(r.ah)} ÷ ${n(p.mu)}) × ${n(p.sf)} = ${n(r.F)} N` : `(${n(p.m)} ÷ ${n(p.mu)}) × (9.81 + ${n(r.av)}) × ${n(p.sf)} = ${n(r.F)} N`),
+        F: out("F", "Required holding force (lực giữ yêu cầu)", "N", ({ r }) => r.F, ["m", "av", "ah", "mu", "sf", "lcase", "std"], "Schmalz I: m × (g + a_nâng) × S ; II: m × (g + a_ngang ÷ μ) × S ; III: (m ÷ μ) × (g + a_nâng) × S ; IV (xoay): (m ÷ μ) × (g + a lớn nhất) × S. SMC: m × g × S", ({ p, r }) => p.std === "smc" ? `${n(p.m)} × 9.81 × ${n(p.sf)} = ${n(r.F)} N` : p.lcase === "4" ? `(${n(p.m)} ÷ ${n(p.mu)}) × (9.81 + ${n(Math.max(r.av, r.ah))}) × ${n(p.sf)} = ${n(r.F)} N` : p.lcase === "1" ? `${n(p.m)} × (9.81 + ${n(r.av)}) × ${n(p.sf)} = ${n(r.F)} N` : p.lcase === "2" ? `${n(p.m)} × (9.81 + ${n(r.ah)} ÷ ${n(p.mu)}) × ${n(p.sf)} = ${n(r.F)} N` : `(${n(p.m)} ÷ ${n(p.mu)}) × (9.81 + ${n(r.av)}) × ${n(p.sf)} = ${n(r.F)} N`),
         dReq: out("dReq", "Required pad diameter (đường kính pad yêu cầu)", "mm", ({ r }) => r.dReq, ["F", "n", "vac"], "√(4 × Lực giữ ÷ (Số pad × π × Áp chân không))", ({ p, r }) => `√(4 × ${n(r.F)} ÷ (${n(p.n)} × π × ${n(p.vac / 1000, 3)})) = ${n(r.dReq)} mm`),
         d_: out("d_", "Selected pad (pad đang dùng)", "mm", ({ r }) => "Ø" + r.d, ["dReq", "pad"], "Auto: cỡ tiêu chuẩn nhỏ nhất ≥ đường kính yêu cầu", ({ r }) => `Ø${r.d}`),
         Fpad: out("Fpad", "Force per pad (lực hút 1 pad)", "N", ({ r }) => r.Fpad, ["d_", "vac"], "Áp chân không × π × D² ÷ 4", ({ p, r }) => `${n(p.vac / 1000, 3)} × π × ${r.d}² ÷ 4 = ${n(r.Fpad)} N`),
@@ -112,6 +117,7 @@
           num("mu", "Friction coefficient μ (hệ số ma sát)", "", 0.2, 0.05, 2, ["Ma sát giữa ngàm và phôi. SMC thường lấy 0.1–0.2; giá trị tham khảo, nên thử thực tế.", JAWMU]),
           num("e", "CG offset e (trọng tâm lệch khỏi đường kẹp)", "mm", 0, 0),
           num("rc", "Contact pad radius (bán kính mặt tiếp xúc ngàm)", "mm", 10, 1),
+          sel("sfMode", "Safety factor mode (cách lấy hệ số an toàn)", "auto", [["auto", "Auto theo trường hợp"], ["manual", "Nhập tay"]]),
           num("sf", "Safety factor (hệ số an toàn)", "", 4, 1, null, ["SMC: a = 4 cho vận chuyển thông thường; gia tốc lớn hoặc va đập lấy cao hơn.", [3, 4, 6]]),
           num("fSel", "Gripper force per finger (lực kẹp mỗi ngón của tay kẹp chọn)", "N", 300, 0, null, ["Tra đồ thị catalog theo áp suất cấp và khoảng cách điểm kẹp.", []])],
           ["F", "Fecc", "Fstatic", "multiple", "margin"]]
@@ -139,6 +145,8 @@
           num("Fm", "Process force (lực gia công / lực tác dụng)", "N", 80, 0), num("m", "Workpiece mass (khối lượng phôi)", "kg", 2, 0),
           num("mu1", "μ1 clamp pad – workpiece (ma sát đầu kẹp)", "", 0.2, 0.01, 2, ["Ma sát giữa đầu kẹp và phôi.", JAWMU]),
           num("mu2", "μ2 workpiece – table (ma sát mặt tựa)", "", 0.15, 0.01, 2, ["Ma sát giữa phôi và mặt tựa.", SLIDE]),
+          sel("proc", "Process (loại công việc)", "cutting", [["assembly", "Lắp ráp, kiểm tra"], ["cutting", "Cắt gọt liên tục"], ["impact", "Cắt gián đoạn, va đập, rung"]]),
+          sel("sfMode", "Safety factor mode (cách lấy hệ số an toàn)", "auto", [["auto", "Auto theo trường hợp"], ["manual", "Nhập tay"]]),
           num("sf", "Safety factor (hệ số an toàn)", "", 2.5, 1, null, ["Lắp ráp, kiểm tra: 1.5–2; gia công cắt gọt: 2.5–3; cắt gián đoạn, va đập: ≥ 3.", [1.5, 2.5, 3]])], ["Fc"]],
         ["Mechanism & cylinder (cơ cấu và xylanh)", [
           sel("mech", "Mechanism (cơ cấu kẹp)", "direct", [["direct", "Direct (xylanh ép trực tiếp)"], ["lever", "Lever (kẹp đòn bẩy)"], ["toggle", "Toggle (cơ cấu khuỷu)"]]),
@@ -243,12 +251,29 @@
   // Inputs a case does not use are locked (and not validated).
   const turns = (p) => p.kase === "swing" || p.kase === "flip", friction = (p) => p.grip === "friction";
   const USED = {
-    vacuum: { vz: (p) => p.lcase !== "2", tz: (p) => p.lcase !== "2", vh: (p) => p.lcase === "2", th: (p) => p.lcase === "2", mu: (p) => p.lcase !== "1" },
+    vacuum: { vz: (p) => p.std !== "smc" && p.lcase !== "2", tz: (p) => p.std !== "smc" && p.lcase !== "2", vh: (p) => p.std !== "smc" && (p.lcase === "2" || p.lcase === "4"), th: (p) => p.std !== "smc" && (p.lcase === "2" || p.lcase === "4"), mu: (p) => p.std !== "smc" && p.lcase !== "1", surface: (p) => p.std !== "smc" },
     gripper: { dir: (p) => p.kase !== "lift", v: (p) => !turns(p), vz: (p) => p.kase === "combined", td: (p) => p.kase !== "estop", tStop: (p) => p.kase === "estop",
       angle: turns, T: turns, R: turns, mu: friction, e: friction, rc: (p) => friction(p) && p.e > 0 },
     clamp: { mu1: (p) => p.kase === "slide", mu2: (p) => p.kase !== "lift", L1: (p) => p.mech === "lever", L2: (p) => p.mech === "lever", alpha: (p) => p.mech === "toggle", etaM: (p) => p.mech !== "direct" },
     rotary: { D: (p) => p.shape === "disc", a: (p) => p.shape === "plate", b: (p) => p.shape === "plate", kr: (p) => p.axis === "horizontal" }
   };
+  // Which input the case decides, per tool; the field is locked while its mode is "auto".
+  const AUTO = {
+    vacuum: ["sf", (p) => SF.vacuum(p.std, p.surface, p.lcase === "4", p.lcase === "3" || p.lcase === "4")],
+    gripper: ["sf", (p) => SF.grip(["estop", "swing", "flip"].includes(p.kase))],
+    cylinder: ["eta", (p) => SF.cylinder(p.duty === "guide" && Number($("angle").value) !== 0 ? "move" : p.duty)],
+    clamp: ["sf", (p) => SF.fixture(p.proc)]
+  };
+  function applyAuto() {
+    form.querySelectorAll(".sf-why").forEach((x) => x.remove());
+    if (!AUTO[tool]) return;
+    const [key, pick] = AUTO[tool], p = {};
+    ["std", "surface", "lcase", "kase", "duty", "proc", "sfMode"].forEach((k) => { if ($(k)) p[k] = $(k).value; });
+    const input = $(key), auto = p.sfMode !== "manual", s = auto ? pick(p) : { why: "Hệ số nhập tay." };
+    if (auto) input.value = s.v;
+    input.readOnly = auto;
+    input.closest(".bs-field").after(el("p", "bs-legend sf-why", s.why));
+  }
   const STORE = "h871:pneumatic:";
   const form = $("bs-form");
   let tool = "cylinder", open = null;
@@ -282,9 +307,13 @@
   function restore(query) {
     const q = new URLSearchParams(query);
     fields().forEach((f) => { if (q.has(f.k)) $(f.k).value = q.get(f.k); if (f.options && !$(f.k).value) $(f.k).value = f.def; });
+    // Saved before the auto factors existed: a value the user had changed stays manual.
+    const key = AUTO[tool]?.[0];
+    if (key && q.has(key) && !q.has("sfMode") && Number(q.get(key)) !== fields().find((f) => f.k === key).def) $("sfMode").value = "manual";
   }
   function read() {
     const p = {}, bad = [];
+    applyAuto();
     fields().forEach((f) => { const raw = $(f.k).value.trim(); p[f.k] = f.options ? raw : Number(raw); });
     fields().forEach((f) => {
       const input = $(f.k), used = USED[tool]?.[f.k]?.(p) ?? true;
@@ -307,7 +336,10 @@
     const checks = T.checks(p, r), fails = checks.filter((c) => !c.ok);
     const verdict = $("bs-verdict"); verdict.classList.toggle("ng", !!fails.length);
     verdict.replaceChildren(el("strong", "", fails.length ? "KHÔNG ĐẠT – " + fails.length + " hạng mục" : "ĐẠT – tất cả " + checks.length + " điều kiện"));
-    if (fails.length) { const ul = el("ul"); fails.forEach((c) => ul.append(el("li", "", c.label + ": " + c.hint))); verdict.append(ul); }
+    const notes = fails.map((c) => c.label + ": " + c.hint);
+    if (tool === "vacuum" && p.std === "smc" && C.vacuum({ ...p, std: "schmalz", sf: SF.vacuum("schmalz", p.surface, p.lcase === "4").v }).F > r.F) notes.push("Lưu ý: gia tốc lớn, tính theo Schmalz (có gia tốc) ra lực lớn hơn cách SMC; nên chọn theo giá trị lớn hơn.");
+    if (tool === "vacuum" && (p.lcase === "3" || p.lcase === "4")) notes.push("Lưu ý: nếu được, đổi bố trí để pad luôn nằm ngang (nâng từ trên xuống) hoặc thêm gờ đỡ phôi.");
+    if (notes.length) { const ul = el("ul"); notes.forEach((t) => ul.append(el("li", "", t))); verdict.append(ul); }
     $("bs-tiles").replaceChildren(...T.tiles.map((id) => {
       const c = T.calc[id], t = el("div", "bs-tile"), name = el("span", "", c.label + " ");
       name.append(helpButton(id, c.label)); t.append(name, el("strong", "", n(c.v(state))), el("small", "", c.unit)); return t;
@@ -344,7 +376,7 @@
     chips.forEach((chip) => {
       const [v, note] = Array.isArray(chip) ? chip : [chip];
       const b = el("button", "", note ? v + " · " + note : String(v)); b.type = "button";
-      b.addEventListener("click", () => { $(id).value = v; $(id).dispatchEvent(new Event("input", { bubbles: true })); });
+      b.addEventListener("click", () => { if (AUTO[tool]?.[0] === id) $("sfMode").value = "manual"; $(id).value = v; $(id).dispatchEvent(new Event("input", { bubbles: true })); });
       bar.append(b);
     });
     box.append(bar);
@@ -372,6 +404,8 @@
     document.querySelectorAll("[data-tool]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tool === tool)));
     build();
     let saved = query;
+    // "#tool=…" alone only picks the tab; keep the typed values.
+    if (saved && [...new URLSearchParams(saved).keys()].every((k) => k === "tool")) saved = "";
     if (!saved) { try { saved = localStorage.getItem(STORE + tool) || ""; } catch (e) { saved = ""; } }
     restore(saved);
     render();
