@@ -12,7 +12,7 @@ Luồng: trình duyệt → `ai-gateway` (kiểm tra quyền, xếp hàng) → `
 
 ## Secrets (Edge Functions)
 Dùng lại: `GEMINI_API_KEY`, `H871_QUEUE_WORKER_SECRET`, `H871_GEMINI_DATA_PROCESSING_APPROVED`.
-Tuỳ chọn: `H871_AI_MODE=background` (mặc định direct), `H871_AI_MODELS_STANDARD`, `H871_AI_MODELS_DEEP` (danh sách cách nhau bằng dấu phẩy), `H871_AI_PLAN=paid`.
+Tuỳ chọn: `H871_AI_MODE=background` (mặc định direct; Deep analysis luôn chạy background), `H871_AI_MODELS_STANDARD`, `H871_AI_MODELS_DEEP` (danh sách cách nhau bằng dấu phẩy), `H871_AI_PLAN=paid`.
 `GEMINI_MODEL` cũ không còn được luồng mới sử dụng.
 
 ## Gói trả phí

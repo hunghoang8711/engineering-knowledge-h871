@@ -92,3 +92,11 @@ Deno.test("second direct attempt uses the fallback model", async () => {
   await t.run();
   assertEquals(t.events, [["finish", "succeeded", "gemini-3.6-flash", null]]);
 });
+Deno.test("a resumed job records the model Google actually ran", async () => {
+  const t = setup(
+    [new Response(JSON.stringify({ status: "completed", model: "models/gemini-3.6-flash", output_text: good }))],
+    { depth: "deep", mode: "background", attempt_count: 1, interaction_id: "i1" },
+  );
+  await t.run();
+  assertEquals(t.events, [["finish", "succeeded", "gemini-3.6-flash", null]]);
+});

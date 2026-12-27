@@ -66,8 +66,10 @@ export async function runJob(job: Job, task: AiTask, deps: Deps): Promise<void> 
       await deps.sleep(POLL_MS);
       const outcome = await gemini.poll(deps.apiKey, interactionId, deps.fetcher);
       if (outcome.kind === "pending") continue;
-      await record(model, "background", outcome, since);
-      if (outcome.kind === "ok") return await complete(outcome.text, model);
+      // A resumed job may have been submitted with a fallback; trust Google's answer.
+      const used = (outcome.kind === "ok" && outcome.model?.replace(/^models\//, "")) || model;
+      await record(used, "background", outcome, since);
+      if (outcome.kind === "ok") return await complete(outcome.text, used);
       return await retry("GEMINI_INTERACTION_FAILED", 10, "background",
         `Gemini không hoàn tất phân tích (${model}: ${outcome.detail}). Hãy thử lại sau.`);
     }

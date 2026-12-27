@@ -6,7 +6,7 @@ export interface Request {
   schema: Record<string, unknown>; thinking: string;
 }
 export type Outcome =
-  | { kind: "ok"; text: string; status: number; inputTokens?: number; outputTokens?: number }
+  | { kind: "ok"; text: string; status: number; inputTokens?: number; outputTokens?: number; model?: string }
   | { kind: "pending"; interactionId: string; status: number }
   // next = try the following model; quota/busy/timeout = transient; fatal = do not retry.
   | { kind: "quota" | "busy" | "timeout" | "next" | "fatal" | "bad_output"; status: number; detail: string };
@@ -106,7 +106,7 @@ export async function poll(key: string, interactionId: string, fetcher: Fetcher 
     .filter((p: any) => p?.type === "text").map((p: any) => p.text).join("") || res.data.output_text || "";
   if (!output) return { kind: "bad_output", status: 200, detail: "EMPTY_OUTPUT" };
   return {
-    kind: "ok", text: output, status: 200,
+    kind: "ok", text: output, status: 200, model: res.data.model,
     inputTokens: res.data.usage?.total_input_tokens, outputTokens: res.data.usage?.total_output_tokens,
   };
 }
