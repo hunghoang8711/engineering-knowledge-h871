@@ -9,6 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="./supabase-config.js"></script>
+<script src="./tools/time-chart-view.js?v=20261227-tc1"></script>
 <style>
 html,body{min-height:100%;} .uv-page{display:grid;gap:16px;min-width:0}.uv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}.uv-actions{display:flex;gap:8px;flex-wrap:wrap}.uv-btn{border:1px solid #38516b;border-radius:8px;background:#16283d;color:#dceafa;padding:9px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.uv-btn.primary{background:#0e5368;border-color:#16758b;color:#e5fbff}.uv-panel{padding:16px;border:1px solid #293f56;border-radius:13px;background:#101d2e;min-width:0}.uv-panel h2{font-size:15px;margin:0 0 8px;color:#edf6ff}.uv-note{font-size:11px;color:#9fb3c9;line-height:1.6;margin:6px 0}.uv-status{font-size:12px;color:#9fb3c9;min-height:20px}.uv-status.error{color:#fca5a5}.uv-editor-shell{height:680px;min-height:520px;overflow:hidden;border:1px solid #38516b;border-radius:10px;background:#fff}.uv-editor-shell #app{height:100%;width:100%}.uv-checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.uv-check{padding:12px;border:1px solid #2c4259;border-radius:9px;background:#0c1929}.uv-check strong{display:block;color:#e7f4ff;font-size:12px}.uv-check span{display:block;color:#9fb3c9;font-size:11px;margin-top:5px;line-height:1.5}.uv-callout{border-left:3px solid #d49a42;padding:8px 12px;background:#292315;border-radius:5px;color:#f4d9a4;font-size:11px;line-height:1.6}.tc-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.tc-summary{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.tc-stat{padding:9px 12px;border:1px solid #2c4259;border-radius:8px;background:#0c1929;color:#dceafa;font-size:12px}.tc-stat strong{display:block;font-size:16px;color:#fff;margin-bottom:2px}.tc-chart{display:grid;gap:8px;overflow-x:auto}.tc-axis,.tc-row{display:grid;grid-template-columns:minmax(150px,220px) minmax(280px,1fr) 90px;gap:10px;align-items:center;min-width:560px}.tc-axis{font-size:10px;color:#9fb3c9;padding-bottom:5px;border-bottom:1px solid #38516b}.tc-axis-track{display:flex;justify-content:space-between}.tc-label{min-width:0}.tc-label strong{display:block;color:#e7f4ff;font-size:12px;overflow-wrap:anywhere}.tc-label span{display:block;color:#91a8c1;font-size:10px;margin-top:3px;overflow-wrap:anywhere}.tc-track{height:26px;position:relative;border-radius:5px;background:repeating-linear-gradient(90deg,#1b2b40 0,#1b2b40 calc(10% - 1px),#30435b calc(10% - 1px),#30435b 10%);overflow:hidden}.tc-bar{position:absolute;top:3px;height:20px;min-width:3px;border-radius:4px;display:flex;align-items:center;justify-content:center;padding:0 5px;box-sizing:border-box;color:#07111e;font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden}.tc-duration{text-align:right;color:#cbd5e1;font-size:11px;font-variant-numeric:tabular-nums}.tc-cluster-colors{border-top:1px solid #293f56;margin-top:18px;padding-top:14px;display:grid;gap:10px}.tc-cluster-colors h3,.tc-cluster-filters h3{font-size:13px;color:#edf6ff;margin:0}.tc-color-grid{display:flex;gap:9px;flex-wrap:wrap}.tc-color-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #2c4259;border-radius:8px;background:#0c1929;color:#dceafa;font-size:11px}.tc-color-item input[type=color]{width:30px;height:26px;padding:1px;border:1px solid #52677e;border-radius:5px;background:transparent;cursor:pointer}.tc-cluster-filters{border:1px solid #293f56;border-radius:9px;margin:12px 0;padding:12px;display:grid;gap:10px;background:#0c1929}.tc-filter-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.tc-filter-actions{display:flex;gap:6px;flex-wrap:wrap}.tc-filter-actions button{border:1px solid #38516b;border-radius:6px;background:#16283d;color:#cfe1f3;padding:5px 9px;font:inherit;font-size:10px;cursor:pointer}.tc-filter-grid{display:flex;gap:8px;flex-wrap:wrap}.tc-filter-item{display:flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #2c4259;border-radius:7px;background:#101d2e;color:#dceafa;font-size:11px;cursor:pointer}.tc-filter-item input{accent-color:#38bdf8;margin:0}.tc-empty{padding:18px;border:1px dashed #38516b;border-radius:9px;color:#9fb3c9;font-size:12px;line-height:1.6}.tc-mapping-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.tc-map-field{display:grid;gap:6px;min-width:0}.tc-map-field label{font-size:11px;color:#cbd5e1;font-weight:700}.tc-map-field input{width:100%;box-sizing:border-box;background:#091321;border:1px solid #38516b;border-radius:7px;padding:9px 10px;color:#e5edf7;font:12px inherit}.tc-map-field small{font-size:10px;color:#91a8c1}.tc-map-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}@media(max-width:760px){.tc-mapping-grid{grid-template-columns:1fr 1fr}}
 .tc-label{position:relative;padding-right:22px}.tc-cycle-menu-wrap{position:absolute;top:-3px;right:-2px;z-index:12}.tc-cycle-menu-toggle{width:20px;height:22px;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:5px;background:transparent;color:#9fb3c9;font-size:17px;line-height:1;cursor:pointer}.tc-cycle-menu-toggle{transition:background .14s ease,border-color .14s ease,color .14s ease,box-shadow .14s ease}.tc-cycle-menu-toggle[aria-expanded="true"]{background:#20344b;border-color:#52677e;color:#f1f5f9;box-shadow:0 0 0 2px rgba(148,163,184,.12);outline:none}.tc-cycle-menu{position:absolute;top:24px;right:0;min-width:158px;padding:4px;border:1px solid #52677e;border-radius:7px;background:#101d2e;box-shadow:0 8px 22px rgba(0,0,0,.35);z-index:20}.tc-cycle-menu[hidden]{display:none}.tc-cycle-menu button{display:block;width:100%;padding:7px 9px;border:0;border-radius:4px;background:transparent;color:#dceafa;text-align:left;font:inherit;font-size:10px;white-space:nowrap;cursor:pointer}.tc-cycle-menu button:hover:not(:disabled){background:#263b52}.tc-cycle-menu button:disabled{color:#64748b;cursor:not-allowed}.tc-row{position:relative}.tc-row.cycle-range-highlight-row:before{content:'';position:absolute;left:0;top:1px;bottom:1px;width:var(--cycle-bridge-width,0px);background:rgba(203,213,225,.10);border-top:1px solid rgba(203,213,225,.22);border-bottom:1px solid rgba(203,213,225,.22);pointer-events:none;z-index:0}.tc-row.cycle-range-highlight-row>*{position:relative;z-index:1}.tc-cycle-l-vertical{position:absolute;width:1px;background:rgba(203,213,225,.72);box-shadow:0 0 0 1px rgba(203,213,225,.08);pointer-events:none;z-index:4}.tc-row.cycle-end-row .tc-label{border-right:1px solid rgba(203,213,225,.2)}
@@ -79,7 +80,19 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
 \n.tc-dependency-details{margin:10px 0;border:1px solid #293f56;border-radius:8px;background:#0c1929;overflow:hidden}.tc-dependency-details>summary{display:flex;align-items:center;gap:8px;padding:10px 12px;color:#dceafa;font-size:12px;font-weight:700;cursor:pointer;list-style:none;user-select:none}.tc-dependency-details>summary::-webkit-details-marker{display:none}.tc-dependency-details>summary:before{content:"▸";color:#8fb4d4;font-size:13px;transition:transform .15s ease}.tc-dependency-details[open]>summary:before{transform:rotate(90deg)}.tc-dependency-details>summary:hover{background:#14263a}.tc-dependency-details>summary:focus-visible{outline:2px solid #38bdf8;outline-offset:-2px}.tc-dependency-details #logic-dependency-list{padding:0 12px 12px}\n</style>
 <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg?v=20261110-crop1" sizes="any">
   <link rel="apple-touch-icon" href="./assets/brand/logo.png?v=20261109-logo2">
-  </head>
+  <style>
+.tc-viewbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.tc-viewbar button{border:1px solid #38516b;background:#0c1929;color:#dceafa;border-radius:7px;padding:7px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.tc-viewbar button[aria-pressed="true"]{background:#0e5368;border-color:#38bdf8}
+.tc-repeat{margin:0 0 10px;padding:9px 12px;border:1px solid #38516b;border-radius:8px;background:#0c1929;font-size:13px;color:#dceafa}.tc-repeat.warn{border-color:#f59e0b;background:#2a200c}
+.tc-chart{max-height:75vh}.tc-chart .tc-axis{z-index:8}
+.tc-cycle-dimension.mismatch span{border-color:#f59e0b;color:#fcd34d}
+.tc-chart.tc-lanes .tc-axis,.tc-chart.tc-lanes .tc-row{grid-template-columns:170px minmax(560px,1fr);min-width:760px}
+.tc-chart.tc-lanes .tc-row{padding:9px 0}.tc-lane-label strong{display:block;font-size:13px;color:#edf6ff}.tc-lane-label span{font-size:11px;color:#9fb3c9}
+.tc-lanes .tc-bar.clash{box-shadow:0 0 0 2px #ff5d5d}
+.tc-repeat-line{position:absolute;top:-9px;bottom:-9px;border-left:2px dashed #e5e7eb;opacity:.55;pointer-events:none}
+.tc-dependency-overlay .tc-dependency-halo{fill:none;stroke:#101d2e;stroke-width:4.5}.tc-dependency-overlay .tc-dependency-path{stroke:#c3d0de;stroke-width:1.6;stroke-dasharray:5 3;opacity:.9}.tc-dependency-overlay .tc-dependency-path.formula{stroke:#7fd4f5;stroke-dasharray:5 3;opacity:.9}.tc-dependency circle{fill:#c3d0de}.tc-dependency.formula circle{fill:#7fd4f5}.tc-dependency-overlay.focused g{opacity:.14}.tc-dependency-overlay.focused g.active{opacity:1}.tc-dependency-overlay.focused g.active .tc-dependency-path{stroke-width:2.4}
+.h871-export .tc-chart{max-height:none!important}.h871-export .tc-viewbar{display:none}.h871-export .tc-repeat{background:#fff!important;color:#17212b!important}.h871-export .tc-lane-label strong{color:#17212b!important}.h871-export .tc-dependency-halo{stroke:#fff!important}.h871-export .tc-dependency-path{stroke:#64748b!important}.h871-export .tc-dependency-path.formula{stroke:#2b7fa6!important}
+</style>
+</head>
 <body data-start-tab="knowledge">
 <div class="app-shell">
 <aside class="sidebar">
@@ -890,6 +903,23 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
       return '<div class="tc-row'+rowClass+'" data-source-row="'+r.sourceRow+'"><div class="tc-label'+(startRecord&&(r.sourceRow===startRecord.sourceRow||(endRecord&&r.sourceRow>startRecord.sourceRow&&r.sourceRow<=endRecord.sourceRow))?' cycle-in-window':'')+'"><strong>'+escapeHtml(r.mechanism)+'</strong><span>'+escapeHtml(r.operation)+'</span>'+menu+'</div><div class="tc-value">'+fmt(r.start)+' s</div><div class="tc-value duration">'+fmt(r.duration)+' s</div><div class="tc-value">'+fmt(r.end)+' s</div><div class="tc-track'+(inCycleRow?' cycle-range-track':'')+'">'+grid+cycleWindow+gapHtml+bar+'</div></div>';
     }).join('');
   }
+  let chartViewMode=(()=>{try{return localStorage.getItem('h871.timeChartView')==='lanes'?'lanes':'rows';}catch(_){return 'rows';}})();
+  function renderTimelineLanes(visible,all,repeat,min,span,fmt,ticks) {
+    const pct=t=>Math.max(0,Math.min(100,(t-min)/span*100));
+    const share=H871TimeChart.busyShare(all,repeat);
+    const grid=ticks.map(t=>'<i class="tc-gridline '+(Math.abs(t)<1e-9?'zero':Number.isInteger(t)?'major':'')+'" style="left:'+pct(t)+'%"></i>').join('');
+    let boundaries='';
+    if(repeat)for(let t=repeat.start+repeat.period,n=0;t<min+span-1e-6&&n<200;t+=repeat.period,n++)boundaries+='<i class="tc-repeat-line" style="left:'+pct(t)+'%"></i>';
+    return [...new Set(visible.map(r=>r.mechanism))].map(name=>{
+      const own=visible.filter(r=>r.mechanism===name),layout=H871TimeChart.stack(own);
+      const bars=own.map(r=>{
+        const left=pct(r.start),width=Math.max(0.3,pct(r.end)-left),clash=layout.clash.has(r.sourceRow);
+        return '<div class="tc-bar'+(clash?' clash':'')+'" tabindex="0" role="img" aria-label="'+escapeHtml(r.operation)+', Cluster '+escapeHtml(name)+', Start '+fmt(r.start)+' seconds, End '+fmt(r.end)+' seconds'+(clash?', overlaps another operation':'')+'" data-cluster="'+escapeHtml(name)+'" data-operation="'+escapeHtml(r.operation)+'" data-start="'+r.start+'" data-duration="'+r.duration+'" data-end="'+r.end+'" data-remark="'+escapeHtml(r.remark||'')+'" data-source-row="'+r.sourceRow+'" style="left:'+left+'%;width:'+Math.min(width,100-left)+'%;top:'+(5+layout.level.get(r.sourceRow)*28)+'px;height:22px;background:'+colorForMechanism(name)+'">'+(width>2.4?fmt(r.duration):'')+'</div>';
+      }).join('');
+      const note=[share.has(name)?'bận '+Math.round(share.get(name)*100)+'% chu kỳ':'',layout.clash.size?'⚠ có thao tác chồng giờ':''].filter(Boolean).join(' · ');
+      return '<div class="tc-row"><div class="tc-lane-label"><strong>'+escapeHtml(name)+'</strong><span>'+note+'</span></div><div class="tc-track" style="height:'+(4+layout.count*28)+'px">'+grid+boundaries+bars+'</div></div>';
+    }).join('');
+  }
   function showActivityTooltip(bar,x,y) {
     const tip=document.getElementById('tc-smart-tooltip');
     if(!tip)return;
@@ -1412,9 +1442,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     const chart=document.getElementById('tc-chart-viewport');
     if(!chart)return;
     chart.querySelector('.tc-dependency-overlay')?.remove();
-    chart.style.paddingBottom='';
-    const rows=[...chart.querySelectorAll('.tc-row[data-source-row]')];
-    const rowIndex=new Map(rows.map((row,index)=>[Number(row.dataset.sourceRow),index]));
+    const rowIndex=new Set([...chart.querySelectorAll('.tc-bar[data-source-row]')].map(bar=>Number(bar.dataset.sourceRow)));
     const recordIndex=new Map(records.map((record,index)=>[record.sourceRow,index]));
     const recordBySource=new Map(records.map(record=>[record.sourceRow,record]));
     const tolerance=0.01;
@@ -1427,78 +1455,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
       return !(adjacent&&continuous);
     });
     if(!edges.length)return;
-    const chartRect=chart.getBoundingClientRect();
-    const rowInfo=new Map();
-    rows.forEach(row=>{
-      const bar=row.querySelector('.tc-bar'),track=row.querySelector('.tc-track');
-      if(!bar||!track)return;
-      const br=bar.getBoundingClientRect(),tr=track.getBoundingClientRect(),key=Number(row.dataset.sourceRow);
-      rowInfo.set(key,{
-        index:rowIndex.get(key),
-        left:br.left-chartRect.left+chart.scrollLeft,
-        right:br.right-chartRect.left+chart.scrollLeft,
-        center:(br.left+br.right)/2-chartRect.left+chart.scrollLeft,
-        top:br.top-chartRect.top+chart.scrollTop,
-        y:(br.top+br.bottom)/2-chartRect.top+chart.scrollTop,
-        trackLeft:tr.left-chartRect.left+chart.scrollLeft,
-        trackRight:tr.right-chartRect.left+chart.scrollLeft
-      });
-    });
-    const firstTrack=chart.querySelector('.tc-track');
-    if(!firstTrack)return;
-    const trackRect=firstTrack.getBoundingClientRect();
-    const trackLeft=trackRect.left-chartRect.left+chart.scrollLeft;
-    const trackRight=trackRect.right-chartRect.left+chart.scrollLeft;
-    const bars=rows.map(row=>{
-      const bar=row.querySelector('.tc-bar');
-      if(!bar)return null;
-      const r=bar.getBoundingClientRect();
-      return{left:r.left-chartRect.left+chart.scrollLeft,right:r.right-chartRect.left+chart.scrollLeft};
-    });
-    const incomingLaneCount=new Map(),usedRails=[],paths=[];
-    edges.forEach(edge=>{
-      const from=rowInfo.get(Number(edge.from)),to=rowInfo.get(Number(edge.to));
-      if(!from||!to)return;
-      const direction=to.center>=from.center?1:-1;
-      const sourceX=direction>0?from.right:from.left;
-      const targetX=direction>0?to.left:to.right;
-      const sourceExit=sourceX+direction*14;
-      const targetEntry=targetX-direction*11;
-      const low=Math.min(from.index,to.index),high=Math.max(from.index,to.index);
-      const obstacles=bars.slice(low+1,high).filter(Boolean);
-      const minRail=trackLeft+5,maxRail=trackRight-5;
-      const candidates=[sourceExit,sourceExit+direction*10,targetEntry-direction*8,targetEntry,trackLeft+8,trackRight-8];
-      obstacles.forEach(o=>candidates.push(o.left-8,o.right+8));
-      const unique=[...new Set(candidates.map(x=>Math.round(x*10)/10))];
-      const valid=unique.filter(x=>
-        x>=minRail&&x<=maxRail&&
-        direction*(x-sourceX)>=10&&
-        !obstacles.some(o=>x>o.left-5&&x<o.right+5)
-      );
-      let rail=null,best=Infinity;
-      valid.forEach(x=>{
-        const length=Math.abs(x-sourceX)+Math.abs(x-targetEntry);
-        const congestion=usedRails.reduce((sum,v)=>sum+Math.max(0,24-Math.abs(v-x))*3,0);
-        const score=length+congestion;
-        if(score<best){best=score;rail=x;}
-      });
-      if(rail===null){
-        const left=trackLeft-8,right=trackRight+8;
-        rail=Math.abs(sourceX-left)+Math.abs(targetEntry-left)<=Math.abs(sourceX-right)+Math.abs(targetEntry-right)?left:right;
-      }
-      usedRails.push(rail);
-      const laneIndex=incomingLaneCount.get(Number(edge.to))||0;
-      incomingLaneCount.set(Number(edge.to),laneIndex+1);
-      const approachY=to.top-3-laneIndex*3;
-      const d='M '+sourceX+' '+from.y+' H '+rail+
-        ' V '+approachY+' H '+targetEntry+' V '+to.y+' H '+targetX;
-      const formula=edge.type==='formula';
-      paths.push('<path class="tc-dependency-path'+(formula?' formula':'')+'" d="'+d+'" marker-end="url(#tc-dependency-arrow)" data-from="'+edge.from+'" data-to="'+edge.to+'"></path>');
-    });
-    if(!paths.length)return;
-    const width=Math.max(chart.scrollWidth,chart.clientWidth,trackRight+12);
-    const height=Math.max(chart.scrollHeight,chart.clientHeight);
-    chart.insertAdjacentHTML('beforeend','<svg class="tc-dependency-overlay" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'" aria-hidden="true"><defs><marker id="tc-dependency-arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L6,3 L0,6 Z" fill="#91a4b7"></path></marker></defs>'+paths.join('')+'</svg>');
+    H871TimeChart.drawArrows(chart,edges);
   }
   function renderTimeChart() {
     const target=document.getElementById('time-chart-output');
@@ -1534,13 +1491,19 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     const shownIdleCount=records.filter(r=>selectedClusters.has(r.mechanism)&&idleShownClusters.has(r.mechanism)&&idleGapsBySourceRow.has(r.sourceRow)).length;
     const fmt=n=>Number(n.toFixed(2)).toString();
     const gridTicks=buildGridTicks(min,max);
-    const cycleStartAxis=lastBaselineRecords.find(x=>x.sourceRow===cycleBoundarySelection.startSourceRow),cycleEndAxis=lastBaselineRecords.find(x=>x.sourceRow===cycleBoundarySelection.endSourceRow),axisCycleValid=cycleStartAxis&&cycleEndAxis&&cycleEndAxis.end>cycleStartAxis.start,axisCycleLeft=axisCycleValid?Math.max(0,Math.min(100,(cycleStartAxis.start-min)/span*100)):0,axisCycleRight=axisCycleValid?Math.max(axisCycleLeft,Math.min(100,(cycleEndAxis.end-min)/span*100)):0,axisCycleWidth=axisCycleRight-axisCycleLeft,cycleDuration=axisCycleValid?cycleEndAxis.end-cycleStartAxis.start:0,dimension=axisCycleValid?'<div class="tc-cycle-dimension" style="left:'+axisCycleLeft+'%;width:'+axisCycleWidth+'%"><span>↔ '+fmt(cycleDuration)+' s Cycle CT</span><div class="dim-line"></div></div>':'';
-    const axis='<div class="tc-axis"><div class="tc-axis-operation">Operation (Excel order)</div><div class="tc-col-heading">Start</div><div class="tc-col-heading">Duration</div><div class="tc-col-heading">End</div><div class="tc-axis-track">'+gridTicks.map(t=>'<span class="tc-tick-label '+(Math.abs(t)<1e-9?'zero':Number.isInteger(t)?'major':'')+'" style="left:'+((t-min)/span*100)+'%">'+fmt(t)+' s</span>').join('')+dimension+'</div></div>';
+    const cycleStartAxis=lastBaselineRecords.find(x=>x.sourceRow===cycleBoundarySelection.startSourceRow),cycleEndAxis=lastBaselineRecords.find(x=>x.sourceRow===cycleBoundarySelection.endSourceRow),axisCycleValid=cycleStartAxis&&cycleEndAxis&&cycleEndAxis.end>cycleStartAxis.start,axisCycleLeft=axisCycleValid?Math.max(0,Math.min(100,(cycleStartAxis.start-min)/span*100)):0,axisCycleRight=axisCycleValid?Math.max(axisCycleLeft,Math.min(100,(cycleEndAxis.end-min)/span*100)):0,axisCycleWidth=axisCycleRight-axisCycleLeft,cycleDuration=axisCycleValid?cycleEndAxis.end-cycleStartAxis.start:0,repeat=H871TimeChart.detectRepeat(records),mismatch=!!(repeat&&axisCycleValid&&Math.abs(cycleDuration-repeat.period)>0.05),dimension=axisCycleValid?'<div class="tc-cycle-dimension'+(mismatch?' mismatch':'')+'" style="left:'+axisCycleLeft+'%;width:'+axisCycleWidth+'%"><span>↔ '+fmt(cycleDuration)+(mismatch?' s · khoảng đã chọn':' s Cycle CT')+'</span><div class="dim-line"></div></div>':'';
+    const lanes=chartViewMode==='lanes';
+    const viewBar='<div class="tc-viewbar" role="group" aria-label="Time Chart view"><button type="button" data-chart-view="rows" aria-pressed="'+!lanes+'">Theo thứ tự Excel</button><button type="button" data-chart-view="lanes" aria-pressed="'+lanes+'">Theo thiết bị (làn)</button></div>';
+    const repeatBar=repeat?'<div class="tc-repeat'+(mismatch?' warn':'')+'"><strong>Cycle time (chu kỳ lặp): '+fmt(repeat.period)+' s</strong> · suy ra từ '+repeat.matched+' thao tác lặp lại.'+(mismatch?' ⚠ Khoảng Start–End đang chọn là '+fmt(cycleDuration)+' s, không phải một chu kỳ.':'')+'</div>':'<div class="tc-repeat">Chưa thấy thao tác lặp lại, nên chưa tự tính được cycle time.</div>';
+    const headings=lanes?'<div class="tc-axis-operation">Thiết bị · % thời gian bận</div>':'<div class="tc-axis-operation">Operation (Excel order)</div><div class="tc-col-heading">Start</div><div class="tc-col-heading">Duration</div><div class="tc-col-heading">End</div>';
+    const axis='<div class="tc-axis">'+headings+'<div class="tc-axis-track">'+gridTicks.map(t=>'<span class="tc-tick-label '+(Math.abs(t)<1e-9?'zero':Number.isInteger(t)?'major':'')+'" style="left:'+((t-min)/span*100)+'%">'+fmt(t)+' s</span>').join('')+dimension+'</div></div>';
     const longest=visibleRecords.length?fmt(Math.max(...visibleRecords.map(r=>r.duration)))+' s':'—';
     const summary='<div class="tc-summary"><div class="tc-stat"><strong>'+visibleRecords.length+' / '+records.length+'</strong>Visible operations</div><div class="tc-stat"><strong>'+visibleGroups.length+' / '+groups.length+'</strong>Visible clusters</div><div class="tc-stat"><strong>'+fmt(min)+'–'+fmt(max)+' s</strong>Full time range</div><div class="tc-stat"><strong>'+longest+'</strong>Longest visible duration</div><div class="tc-stat"><strong>'+shownIdleCount+'</strong>Visible idle gaps</div></div>';
-    const chartBody=visibleRecords.length?axis+renderTimelineRows(visibleRecords,min,span,fmt,gridTicks,idleGapsBySourceRow):'<div class="tc-empty">No clusters selected. Enable one or more clusters in the filter above to display their activities.</div>';
-    target.innerHTML=summary+'<div class="tc-chart" id="tc-chart-viewport" data-time-min="'+min+'" data-time-max="'+max+'">'+chartBody+(visibleRecords.length?'<div class="tc-cursor-line" id="tc-cursor-line"></div>':'')+'</div>';
-    updateCycleHighlightGeometry();
+    const chartBody=visibleRecords.length?axis+(lanes?renderTimelineLanes(visibleRecords,records,repeat,min,span,fmt,gridTicks):renderTimelineRows(visibleRecords,min,span,fmt,gridTicks,idleGapsBySourceRow)):'<div class="tc-empty">No clusters selected. Enable one or more clusters in the filter above to display their activities.</div>';
+    const previous=document.getElementById('tc-chart-viewport'),scroll=previous?[previous.scrollLeft,previous.scrollTop]:[0,0];
+    target.innerHTML=summary+repeatBar+viewBar+'<div class="tc-chart'+(lanes?' tc-lanes':'')+'" id="tc-chart-viewport" data-time-min="'+min+'" data-time-max="'+max+'">'+chartBody+(visibleRecords.length?'<div class="tc-cursor-line" id="tc-cursor-line"></div>':'')+'</div>';
+    const viewport=document.getElementById('tc-chart-viewport');viewport.scrollLeft=scroll[0];viewport.scrollTop=scroll[1];
+    if(!lanes)updateCycleHighlightGeometry();
     renderTimeChartConnections(records);
     renderClusterColorControls(groups);
     setStatus('Time Chart generated with '+visibleRecords.length+' of '+records.length+' operations visible. Cluster colors are shared across all activities; save to project to retain them.');
@@ -1658,6 +1621,17 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     }
     if(!event.target.closest('.tc-cycle-menu'))closeCycleBoundaryMenus();
   });
+  const chartOutput=document.getElementById('time-chart-output');
+  chartOutput.addEventListener('click',event=>{
+    const view=event.target.closest('[data-chart-view]');if(!view)return;
+    chartViewMode=view.dataset.chartView;
+    try{localStorage.setItem('h871.timeChartView',chartViewMode);}catch(_){}
+    renderTimeChart();
+  });
+  ['pointerover','focusin'].forEach(type=>chartOutput.addEventListener(type,event=>{const bar=event.target.closest('.tc-bar');if(bar)H871TimeChart.focusLinks(document.getElementById('tc-chart-viewport'),bar.dataset.sourceRow);}));
+  ['pointerout','focusout'].forEach(type=>chartOutput.addEventListener(type,event=>{if(event.target.closest('.tc-bar'))H871TimeChart.focusLinks(document.getElementById('tc-chart-viewport'),null);}));
+  let chartResizeTimer=null;
+  window.addEventListener('resize',()=>{clearTimeout(chartResizeTimer);chartResizeTimer=setTimeout(()=>{if(document.getElementById('tc-chart-viewport')&&lastBaselineRecords.length)renderTimeChartConnections(lastBaselineRecords);},150);});
   document.getElementById('time-chart-output').addEventListener('keydown',event=>{
     if(event.key==='Escape')closeCycleBoundaryMenus();
   });
