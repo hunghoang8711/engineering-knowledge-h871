@@ -5,7 +5,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders, isAccountActive, isAllowedOrigin } from "../enqueue-analysis/access-control.ts";
 import { generate } from "../_shared/ai/gemini.ts";
-import { buildPrompt, parseInput, SCHEMA, validate } from "./suggest.ts";
+import { buildOrderPrompt, buildPrompt, ORDER_SCHEMA, parseInput, SCHEMA, validate, validateOrder } from "./suggest.ts";
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("Origin");
@@ -41,18 +41,24 @@ Deno.serve(async (req) => {
   if (!role.data || !["admin", "editor"].includes(role.data.role)) return json({ error: "EDITOR_ROLE_REQUIRED" }, 403);
 
   let input: ReturnType<typeof parseInput> = null;
-  try { input = parseInput(await req.json()); } catch { /* handled below */ }
+  let arrange = false;
+  try {
+    const body = await req.json();
+    arrange = body?.task === "arrange";
+    input = parseInput(body);
+  } catch { /* handled below */ }
   if (!input) return json({ error: "INVALID_REQUEST", message: "Cần từ 2 đến 150 công đoạn hợp lệ." }, 400);
 
   const models = (Deno.env.get("H871_AI_MODELS_STANDARD") || "gemini-3.5-flash-lite,gemini-3.1-flash-lite")
     .split(",").map((m) => m.trim()).filter(Boolean);
-  const request = { prompt: buildPrompt(input.operations, input.existing), pdfBase64: "", schema: SCHEMA, thinking: "low" };
+  const build = arrange ? buildOrderPrompt : buildPrompt;
+  const request = { prompt: build(input.operations, input.existing), pdfBase64: "", schema: arrange ? ORDER_SCHEMA : SCHEMA, thinking: "low" };
   let quota = false;
   for (const model of models) {
     const since = Date.now();
     const outcome = await generate(apiKey, { ...request, model }, 45_000);
     await admin.from("ai_usage_events").insert({
-      model, mode: "flow_links", http_status: outcome.status,
+      model, mode: arrange ? "flow_arrange" : "flow_links", http_status: outcome.status,
       outcome: "detail" in outcome ? `${outcome.kind}:${outcome.detail}`.slice(0, 300) : outcome.kind,
       latency_ms: Date.now() - since,
       input_tokens: outcome.kind === "ok" ? outcome.inputTokens ?? null : null,
@@ -60,7 +66,9 @@ Deno.serve(async (req) => {
     });
     if (outcome.kind === "ok") {
       try {
-        return json({ model, links: validate(outcome.text, input.operations, input.existing) });
+        return json(arrange
+          ? { model, ...validateOrder(outcome.text, input.operations) }
+          : { model, links: validate(outcome.text, input.operations, input.existing) });
       } catch {
         return json({ error: "MODEL_OUTPUT_INVALID", message: "AI trả về dữ liệu không đọc được, hãy thử lại." }, 502);
       }

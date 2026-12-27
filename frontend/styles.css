@@ -739,3 +739,10 @@ html{scrollbar-gutter:stable}
 .sheet-dialog form{display:flex;flex-direction:column;gap:12px}
 .sheet-dialog label{display:flex;flex-direction:column;gap:5px;font-size:13px}.sheet-dialog label[hidden]{display:none}
 .sheet-dialog input,.sheet-dialog select{padding:9px;border-radius:8px;border:1px solid rgba(148,163,184,.35);background:#0b1120;color:#e2e8f0;font:inherit}
+.danger-button{border:1px solid #b91c1c;border-radius:8px;background:transparent;color:#f87171;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;justify-self:start;align-self:flex-start;margin-top:8px}
+.danger-button:hover{background:#b91c1c;color:#fff}
+.danger-button:disabled{opacity:.55;cursor:wait}
+/* Action buttons wrap below the file info instead of overflowing the card. */
+.document-card{flex-wrap:wrap}
+.document-card .document-main{flex:1 1 100%;min-width:0}
+.document-card>button,.document-card>.edit-note{margin:0}

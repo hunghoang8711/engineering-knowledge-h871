@@ -58,5 +58,34 @@
       const actions = el('div', 'tc-flow-tools'); actions.append(apply, close); panel.append(actions);
     }
   }
-  root.H871FlowAi = { attach };
+  // hooks: {button, panel, client(), records(), links(), apply(equipmentOrder)}
+  function attachArrange(hooks) {
+    const { button, panel } = hooks;
+    const message = text => { panel.hidden = false; panel.replaceChildren(el('p', 'tc-logic-help', text)); };
+    button.addEventListener('click', async () => {
+      const records = hooks.records(), client = hooks.client();
+      if (records.length < 2) return message('Hãy dựng Time Chart có ít nhất 2 công đoạn trước.');
+      if (!client) return message('Chưa kết nối Supabase hoặc chưa đăng nhập.');
+      button.disabled = true;
+      message('AI đang sắp xếp ' + records.length + ' công đoạn…');
+      try {
+        const { data, error } = await client.functions.invoke('ai-suggest-flow', { body: {
+          task: 'arrange',
+          operations: records.map(r => ({ id: r.sourceRow, name: r.operation, equipment: r.mechanism, start: r.start, duration: r.duration })),
+          existing: hooks.links().map(l => ({ from: l.from, to: l.to }))
+        } });
+        if (error) {
+          let detail = error.message;
+          try { const body = await error.context.json(); detail = body.message || body.error || detail; } catch (_) { /* keep message */ }
+          throw new Error(detail);
+        }
+        if (!Array.isArray(data.order)) throw new Error('Hàm AI trên máy chủ chưa được cập nhật.');
+        hooks.apply(data.order);
+        message('Đã sắp xếp theo thứ tự: ' + data.order.join(' → ') + '. ' + (data.note || '') + ' Bấm Undo để quay lại.');
+      } catch (e) {
+        message('Không sắp xếp được: ' + e.message);
+      } finally { button.disabled = false; }
+    });
+  }
+  root.H871FlowAi = { attach, attachArrange };
 })(window);

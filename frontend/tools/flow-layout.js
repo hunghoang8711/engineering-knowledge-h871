@@ -27,10 +27,12 @@
   }
 
   // direction 'TB': lanes are columns, time runs down. 'LR': lanes are rows, time runs right.
-  function layout(records, edges, heights, direction) {
+  function layout(records, edges, heights, direction, laneOrder) {
     const rank = ranks(records, edges);
     if (!rank) return null;
-    const lanes = [...new Set(records.map(r => r.mechanism))];
+    // Lanes follow laneOrder when given; unlisted equipment keeps sheet order after it.
+    const place = name => { const i = (laneOrder || []).indexOf(name); return i < 0 ? Infinity : i; };
+    const lanes = [...new Set(records.map(r => r.mechanism))].sort((a, b) => place(a) - place(b) || 0);
     const count = Math.max(0, ...rank.values()) + 1;
     const height = row => heights.get(row) || 130;
     const positions = {}, bands = [], floors = {};

@@ -429,6 +429,7 @@
    form.addEventListener("submit",async e=>{e.preventDefault();const files=[...form.querySelector('input[type=file]').files];const note=form.querySelector("textarea").value.trim();const msg=form.querySelector(".form-feedback");if(!files.length)return;const bad=files.find(f=>!officeExt.includes(f.name.split(".").pop().toLowerCase()));if(bad){msg.textContent="Unsupported file: "+bad.name;return;}const btn=form.querySelector("button");btn.disabled=true;msg.textContent="Uploading…";try{const report=await uploadFiles(p.id,files,note);msg.textContent=uploadReportMessage(report);loadedModules.delete("projects");await loadModule("projects",true);await openProject(p.id);}catch(err){msg.textContent="Upload failed: "+err.message;}finally{btn.disabled=false;}});fileSection.append(form);
   }else fileSection.append(make("p","muted-copy","Read-only access: only editors and admins can add files."));
   detail.append(fileSection);
+  if(role==="admin")detail.append(deleteProjectButton(p));
   if(user){
    const aiSection=make("section","detail-section ai-analysis-section");aiSection.id="project-ai-analysis";
    const aiHead=make("div","detail-section-heading");aiHead.append(make("h3","","AI analysis & history"),make("span","","Gemini · PDF only"));aiSection.append(aiHead);
@@ -506,11 +507,59 @@
    return null;
   }finally{client.removeChannel(channel);}
  }
+ // Admin only. Rows go first; files are removed only once the records are gone.
+ async function removeFiles(paths){
+  const list=paths.filter(Boolean);if(!list.length)return "";
+  const {error}=await client.storage.from("h871-project-documents").remove(list);
+  return error?" Some files remain in storage: "+error.message:"";
+ }
+ async function deleteRows(table,ids){
+  const {data,error}=await client.from(table).delete().in("id",ids).select("id");
+  if(error)throw error;
+  if((data||[]).length!==ids.length)throw new Error("The database did not delete the record (check your permission).");
+ }
+ function deleteDocumentButton(d){
+  const button=make("button","danger-button","Delete document");button.type="button";
+  button.addEventListener("click",async()=>{
+   if(!confirm('Permanently delete "'+(d.original_filename||d.title)+'" and its AI analyses? This cannot be undone.'))return;
+   button.disabled=true;
+   try{
+    await deleteRows("documents",[d.id]);
+    const warning=await removeFiles([d.relative_path]);
+    loadedModules.delete("projects");await loadModule("projects",true);await openProject(d.project_id,false);say("Document deleted."+warning,!!warning);
+   }catch(err){button.disabled=false;say("Could not delete the document: "+(err.message||"Unknown error"),true);}
+  });
+  return button;
+ }
+ function deleteProjectButton(p){
+  const button=make("button","danger-button","Delete project");button.type="button";
+  button.addEventListener("click",async()=>{
+   const expected=(p.code||p.name||"").trim();
+   const typed=prompt('Permanently delete project "'+p.name+'" with all its documents, AI analyses, history, Time Charts and calculation sheets. This cannot be undone.\n\nType "'+expected+'" to confirm:');
+   if(typed===null)return;
+   if(typed.trim()!==expected){say("Project not deleted: the confirmation text did not match.",true);return;}
+   button.disabled=true;
+   try{
+    const {data:files,error}=await client.from("documents").select("id,relative_path").eq("project_id",p.id);
+    if(error)throw error;
+    await deleteRows("projects",[p.id]);
+    let warning="";
+    if(files?.length){
+     try{await deleteRows("documents",files.map(f=>f.id));warning=await removeFiles(files.map(f=>f.relative_path));}
+     catch(err){warning=" Its document records could not be removed: "+err.message;}
+    }
+    if(warning)alert("Project deleted."+warning);
+    loadedModules.delete("projects");location.href="./projects.html";
+   }catch(err){button.disabled=false;say("Could not delete the project: "+(err.message||"Unknown error"),true);}
+  });
+  return button;
+ }
  function fileCard(d){
   const project=projects.find(x=>x.id===d.project_id);const isMainConcept=project?.main_concept_document_id===d.id;const card=make("article","document-card"+(isMainConcept?" is-main-concept":""));const ext=(d.file_type||"FILE").toUpperCase();const info=make("div","document-main");info.append(make("span","file-type-badge",ext),make("strong","document-title",d.original_filename||d.title));if(isMainConcept)info.append(make("span","main-concept-badge","MAIN"));const capability=getDocumentAnalysisCapability(d);const capabilityBadge=make("span","document-analysis-capability "+capability.kind,capability.label);capabilityBadge.title=capability.detail;info.append(capabilityBadge);info.append(make("p","document-note",d.notes||"No note for this file."),make("p","document-meta","Updated "+new Date(d.updated_at||d.created_at).toLocaleString()+" · "+(d.updated_by===user?.id?"updated by you":d.updated_by?"updated by "+(d.updated_by_name||d.updated_by.slice(0,8)):"uploaded by "+(d.created_by===user?.id?"you":(d.created_by_name||String(d.created_by||"unknown").slice(0,8))))+" · "+(d.status||"pending_review")));card.append(info);
   const open=make("button","download-file","Open / download");open.type="button";open.addEventListener("click",async()=>{const {data,error}=await client.storage.from("h871-project-documents").createSignedUrl(d.relative_path,60);if(error){say(error.message,true);return;}window.open(data.signedUrl,"_blank","noopener");});card.append(open);
   const isPdf=(d.file_type||"").toLowerCase()==="pdf"||(d.original_filename||d.title||"").toLowerCase().endsWith(".pdf");
   if(canWrite()&&isPdf){const mainBtn=make("button","ai-apply-button",isMainConcept?"✓ Main Concept":"Set as Main Concept");mainBtn.type="button";mainBtn.disabled=isMainConcept;mainBtn.title=isMainConcept?"This document is already the project's Main Concept":"Use the latest successful AI analysis of this PDF as the project's Main Concept";mainBtn.addEventListener("click",async()=>{if(!confirm("Set this PDF as the project's Main Concept using its latest successful AI analysis? The project description and tags will be updated and a history snapshot saved."))return;mainBtn.disabled=true;mainBtn.textContent="Applying…";try{const {error}=await client.rpc("apply_main_concept",{p_project_id:d.project_id,p_document_id:d.id});if(error)throw error;loadedModules.delete("projects");await loadModule("projects",true);await openProject(d.project_id);say("Main Concept applied. Project description and tags updated; change history saved.");}catch(err){say("Could not set Main Concept: "+(err.message||"Unknown error")+". Ensure this PDF has a successful AI analysis first.",true);mainBtn.disabled=false;mainBtn.textContent="Set as Main Concept";}});card.append(mainBtn);card.append(analyzeButton(d,"standard"),analyzeButton(d,"deep"));}
+  if(role==="admin")card.append(deleteDocumentButton(d));
   if(canWrite()){const noteBtn=make("button","edit-note","Edit note");noteBtn.type="button";noteBtn.addEventListener("click",()=>{const form=make("form","edit-file-note");const area=make("textarea");area.value=d.notes||"";area.rows=2;const save=make("button","","Save note");save.type="submit";form.append(area,save);noteBtn.replaceWith(form);form.addEventListener("submit",async e=>{e.preventDefault();const {error}=await client.from("documents").update({notes:area.value.trim()||null,updated_by:user.id,updated_by_name:user.email||"H871 user"}).eq("id",d.id);if(error){say(error.message,true);return;}loadedModules.delete("projects");await loadModule("projects",true);await openProject(selectedProject.id);});});card.append(noteBtn);}
   return card;
  }
