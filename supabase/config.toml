@@ -10,3 +10,10 @@ verify_jwt = true
 # Keep this endpoint disabled until H871_QUEUE_WORKER_SECRET is configured.
 [functions.process-analysis-queue]
 verify_jwt = false
+
+[functions.ai-gateway]
+verify_jwt = true
+
+# Authenticates with the server-side worker secret.
+[functions.ai-worker]
+verify_jwt = false

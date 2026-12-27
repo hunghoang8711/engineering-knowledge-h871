@@ -8,6 +8,7 @@ on:
         required: true
         type: choice
         options:
+          - ai-gateway
           - both
           - enqueue-analysis
           - process-analysis-queue
@@ -60,6 +61,10 @@ jobs:
           set -euo pipefail
 
           case "${DEPLOY_TARGET}" in
+            ai-gateway)
+              supabase functions deploy ai-gateway --project-ref "${PROJECT_REF}" --yes
+              supabase functions deploy ai-worker --project-ref "${PROJECT_REF}" --yes
+              ;;
             both)
               supabase functions deploy enqueue-analysis --project-ref "${PROJECT_REF}" --yes
               supabase functions deploy process-analysis-queue --project-ref "${PROJECT_REF}" --yes
