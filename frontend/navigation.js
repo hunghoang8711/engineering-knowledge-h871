@@ -182,8 +182,8 @@
    // upload request cannot create a second Gemini job for this document.
    const idempotencyKey=documentRow.id;
    try{
-    const {data:queueData,error:queueError}=await client.functions.invoke("enqueue-analysis",{
-     body:{documentId:documentRow.id,projectId,idempotencyKey}
+    const {data:queueData,error:queueError}=await client.functions.invoke("ai-gateway",{
+     body:{task:"document_analysis",documentId:documentRow.id,projectId,idempotencyKey,useCache:true}
     });
     if(queueError||queueData?.error||!queueData?.analysisId){
      let detail=queueData?.message||queueData?.error||queueError?.message||"The queue did not confirm an analysis ID.";
@@ -436,10 +436,10 @@
    const compatibility=make("div","analysis-compatibility-panel");
    compatibility.append(make("strong","analysis-compatibility-title","Document compatibility"));
    const compatibilityRows=[
-    ["PDF","Gemini analysis is available for files up to 5 MiB. The worker checks the actual size before sending."],
+    ["PDF","Gemini analysis is available for files up to 5 MiB. The worker checks the actual size before sending. Analyze PDF uses a fast model; Deep analysis uses a stronger one with a smaller free quota."],
     ["Word · Excel · PowerPoint","Upload and private storage are supported. Content extraction and AI analysis are not enabled yet; these files are never sent to Gemini."],
     ["CAD · images · archives","Not accepted by the current uploader. No automatic conversion or AI processing is attempted."],
-    ["Processing control","PDF analysis is automatically queued after an editor/admin uploads the file. Server-side data-processing approval and the scheduled worker must be enabled."]
+    ["Processing control","PDF analysis starts automatically after an editor/admin uploads the file. Free-tier AI data may be used by Google to improve its products: do not upload confidential customer documents."]
    ];
    compatibilityRows.forEach(([label,description])=>{const row=make("div","analysis-compatibility-row");row.append(make("strong","",label),make("span","",description));compatibility.append(row);});
    aiSection.append(compatibility);
@@ -453,63 +453,63 @@
   }
   window.scrollTo({top:0,behavior:"smooth"});
  }
+ function analyzeButton(d,depth){
+  const deep=depth==="deep",label=deep?"✦ Deep analysis":"✦ Analyze PDF";
+  const keyId=d.id+(deep?":deep":""),storageName="h871-ai-analysis-idempotency:"+keyId;
+  const storedKey=()=>{let key=analysisIdempotencyKeys.get(keyId)||null;if(!key){try{key=sessionStorage.getItem(storageName);}catch{/* Storage may be disabled by browser policy. */}}return key;};
+  const forgetKey=()=>{analysisIdempotencyKeys.delete(keyId);try{sessionStorage.removeItem(storageName);}catch{/* Ignore unavailable session storage. */}};
+  const button=make("button","ai-analyze-button",storedKey()?"↻ Resume analysis":label);button.type="button";
+  if(deep)button.title="Uses the stronger model. Slower, and the free daily quota is much smaller.";
+  button.addEventListener("click",async()=>{
+   const output=$("#ai-analysis-output"),history=$("#ai-history-list");if(!output){say("Open project details to run AI analysis.",true);return;}
+   const show=(text,isError)=>{if(output.isConnected)output.replaceChildren(make("p",isError?"form-feedback error":"muted-copy",text));};
+   button.disabled=true;button.textContent="Queued…";show("Submitting this PDF to the H871 AI queue…");
+   try{
+    const idempotencyKey=storedKey()||crypto.randomUUID();
+    analysisIdempotencyKeys.set(keyId,idempotencyKey);
+    try{sessionStorage.setItem(storageName,idempotencyKey);}catch{/* Keep the in-memory key. */}
+    const {data,error}=await client.functions.invoke("ai-gateway",{body:{task:"document_analysis",documentId:d.id,projectId:d.project_id,idempotencyKey,depth}});
+    if(error){let detail=error.message||"Queue request failed";try{const ctx=error.context;if(ctx&&typeof ctx.json==="function"){const body=await ctx.json();detail=body.message||body.error||detail;}}catch{}throw new Error(detail);}
+    if(data?.error)throw new Error(data.message||data.error);
+    if(!data?.analysisId)throw new Error("The server did not return an analysis ID.");
+    const row=await waitForAnalysis(data.analysisId,(status,seconds)=>show("Analysis "+status+" · "+seconds+" s"));
+    if(!row){show("The analysis is still running. Click “Resume analysis” to keep watching the same request.");return;}
+    forgetKey();
+    if(row.status==="succeeded"){if(output.isConnected)renderProjectAIResult(output,d,{result:row.result});}
+    else show("Analysis "+row.status+": "+(row.status==="quota_exhausted"?"Gemini free quota/rate limit reached; no paid fallback was used.":(row.error_message||row.error_code||"Analysis failed.")),true);
+   }catch(err){
+    show("AI analysis request failed: "+(err.message||"Unknown error"),true);
+   }finally{
+    if(button.isConnected){button.disabled=false;button.textContent=storedKey()?"↻ Resume analysis":label;}
+    if(history?.isConnected)await loadProjectAIHistory(d.project_id,history);
+   }
+  });
+  return button;
+ }
+ // Realtime wakes the wait immediately; the 3 s timer covers a missing Realtime channel.
+ async function waitForAnalysis(analysisId,onProgress){
+  let wake=()=>{};
+  const channel=client.channel("ai-analysis-"+analysisId+"-"+Date.now())
+   .on("postgres_changes",{event:"UPDATE",schema:"public",table:"project_ai_analyses",filter:"id=eq."+analysisId},()=>wake())
+   .subscribe();
+  const started=Date.now();
+  try{
+   while(Date.now()-started<5*60*1000){
+    const {data:row,error}=await client.from("project_ai_analyses").select("status,result,error_code,error_message").eq("id",analysisId).maybeSingle();
+    if(error)throw new Error("Could not check analysis status: "+error.message);
+    if(!row)throw new Error("The analysis record could not be found.");
+    if(["succeeded","failed","quota_exhausted","cancelled"].includes(row.status))return row;
+    onProgress(row.status,Math.round((Date.now()-started)/1000));
+    await new Promise(resolve=>{wake=resolve;setTimeout(resolve,3000);});
+   }
+   return null;
+  }finally{client.removeChannel(channel);}
+ }
  function fileCard(d){
   const project=projects.find(x=>x.id===d.project_id);const isMainConcept=project?.main_concept_document_id===d.id;const card=make("article","document-card"+(isMainConcept?" is-main-concept":""));const ext=(d.file_type||"FILE").toUpperCase();const info=make("div","document-main");info.append(make("span","file-type-badge",ext),make("strong","document-title",d.original_filename||d.title));if(isMainConcept)info.append(make("span","main-concept-badge","MAIN"));const capability=getDocumentAnalysisCapability(d);const capabilityBadge=make("span","document-analysis-capability "+capability.kind,capability.label);capabilityBadge.title=capability.detail;info.append(capabilityBadge);info.append(make("p","document-note",d.notes||"No note for this file."),make("p","document-meta","Updated "+new Date(d.updated_at||d.created_at).toLocaleString()+" · "+(d.updated_by===user?.id?"updated by you":d.updated_by?"updated by "+(d.updated_by_name||d.updated_by.slice(0,8)):"uploaded by "+(d.created_by===user?.id?"you":(d.created_by_name||String(d.created_by||"unknown").slice(0,8))))+" · "+(d.status||"pending_review")));card.append(info);
   const open=make("button","download-file","Open / download");open.type="button";open.addEventListener("click",async()=>{const {data,error}=await client.storage.from("h871-project-documents").createSignedUrl(d.relative_path,60);if(error){say(error.message,true);return;}window.open(data.signedUrl,"_blank","noopener");});card.append(open);
   const isPdf=(d.file_type||"").toLowerCase()==="pdf"||(d.original_filename||d.title||"").toLowerCase().endsWith(".pdf");
-  if(canWrite()&&isPdf){const mainBtn=make("button","ai-apply-button",isMainConcept?"✓ Main Concept":"Set as Main Concept");mainBtn.type="button";mainBtn.disabled=isMainConcept;mainBtn.title=isMainConcept?"This document is already the project's Main Concept":"Use the latest successful AI analysis of this PDF as the project's Main Concept";mainBtn.addEventListener("click",async()=>{if(!confirm("Set this PDF as the project's Main Concept using its latest successful AI analysis? The project description and tags will be updated and a history snapshot saved."))return;mainBtn.disabled=true;mainBtn.textContent="Applying…";try{const {error}=await client.rpc("apply_main_concept",{p_project_id:d.project_id,p_document_id:d.id});if(error)throw error;loadedModules.delete("projects");await loadModule("projects",true);await openProject(d.project_id);say("Main Concept applied. Project description and tags updated; change history saved.");}catch(err){say("Could not set Main Concept: "+(err.message||"Unknown error")+". Ensure this PDF has a successful AI analysis first.",true);mainBtn.disabled=false;mainBtn.textContent="Set as Main Concept";}});card.append(mainBtn);let resumeKey=analysisIdempotencyKeys.get(d.id)||null;if(!resumeKey){try{resumeKey=sessionStorage.getItem("h871-ai-analysis-idempotency:"+d.id);}catch{/* Session storage may be unavailable. */}}if(resumeKey)analysisIdempotencyKeys.set(d.id,resumeKey);const analyze=make("button","ai-analyze-button",resumeKey?"↻ Resume analysis":"✦ Analyze PDF");analyze.type="button";analyze.addEventListener("click",()=>{
-   const output=$("#ai-analysis-output"),history=$("#ai-history-list");if(!output){say("Open project details to run AI analysis.",true);return;}
-   analyze.disabled=true;analyze.textContent="Queued…";
-   output.replaceChildren(make("p","muted-copy","Submitting this selected PDF to the H871 analysis queue…"));
-   (async()=>{
-    try{
-     const requestKeyName="h871-ai-analysis-idempotency:"+d.id;
-     let idempotencyKey=analysisIdempotencyKeys.get(d.id)||null;
-     if(!idempotencyKey){try{idempotencyKey=sessionStorage.getItem(requestKeyName);}catch{/* Storage may be disabled by browser policy. */}}
-     if(!idempotencyKey)idempotencyKey=crypto.randomUUID();
-     analysisIdempotencyKeys.set(d.id,idempotencyKey);
-     try{sessionStorage.setItem(requestKeyName,idempotencyKey);}catch{/* Continue with in-memory idempotency when storage is unavailable. */}
-     const {data,error}=await client.functions.invoke("enqueue-analysis",{body:{documentId:d.id,projectId:d.project_id,idempotencyKey}});
-     if(error){let detail=error.message||"Queue request failed";try{const ctx=error.context;if(ctx&&typeof ctx.json==="function"){const body=await ctx.json();detail=body.message||body.error||detail;}}catch{}throw new Error(detail);}
-     if(data?.error)throw new Error(data.message||data.error);
-     if(!data?.analysisId)throw new Error("The server did not return an analysis ID.");
-     output.replaceChildren(make("p","muted-copy","Request accepted. Status: "+(data.status||"queued")+". Waiting for the background worker…"));
-     let latest=null;
-     for(let attempt=0;attempt<120;attempt++){
-      await new Promise(resolve=>setTimeout(resolve,5000));
-      const {data:row,error:readError}=await client.from("project_ai_analyses")
-       .select("id,document_id,status,summary,result,error_code,error_message,created_at,completed_at")
-       .eq("id",data.analysisId).maybeSingle();
-      if(readError)throw new Error("Could not check analysis status: "+readError.message);
-      latest=row;
-      if(!row)throw new Error("The analysis record could not be found.");
-      if(row.status==="succeeded"){
-       analysisIdempotencyKeys.delete(d.id);
-       try{sessionStorage.removeItem(requestKeyName);}catch{/* Ignore unavailable session storage. */}
-       if(output.isConnected)renderProjectAIResult(output,d,{result:row.result});
-       if(history?.isConnected)await loadProjectAIHistory(d.project_id,history);
-       return;
-      }
-      if(["failed","quota_exhausted","cancelled"].includes(row.status)){
-       analysisIdempotencyKeys.delete(d.id);
-       try{sessionStorage.removeItem(requestKeyName);}catch{/* Ignore unavailable session storage. */}
-       const statusText=row.status==="quota_exhausted"?"Gemini free quota/rate limit reached; no paid fallback was used.":(row.error_message||row.error_code||"Analysis failed.");
-       if(output.isConnected)output.replaceChildren(make("p","form-feedback error","Analysis "+row.status+": "+statusText));
-       if(history?.isConnected)await loadProjectAIHistory(d.project_id,history);
-       return;
-      }
-      if(output.isConnected)output.replaceChildren(make("p","muted-copy","Analysis status: "+(row.status||"queued")+". The background worker is processing the selected PDF."));
-     }
-     if(output.isConnected)output.replaceChildren(make("p","muted-copy","The request remains "+(latest?.status||"queued")+". Background processing may take longer. Click “Resume analysis” to continue checking this same request; its saved idempotency key prevents a duplicate submission."));
-     if(history?.isConnected)await loadProjectAIHistory(d.project_id,history);
-    }catch(err){
-     if(output.isConnected)output.replaceChildren(make("p","form-feedback error","AI analysis request failed: "+(err.message||"Unknown error")));
-     if(history?.isConnected)await loadProjectAIHistory(d.project_id,history);
-    }finally{
-     if(analyze.isConnected){analyze.disabled=false;analyze.textContent=analysisIdempotencyKeys.has(d.id)?"↻ Resume analysis":"✦ Analyze PDF";}
-    }
-   })();
-  });card.append(analyze);}
+  if(canWrite()&&isPdf){const mainBtn=make("button","ai-apply-button",isMainConcept?"✓ Main Concept":"Set as Main Concept");mainBtn.type="button";mainBtn.disabled=isMainConcept;mainBtn.title=isMainConcept?"This document is already the project's Main Concept":"Use the latest successful AI analysis of this PDF as the project's Main Concept";mainBtn.addEventListener("click",async()=>{if(!confirm("Set this PDF as the project's Main Concept using its latest successful AI analysis? The project description and tags will be updated and a history snapshot saved."))return;mainBtn.disabled=true;mainBtn.textContent="Applying…";try{const {error}=await client.rpc("apply_main_concept",{p_project_id:d.project_id,p_document_id:d.id});if(error)throw error;loadedModules.delete("projects");await loadModule("projects",true);await openProject(d.project_id);say("Main Concept applied. Project description and tags updated; change history saved.");}catch(err){say("Could not set Main Concept: "+(err.message||"Unknown error")+". Ensure this PDF has a successful AI analysis first.",true);mainBtn.disabled=false;mainBtn.textContent="Set as Main Concept";}});card.append(mainBtn);card.append(analyzeButton(d,"standard"),analyzeButton(d,"deep"));}
   if(canWrite()){const noteBtn=make("button","edit-note","Edit note");noteBtn.type="button";noteBtn.addEventListener("click",()=>{const form=make("form","edit-file-note");const area=make("textarea");area.value=d.notes||"";area.rows=2;const save=make("button","","Save note");save.type="submit";form.append(area,save);noteBtn.replaceWith(form);form.addEventListener("submit",async e=>{e.preventDefault();const {error}=await client.from("documents").update({notes:area.value.trim()||null,updated_by:user.id,updated_by_name:user.email||"H871 user"}).eq("id",d.id);if(error){say(error.message,true);return;}loadedModules.delete("projects");await loadModule("projects",true);await openProject(selectedProject.id);});});card.append(noteBtn);}
   return card;
  }
@@ -691,7 +691,7 @@
    const top=make("div","ai-history-top");
    top.append(make("strong","",item.summary||"Document analysis"),make("span","ai-history-status ai-status-"+String(item.status||"unknown"),String(item.status||"unknown").replaceAll("_"," ")));
    row.append(top);
-   row.append(make("p","document-meta",new Date(item.created_at).toLocaleString()+" · "+item.provider+" / "+item.model));
+   row.append(make("p","document-meta",new Date(item.created_at).toLocaleString()+" · "+item.provider+" / "+item.model+(item.completed_at?" · "+Math.max(1,Math.round((new Date(item.completed_at)-new Date(item.created_at))/1000))+" s":"")));
    if(item.error_message)row.append(make("p","form-feedback error",item.error_message));
    if(item.status==="succeeded"){
     const doc=documents.find(d=>d.id===item.document_id);
