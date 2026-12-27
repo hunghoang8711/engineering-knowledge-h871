@@ -9,7 +9,8 @@
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="./supabase-config.js"></script>
-<script src="./tools/time-chart-view.js?v=20261227-tc1"></script>
+<script src="./tools/time-chart-view.js?v=20261227-tc2"></script>
+<script src="./tools/flow-layout.js?v=20261227-tc2"></script>
 <style>
 html,body{min-height:100%;} .uv-page{display:grid;gap:16px;min-width:0}.uv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}.uv-actions{display:flex;gap:8px;flex-wrap:wrap}.uv-btn{border:1px solid #38516b;border-radius:8px;background:#16283d;color:#dceafa;padding:9px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.uv-btn.primary{background:#0e5368;border-color:#16758b;color:#e5fbff}.uv-panel{padding:16px;border:1px solid #293f56;border-radius:13px;background:#101d2e;min-width:0}.uv-panel h2{font-size:15px;margin:0 0 8px;color:#edf6ff}.uv-note{font-size:11px;color:#9fb3c9;line-height:1.6;margin:6px 0}.uv-status{font-size:12px;color:#9fb3c9;min-height:20px}.uv-status.error{color:#fca5a5}.uv-editor-shell{height:680px;min-height:520px;overflow:hidden;border:1px solid #38516b;border-radius:10px;background:#fff}.uv-editor-shell #app{height:100%;width:100%}.uv-checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.uv-check{padding:12px;border:1px solid #2c4259;border-radius:9px;background:#0c1929}.uv-check strong{display:block;color:#e7f4ff;font-size:12px}.uv-check span{display:block;color:#9fb3c9;font-size:11px;margin-top:5px;line-height:1.5}.uv-callout{border-left:3px solid #d49a42;padding:8px 12px;background:#292315;border-radius:5px;color:#f4d9a4;font-size:11px;line-height:1.6}.tc-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.tc-summary{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.tc-stat{padding:9px 12px;border:1px solid #2c4259;border-radius:8px;background:#0c1929;color:#dceafa;font-size:12px}.tc-stat strong{display:block;font-size:16px;color:#fff;margin-bottom:2px}.tc-chart{display:grid;gap:8px;overflow-x:auto}.tc-axis,.tc-row{display:grid;grid-template-columns:minmax(150px,220px) minmax(280px,1fr) 90px;gap:10px;align-items:center;min-width:560px}.tc-axis{font-size:10px;color:#9fb3c9;padding-bottom:5px;border-bottom:1px solid #38516b}.tc-axis-track{display:flex;justify-content:space-between}.tc-label{min-width:0}.tc-label strong{display:block;color:#e7f4ff;font-size:12px;overflow-wrap:anywhere}.tc-label span{display:block;color:#91a8c1;font-size:10px;margin-top:3px;overflow-wrap:anywhere}.tc-track{height:26px;position:relative;border-radius:5px;background:repeating-linear-gradient(90deg,#1b2b40 0,#1b2b40 calc(10% - 1px),#30435b calc(10% - 1px),#30435b 10%);overflow:hidden}.tc-bar{position:absolute;top:3px;height:20px;min-width:3px;border-radius:4px;display:flex;align-items:center;justify-content:center;padding:0 5px;box-sizing:border-box;color:#07111e;font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden}.tc-duration{text-align:right;color:#cbd5e1;font-size:11px;font-variant-numeric:tabular-nums}.tc-cluster-colors{border-top:1px solid #293f56;margin-top:18px;padding-top:14px;display:grid;gap:10px}.tc-cluster-colors h3,.tc-cluster-filters h3{font-size:13px;color:#edf6ff;margin:0}.tc-color-grid{display:flex;gap:9px;flex-wrap:wrap}.tc-color-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #2c4259;border-radius:8px;background:#0c1929;color:#dceafa;font-size:11px}.tc-color-item input[type=color]{width:30px;height:26px;padding:1px;border:1px solid #52677e;border-radius:5px;background:transparent;cursor:pointer}.tc-cluster-filters{border:1px solid #293f56;border-radius:9px;margin:12px 0;padding:12px;display:grid;gap:10px;background:#0c1929}.tc-filter-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.tc-filter-actions{display:flex;gap:6px;flex-wrap:wrap}.tc-filter-actions button{border:1px solid #38516b;border-radius:6px;background:#16283d;color:#cfe1f3;padding:5px 9px;font:inherit;font-size:10px;cursor:pointer}.tc-filter-grid{display:flex;gap:8px;flex-wrap:wrap}.tc-filter-item{display:flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #2c4259;border-radius:7px;background:#101d2e;color:#dceafa;font-size:11px;cursor:pointer}.tc-filter-item input{accent-color:#38bdf8;margin:0}.tc-empty{padding:18px;border:1px dashed #38516b;border-radius:9px;color:#9fb3c9;font-size:12px;line-height:1.6}.tc-mapping-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.tc-map-field{display:grid;gap:6px;min-width:0}.tc-map-field label{font-size:11px;color:#cbd5e1;font-weight:700}.tc-map-field input{width:100%;box-sizing:border-box;background:#091321;border:1px solid #38516b;border-radius:7px;padding:9px 10px;color:#e5edf7;font:12px inherit}.tc-map-field small{font-size:10px;color:#91a8c1}.tc-map-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}@media(max-width:760px){.tc-mapping-grid{grid-template-columns:1fr 1fr}}
 .tc-label{position:relative;padding-right:22px}.tc-cycle-menu-wrap{position:absolute;top:-3px;right:-2px;z-index:12}.tc-cycle-menu-toggle{width:20px;height:22px;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:5px;background:transparent;color:#9fb3c9;font-size:17px;line-height:1;cursor:pointer}.tc-cycle-menu-toggle{transition:background .14s ease,border-color .14s ease,color .14s ease,box-shadow .14s ease}.tc-cycle-menu-toggle[aria-expanded="true"]{background:#20344b;border-color:#52677e;color:#f1f5f9;box-shadow:0 0 0 2px rgba(148,163,184,.12);outline:none}.tc-cycle-menu{position:absolute;top:24px;right:0;min-width:158px;padding:4px;border:1px solid #52677e;border-radius:7px;background:#101d2e;box-shadow:0 8px 22px rgba(0,0,0,.35);z-index:20}.tc-cycle-menu[hidden]{display:none}.tc-cycle-menu button{display:block;width:100%;padding:7px 9px;border:0;border-radius:4px;background:transparent;color:#dceafa;text-align:left;font:inherit;font-size:10px;white-space:nowrap;cursor:pointer}.tc-cycle-menu button:hover:not(:disabled){background:#263b52}.tc-cycle-menu button:disabled{color:#64748b;cursor:not-allowed}.tc-row{position:relative}.tc-row.cycle-range-highlight-row:before{content:'';position:absolute;left:0;top:1px;bottom:1px;width:var(--cycle-bridge-width,0px);background:rgba(203,213,225,.10);border-top:1px solid rgba(203,213,225,.22);border-bottom:1px solid rgba(203,213,225,.22);pointer-events:none;z-index:0}.tc-row.cycle-range-highlight-row>*{position:relative;z-index:1}.tc-cycle-l-vertical{position:absolute;width:1px;background:rgba(203,213,225,.72);box-shadow:0 0 0 1px rgba(203,213,225,.08);pointer-events:none;z-index:4}.tc-row.cycle-end-row .tc-label{border-right:1px solid rgba(203,213,225,.2)}
@@ -91,6 +92,16 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
 .tc-repeat-line{position:absolute;top:-9px;bottom:-9px;border-left:2px dashed #e5e7eb;opacity:.55;pointer-events:none}
 .tc-dependency-overlay .tc-dependency-halo{fill:none;stroke:#101d2e;stroke-width:4.5}.tc-dependency-overlay .tc-dependency-path{stroke:#c3d0de;stroke-width:1.6;stroke-dasharray:5 3;opacity:.9}.tc-dependency-overlay .tc-dependency-path.formula{stroke:#7fd4f5;stroke-dasharray:5 3;opacity:.9}.tc-dependency circle{fill:#c3d0de}.tc-dependency.formula circle{fill:#7fd4f5}.tc-dependency-overlay.focused g{opacity:.14}.tc-dependency-overlay.focused g.active{opacity:1}.tc-dependency-overlay.focused g.active .tc-dependency-path{stroke-width:2.4}
 .h871-export .tc-chart{max-height:none!important}.h871-export .tc-viewbar{display:none}.h871-export .tc-repeat{background:#fff!important;color:#17212b!important}.h871-export .tc-lane-label strong{color:#17212b!important}.h871-export .tc-dependency-halo{stroke:#fff!important}.h871-export .tc-dependency-path{stroke:#64748b!important}.h871-export .tc-dependency-path.formula{stroke:#2b7fa6!important}
+.tc-zoom-group{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#cbd5e1;margin-left:8px}.tc-zoom-group b{min-width:44px;text-align:center}
+.tc-chart{max-height:calc(75vh / var(--tc-scale,1))}.tc-chart .tc-axis,.tc-chart .tc-row{min-width:calc(600px + 400px * var(--tc-time,1));grid-template-columns:minmax(200px,260px) 72px 78px 72px minmax(calc(320px * var(--tc-time,1)),1fr)}
+.tc-chart.tc-lanes .tc-axis,.tc-chart.tc-lanes .tc-row{grid-template-columns:190px minmax(calc(600px * var(--tc-time,1)),1fr);min-width:calc(190px + 600px * var(--tc-time,1))}
+#time-chart-panel:fullscreen{overflow:auto;background:#101d2e;padding:16px}#time-chart-panel:fullscreen .tc-chart{max-height:calc(88vh / var(--tc-scale,1))}
+.tc-label strong{font-size:14px}.tc-label span{font-size:13px;line-height:1.4;color:#c3d0de}.tc-value,.tc-axis-track .tc-tick-label,.tc-axis-operation,.tc-col-heading,.tc-cycle-dimension,.tc-bar{font-size:12.5px}.tc-lane-label strong{font-size:15px}.tc-lane-label span,.tc-lanes .tc-bar{font-size:12.5px}.tc-repeat,.tc-viewbar button{font-size:14px}
+#time-chart-panel .uv-note,#cycle-simulation-panel .uv-note,#cycle-simulation-panel .tc-logic-help,#cycle-simulation-panel .tc-sim-note,#cycle-simulation-panel small,.tc-filter-item,.tc-idle-toggle,.tc-color-item,.tc-logic-field label,.tc-sim-field label,.tc-logic-table,.tc-sim-table{font-size:13px}
+.tc-flow-node-head,.tc-flow-pill,.tc-flow-node-select em{font-size:11px}.tc-flow-node-select strong{font-size:13px;line-height:1.35}.tc-flow-node-select small{font-size:12px}
+.tc-flow-canvas-scroll{max-height:75vh;overflow:auto}.tc-flow-lane{position:absolute;border:1px solid #233a52;background:rgba(30,50,74,.22);pointer-events:none;box-sizing:border-box}.tc-flow-lane.alt{background:rgba(30,50,74,.42)}.tc-flow-lane span{position:absolute;top:8px;left:10px;font-size:13px;font-weight:700;color:#e2e8f0}
+.tc-axis .tc-axis-track{height:38px}.tc-axis .tc-cycle-dimension{top:18px}
+.h871-export .tc-flow-lane{background:none!important;border-color:#d4dde5!important}.h871-export .tc-flow-lane span{color:#17212b!important}
 </style>
 </head>
 <body data-start-tab="knowledge">
@@ -170,13 +181,12 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
 <div id="tc-smart-tooltip" class="tc-smart-tooltip" role="tooltip"></div>
 <div class="tc-cluster-colors"><div><h3>Cluster colors</h3><p class="uv-note">Choose one color for each cluster. The selected color is applied consistently to every activity bar for that cluster in the Time Chart.</p></div><div id="cluster-color-controls" class="tc-color-grid"><span class="uv-note">Cluster colors will appear after the Time Chart is built.</span></div></div>
 <section class="uv-panel" id="cycle-simulation-panel">
-  <div class="uv-head"><div><h2>Cycle Definition &amp; Logic Simulation</h2><p class="uv-note">Use each Operation's ⋮ menu to set the Cycle Start and Cycle End boundaries, configure coordination rules, then simulate N continuous cycles. The source worksheet remains unchanged.</p></div><span class="badge">Continuous Flow + Exclusive Resource</span></div>
-  <div class="tc-cycle-boundary"><div><strong>Cycle boundary selection</strong><p class="tc-sim-note" id="cycle-boundary-status">Use the ⋮ menu on any Operation to set Cycle Start or Cycle End. Cycle End must be an Operation after Cycle Start.</p><div class="tc-toolbar"><button class="uv-btn" id="clear-cycle-boundaries" type="button">Clear cycle markers</button><span class="tc-sim-note" id="cycle-boundary-range">No cycle has been defined.</span></div></div></div>
+  <div class="uv-head"><div><h2>Cycle Definition &amp; Logic Simulation</h2><p class="uv-note">Every operation is part of the workflow. Configure coordination rules, then simulate N continuous cycles. The source worksheet remains unchanged.</p></div><span class="badge">Continuous Flow + Exclusive Resource</span></div>
   <p class="tc-sim-note" id="sim-interval-hint">Continuous Flow schedules cycles through their Entry Gate. Dependency links and shared Exclusive Resource IDs determine actual start times. Ideal cycle span is retained as a reference, not a fixed Pitch.</p>
 <div class="tc-logic-editor" id="cycle-logic-editor">
-<div class="tc-flow-heading"><div><strong>Visual Process Flow Editor</strong><p class="tc-logic-help">Links are generated automatically when a Start/End formula references another Operation's End Time. You can also drag ports to add manual links. Multiple incoming links form an AND gate.</p></div><div class="tc-flow-tools"><span class="tc-flow-pill">Continuous Flow · Exclusive Resource</span><button type="button" class="uv-btn" id="tc-flow-undo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button><button type="button" class="uv-btn" id="tc-flow-redo" title="Redo (Ctrl+Y)" disabled>↷ Redo</button><button type="button" class="uv-btn" id="tc-flow-layout-direction">Layout: Top → Bottom</button><button type="button" class="uv-btn" id="tc-flow-auto-layout">Auto layout</button><button type="button" class="uv-btn" id="tc-flow-clear-selection">Clear selection</button><span class="tc-flow-pill" id="tc-flow-selection-count">0 selected</span><span class="tc-flow-pill" id="tc-flow-zoom-level" title="Hold Ctrl and scroll to zoom Process Flow">100%</span></div></div>
+<div class="tc-flow-heading"><div><strong>Visual Process Flow Editor</strong><p class="tc-logic-help">Links are generated automatically when a Start/End formula references another Operation's End Time. You can also drag ports to add manual links. Multiple incoming links form an AND gate.</p></div><div class="tc-flow-tools"><span class="tc-flow-pill">Continuous Flow · Exclusive Resource</span><button type="button" class="uv-btn" id="tc-flow-undo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button><button type="button" class="uv-btn" id="tc-flow-redo" title="Redo (Ctrl+Y)" disabled>↷ Redo</button><button type="button" class="uv-btn" id="tc-flow-layout-direction">Layout: Top → Bottom</button><button type="button" class="uv-btn" id="tc-flow-auto-layout">Auto layout</button><button type="button" class="uv-btn" data-flow-zoom="out" aria-label="Zoom out">−</button><button type="button" class="uv-btn" data-flow-zoom="in" aria-label="Zoom in">+</button><button type="button" class="uv-btn" data-flow-zoom="fit">Vừa khung</button><button type="button" class="uv-btn" id="tc-flow-clear-selection">Clear selection</button><span class="tc-flow-pill" id="tc-flow-selection-count">0 selected</span><span class="tc-flow-pill" id="tc-flow-zoom-level" title="Hold Ctrl and scroll to zoom Process Flow">100%</span></div></div>
 <div class="tc-flow-gates"><div class="tc-logic-field"><label for="logic-entry-gate">Cycle Entry Gate</label><select id="logic-entry-gate" disabled></select></div><div class="tc-logic-field"><label for="logic-completion-gate">Previous Cycle Release Gate</label><select id="logic-completion-gate" disabled></select></div></div>
-<div class="tc-flow-workspace"><div class="tc-flow-canvas-scroll"><div class="tc-flow-canvas" id="cycle-flow-canvas"><div class="tc-logic-help">Select Cycle Start and Cycle End first.</div></div></div><aside class="tc-flow-inspector"><strong>Operation Properties</strong><p class="tc-logic-help">Select a node to edit its shared exclusive Resource ID(s).</p><div class="tc-logic-oplist" id="logic-resource-list"><p class="tc-logic-help">Select cycle first.</p></div><small class="tc-logic-help">Link Delay is configured below.</small></aside></div>
+<div class="tc-flow-workspace"><div class="tc-flow-canvas-scroll"><div class="tc-flow-canvas" id="cycle-flow-canvas"><div class="tc-logic-help">Build the Time Chart first.</div></div></div><aside class="tc-flow-inspector"><strong>Operation Properties</strong><p class="tc-logic-help">Select a node to edit its shared exclusive Resource ID(s).</p><div class="tc-logic-oplist" id="logic-resource-list"><p class="tc-logic-help">Build the Time Chart first.</p></div><small class="tc-logic-help">Link Delay is configured below.</small></aside></div>
 <div class="tc-flow-linkbar"><span id="tc-flow-connect-status">Dashed links are removable formula suggestions; solid links are manual dependencies. Drag from an Operation port to another port to create a manual link. A→B means B waits for A.</span><div class="tc-flow-tools"><button type="button" class="uv-btn" id="tc-flow-restore-auto-links">Restore auto suggestions</button><button type="button" class="uv-btn" id="tc-flow-cancel-link">Cancel connection</button></div></div>
 <div class="tc-flow-link-settings"><label for="logic-dependency-delay">New link delay (s)</label><input id="logic-dependency-delay" type="number" min="0" step="0.001" value="0"><small>Delay after predecessor completion.</small></div>
 <details class="tc-dependency-details"><summary>Dependency Links</summary><div id="logic-dependency-list"></div></details>
@@ -474,8 +484,6 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     clusterColors=payload.clusterColors&&typeof payload.clusterColors==='object'?{...payload.clusterColors}:{};
     cycleLogic=normalizeCycleLogic(payload.cycleLogic);
     operationIdentityState=normalizeOperationIdentity(payload.operationIdentity);
-    const savedCycle=payload.cycleDefinition||{};
-    cycleBoundarySelection={startSourceRow:Number.isInteger(savedCycle.startSourceRow)?savedCycle.startSourceRow:null,endSourceRow:Number.isInteger(savedCycle.endSourceRow)?savedCycle.endSourceRow:null};
     restoreStableWorkflowReferences(payload.workflowReferencesByOperationId,operationIdentityState);
     resetFlowHistory();
     if(payload.univerSnapshot && payload.engine==='univer') workbook=univerAPI.createWorkbook(payload.univerSnapshot);
@@ -510,7 +518,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     if(saveRanges.start&&(saveRanges.duration||saveRanges.end))readWorksheetRecords();
     const snapshot=workbook.save();
     const compat=makeLegacyCompatibility(snapshot);
-    const payload={version:10,engine:'univer',engineVersion:'1.4.0',chartId,chartTitle:currentChartTitle,projectName,projectDescription:'Univer-powered project Time Chart',univerSnapshot:snapshot,dataRangeConfig:getRangeConfigFromInputs(),clusterColors:{...clusterColors},operationIdentity:normalizeOperationIdentity(operationIdentityState),workflowReferencesByOperationId:serializeStableWorkflowReferences(),cycleLogic:normalizeCycleLogic(cycleLogic),cycleDefinition:{...cycleBoundarySelection},...compat,univerUpdatedAt:new Date().toISOString()};
+    const payload={version:10,engine:'univer',engineVersion:'1.4.0',chartId,chartTitle:currentChartTitle,projectName,projectDescription:'Univer-powered project Time Chart',univerSnapshot:snapshot,dataRangeConfig:getRangeConfigFromInputs(),clusterColors:{...clusterColors},operationIdentity:normalizeOperationIdentity(operationIdentityState),workflowReferencesByOperationId:serializeStableWorkflowReferences(),cycleLogic:normalizeCycleLogic(cycleLogic),...compat,univerUpdatedAt:new Date().toISOString()};
     const record={title:currentChartTitle||projectName+' · Time Chart',chart_data:payload};
     let result;
     if(chartId) result=await supa.from('project_cycle_time_charts').update(record).eq('id',chartId).eq('project_id',projectId);
@@ -675,7 +683,6 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
   let idleShownClusters = new Set();
   let lastBaselineRecords = [];
   let simulationResult = null;
-  let cycleBoundarySelection = { startSourceRow:null, endSourceRow:null };
   let operationIdentityState = { version:1, records:[] };
   let operationIdentityWarnings = [];
   let formulaDependencies = [];
@@ -761,7 +768,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     const rowToId=new Map(operationIdentityState.records.map(r=>[r.sourceRow,r.id]));
     const keyObject=source=>Object.fromEntries(Object.entries(source||{}).flatMap(([row,value])=>rowToId.has(Number(row))?[[rowToId.get(Number(row)),value]]:[]));
     const dep=cycleLogic.dependencies.map(d=>({fromOperationId:rowToId.get(d.from)||null,toOperationId:rowToId.get(d.to)||null,legacyFrom:rowToId.has(d.from)?null:d.from,legacyTo:rowToId.has(d.to)?null:d.to,delay:d.delay,fromPort:d.fromPort,toPort:d.toPort}));
-    return {version:1,entryOperationId:rowToId.get(cycleLogic.entrySourceRow)||null,completionOperationId:rowToId.get(cycleLogic.completionSourceRow)||null,dependencies:dep,resources:keyObject(cycleLogic.resources),nodePositions:keyObject(cycleLogic.nodePositions),cycleStartOperationId:rowToId.get(cycleBoundarySelection.startSourceRow)||null,cycleEndOperationId:rowToId.get(cycleBoundarySelection.endSourceRow)||null};
+    return {version:1,entryOperationId:rowToId.get(cycleLogic.entrySourceRow)||null,completionOperationId:rowToId.get(cycleLogic.completionSourceRow)||null,dependencies:dep,resources:keyObject(cycleLogic.resources),nodePositions:keyObject(cycleLogic.nodePositions)};
   }
   function restoreStableWorkflowReferences(value,identity){
     if(!value||value.version!==1)return;
@@ -775,7 +782,6 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     const restoreKeyed=(source,legacy)=>{const mapped=Object.fromEntries(Object.entries(source||{}).flatMap(([id,v])=>row(id)!==null?[[String(row(id)),v]]:[]));Object.entries(legacy||{}).forEach(([key,v])=>{if(Number(key)<0)mapped[key]=v;});return mapped;};
     cycleLogic.resources=restoreKeyed(value.resources,cycleLogic.resources);
     cycleLogic.nodePositions=restoreKeyed(value.nodePositions,cycleLogic.nodePositions);
-    cycleBoundarySelection={startSourceRow:row(value.cycleStartOperationId)??cycleBoundarySelection.startSourceRow,endSourceRow:row(value.cycleEndOperationId)??cycleBoundarySelection.endSourceRow};
   }
   function readWorksheetRecords() {
     if (!workbook) throw new Error('Worksheet is not ready.');
@@ -874,36 +880,38 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     return gapsBySourceRow;
   }
   function renderTimelineRows(records,min,span,fmt,ticks,gapsBySourceRow) {
-    const startRecord=lastBaselineRecords.find(x=>x.sourceRow===cycleBoundarySelection.startSourceRow);
-    const endRecord=lastBaselineRecords.find(x=>x.sourceRow===cycleBoundarySelection.endSourceRow);
-    const hasCycle=!!(startRecord&&endRecord&&endRecord.sourceRow>startRecord.sourceRow&&endRecord.end>startRecord.start);
     return [...records].sort((a,b)=>a.sourceRow-b.sourceRow).map(r=>{
       const left=Math.max(0,Math.min(100,(r.start-min)/span*100));
       const right=Math.max(left,Math.min(100,(r.end-min)/span*100));
       const width=Math.max(0.6,right-left);
       const color=colorForMechanism(r.mechanism);
       const grid=ticks.map(t=>'<i class="tc-gridline '+(Math.abs(t)<1e-9?'zero':Number.isInteger(t)?'major':'')+'" style="left:'+((t-min)/span*100)+'%"></i>').join('');
-      const cycleLeft=hasCycle?Math.max(0,Math.min(100,(startRecord.start-min)/span*100)):0;
-      const cycleRight=hasCycle?Math.max(cycleLeft,Math.min(100,(endRecord.end-min)/span*100)):0;
-      const cycleWindow=hasCycle?'<div class="tc-cycle-window" style="left:'+cycleLeft+'%;width:'+(cycleRight-cycleLeft)+'%"></div><div class="tc-cycle-guide start" style="left:'+cycleLeft+'%"></div><div class="tc-cycle-guide end" style="left:'+cycleRight+'%"></div>':'';
-      const inCycle=hasCycle&&r.end>startRecord.start+1e-9&&r.start<endRecord.end-1e-9;
-      const fullInCycle=hasCycle&&r.start>=startRecord.start-1e-9&&r.end<=endRecord.end+1e-9;
-      const isStart=cycleBoundarySelection.startSourceRow===r.sourceRow;
-      const isEnd=cycleBoundarySelection.endSourceRow===r.sourceRow;
       const gap=gapsBySourceRow.get(r.sourceRow);
       const gapLeft=gap?Math.max(0,Math.min(100,(gap.start-min)/span*100)):0;
       const gapWidth=gap?Math.max(0,Math.min(100,(gap.end-min)/span*100)-gapLeft):0;
       const gapHtml=gap&&idleShownClusters.has(r.mechanism)?'<div class="tc-idle-gap '+(gapWidth<5?'compact':'')+'" tabindex="0" role="img" aria-label="Idle gap '+fmt(gap.duration)+' seconds after '+escapeHtml(gap.previousOperation)+'" data-idle-gap="1" data-cluster="'+escapeHtml(r.mechanism)+'" data-gap-start="'+gap.start+'" data-gap-end="'+gap.end+'" data-gap-duration="'+gap.duration+'" data-previous-operation="'+escapeHtml(gap.previousOperation)+'" data-next-operation="'+escapeHtml(r.operation)+'" style="left:'+gapLeft+'%;width:'+gapWidth+'%"><span>'+fmt(gap.duration)+' s</span></div>':'';
-      const markerClass=(isStart?' cycle-start-marker':'')+(isEnd?' cycle-end-marker':'')+(inCycle?(fullInCycle?' cycle-in-window':' cycle-partial'):'');
-      const bar='<div class="tc-bar'+markerClass+'" tabindex="0" role="img" aria-label="'+escapeHtml(r.operation)+', Cluster '+escapeHtml(r.mechanism)+', Start '+fmt(r.start)+' seconds, End '+fmt(r.end)+' seconds" data-cluster="'+escapeHtml(r.mechanism)+'" data-operation="'+escapeHtml(r.operation)+'" data-start="'+r.start+'" data-duration="'+r.duration+'" data-end="'+r.end+'" data-remark="'+escapeHtml(r.remark||'')+'" data-source-row="'+r.sourceRow+'" style="left:'+left+'%;width:'+Math.min(width,100-left)+'%;background:'+color+'">'+(width>10?fmt(r.start)+' → '+fmt(r.end)+' s':'')+'</div>';
-      const endEligible=!!(startRecord&&r.sourceRow>startRecord.sourceRow&&r.end>startRecord.start);
-      const menu='<div class="tc-cycle-menu-wrap"><button type="button" class="tc-cycle-menu-toggle" data-cycle-menu-toggle aria-label="Cycle boundary options for '+escapeHtml(r.operation)+'" aria-haspopup="menu" aria-expanded="false">⋮</button><div class="tc-cycle-menu" role="menu" hidden><button type="button" role="menuitem" data-cycle-action="start" data-source-row="'+r.sourceRow+'">'+(isStart?'✓ ':'')+'Set as Start Time</button><button type="button" role="menuitem" data-cycle-action="end" data-source-row="'+r.sourceRow+'" '+(endEligible?'':'disabled')+'>'+(isEnd?'✓ ':'')+'Set as End Time</button></div></div>';
-      const rowClass=(isStart?' cycle-start-row':'')+(isEnd?' cycle-end-row':'');
-      const inCycleRow=!!(startRecord&&endRecord&&r.sourceRow>=startRecord.sourceRow&&r.sourceRow<=endRecord.sourceRow);
-      return '<div class="tc-row'+rowClass+'" data-source-row="'+r.sourceRow+'"><div class="tc-label'+(startRecord&&(r.sourceRow===startRecord.sourceRow||(endRecord&&r.sourceRow>startRecord.sourceRow&&r.sourceRow<=endRecord.sourceRow))?' cycle-in-window':'')+'"><strong>'+escapeHtml(r.mechanism)+'</strong><span>'+escapeHtml(r.operation)+'</span>'+menu+'</div><div class="tc-value">'+fmt(r.start)+' s</div><div class="tc-value duration">'+fmt(r.duration)+' s</div><div class="tc-value">'+fmt(r.end)+' s</div><div class="tc-track'+(inCycleRow?' cycle-range-track':'')+'">'+grid+cycleWindow+gapHtml+bar+'</div></div>';
+      const bar='<div class="tc-bar" tabindex="0" role="img" aria-label="'+escapeHtml(r.operation)+', Cluster '+escapeHtml(r.mechanism)+', Start '+fmt(r.start)+' seconds, End '+fmt(r.end)+' seconds" data-cluster="'+escapeHtml(r.mechanism)+'" data-operation="'+escapeHtml(r.operation)+'" data-start="'+r.start+'" data-duration="'+r.duration+'" data-end="'+r.end+'" data-remark="'+escapeHtml(r.remark||'')+'" data-source-row="'+r.sourceRow+'" style="left:'+left+'%;width:'+Math.min(width,100-left)+'%;background:'+color+'">'+(width>10?fmt(r.start)+' → '+fmt(r.end)+' s':'')+'</div>';
+      return '<div class="tc-row" data-source-row="'+r.sourceRow+'"><div class="tc-label"><strong>'+escapeHtml(r.mechanism)+'</strong><span>'+escapeHtml(r.operation)+'</span></div><div class="tc-value">'+fmt(r.start)+' s</div><div class="tc-value duration">'+fmt(r.duration)+' s</div><div class="tc-value">'+fmt(r.end)+' s</div><div class="tc-track">'+grid+gapHtml+bar+'</div></div>';
     }).join('');
   }
   let chartViewMode=(()=>{try{return localStorage.getItem('h871.timeChartView')==='lanes'?'lanes':'rows';}catch(_){return 'rows';}})();
+  let chartScale=1,chartTime=1;
+  try{const saved=JSON.parse(localStorage.getItem('h871.timeChartZoom'));if(saved){chartScale=Math.min(1.6,Math.max(0.4,Number(saved.scale)||1));chartTime=Math.min(6,Math.max(1,Number(saved.time)||1));}}catch(_){}
+  function applyChartZoom(action){
+    if(action==='full'){const panel=document.getElementById('time-chart-panel');if(document.fullscreenElement)document.exitFullscreen();else panel.requestFullscreen?.();return;}
+    const step=value=>Math.round(value*10)/10;
+    if(action==='scale-in')chartScale=step(Math.min(1.6,chartScale+0.1));
+    if(action==='scale-out')chartScale=step(Math.max(0.4,chartScale-0.1));
+    if(action==='time-in')chartTime=Math.min(6,chartTime+1);
+    if(action==='time-out')chartTime=Math.max(1,chartTime-1);
+    if(action==='fit'){
+      chartTime=1;const chart=document.getElementById('tc-chart-viewport');
+      chart.style.maxHeight='none';
+      chartScale=Math.floor(Math.min(1,Math.max(0.4,window.innerHeight*0.8/chart.scrollHeight))*20)/20;
+    }
+    try{localStorage.setItem('h871.timeChartZoom',JSON.stringify({scale:chartScale,time:chartTime}));}catch(_){}
+    renderTimeChart();
+  }
   function renderTimelineLanes(visible,all,repeat,min,span,fmt,ticks) {
     const pct=t=>Math.max(0,Math.min(100,(t-min)/span*100));
     const share=H871TimeChart.busyShare(all,repeat);
@@ -941,7 +949,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     const ratio=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
     const min=Number(chart.dataset.timeMin),max=Number(chart.dataset.timeMax);
     const time=min+(max-min)*ratio;
-    const x=event.clientX-chartRect.left+chart.scrollLeft;
+    const x=(event.clientX-chartRect.left)/(Number(chart.style.zoom)||1)+chart.scrollLeft;
     line.style.left=x+'px';line.style.display='block';
     line.dataset.time=time.toFixed(3)+' s';
   }
@@ -954,7 +962,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     target.innerHTML=groups.map(name=>'<div class="tc-filter-item"><label class="tc-filter-main"><input type="checkbox" data-cluster-filter="1" value="'+escapeHtml(name)+'" '+(selectedClusters.has(name)?'checked':'')+'><span>'+escapeHtml(name)+'</span></label><label class="tc-idle-toggle"><input type="checkbox" data-cluster-idle="1" value="'+escapeHtml(name)+'" '+(idleShownClusters.has(name)?'checked':'')+'><span>Show idle gaps</span></label></div>').join('');
   }
 
-  function normalizeCycleLogic(value){const v=value&&typeof value==='object'?value:{};return {entrySourceRow:Number.isInteger(v.entrySourceRow)?v.entrySourceRow:null,completionSourceRow:Number.isInteger(v.completionSourceRow)?v.completionSourceRow:null,layoutDirection:v.layoutDirection==='LR'?'LR':'TB',dependencies:Array.isArray(v.dependencies)?v.dependencies.filter(d=>d&&Number.isInteger(d.from)&&Number.isInteger(d.to)&&d.from!==d.to).map(d=>({from:d.from,to:d.to,delay:Math.max(0,Number(d.delay)||0),fromPort:['left','right','top','bottom'].includes(d.fromPort)?d.fromPort:'right',toPort:['left','right','top','bottom'].includes(d.toPort)?d.toPort:'left'})):[],suppressedFormulaLinks:Array.isArray(v.suppressedFormulaLinks)?[...new Set(v.suppressedFormulaLinks.filter(x=>typeof x==='string'&&x.includes('>')))]:[],resources:v.resources&&typeof v.resources==='object'?Object.fromEntries(Object.entries(v.resources).map(([k,x])=>[k,String(x||'').trim()])):{},nodePositions:v.nodePositions&&typeof v.nodePositions==='object'?Object.fromEntries(Object.entries(v.nodePositions).map(([k,p])=>[k,{x:Math.max(20,Number(p?.x)||20),y:Math.max(20,Number(p?.y)||20)}])):{}};}
+  function normalizeCycleLogic(value){const v=value&&typeof value==='object'?value:{};return {entrySourceRow:Number.isInteger(v.entrySourceRow)?v.entrySourceRow:null,completionSourceRow:Number.isInteger(v.completionSourceRow)?v.completionSourceRow:null,layoutDirection:v.layoutDirection==='LR'?'LR':'TB',manualLayout:v.manualLayout===true,gatesManual:v.gatesManual===true,dependencies:Array.isArray(v.dependencies)?v.dependencies.filter(d=>d&&Number.isInteger(d.from)&&Number.isInteger(d.to)&&d.from!==d.to).map(d=>({from:d.from,to:d.to,delay:Math.max(0,Number(d.delay)||0),fromPort:['left','right','top','bottom'].includes(d.fromPort)?d.fromPort:'right',toPort:['left','right','top','bottom'].includes(d.toPort)?d.toPort:'left'})):[],suppressedFormulaLinks:Array.isArray(v.suppressedFormulaLinks)?[...new Set(v.suppressedFormulaLinks.filter(x=>typeof x==='string'&&x.includes('>')))]:[],resources:v.resources&&typeof v.resources==='object'?Object.fromEntries(Object.entries(v.resources).map(([k,x])=>[k,String(x||'').trim()])):{},nodePositions:v.nodePositions&&typeof v.nodePositions==='object'?Object.fromEntries(Object.entries(v.nodePositions).map(([k,p])=>[k,{x:Math.max(20,Number(p?.x)||20),y:Math.max(20,Number(p?.y)||20)}])):{}};}
   function normalizeOperationIdentity(value){
     const records=Array.isArray(value?.records)?value.records.filter(x=>x&&typeof x.id==='string'&&x.id&&Number.isInteger(x.sourceRow)).map(x=>({id:x.id,sourceRow:x.sourceRow,fingerprint:String(x.fingerprint||''),semantic:String(x.semantic||''),timing:String(x.timing||'')})):[];
     return {version:1,records};
@@ -976,7 +984,6 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     const newById=new Map(newRecords.map(x=>[x.id,x.sourceRow]));
     operationIdentityWarnings=[];
     const remap=(row,preserveMissing=false)=>{if(!Number.isInteger(row))return row;if(!oldByRow.has(row))return row;const id=oldByRow.get(row);if(id&&newById.has(id))return newById.get(id);operationIdentityWarnings.push('Workflow reference to the removed Operation formerly at Excel row '+row+' needs review.');return preserveMissing?-Math.abs(row):null;};
-    cycleBoundarySelection={startSourceRow:remap(cycleBoundarySelection.startSourceRow),endSourceRow:remap(cycleBoundarySelection.endSourceRow)};
     cycleLogic.entrySourceRow=remap(cycleLogic.entrySourceRow);
     cycleLogic.completionSourceRow=remap(cycleLogic.completionSourceRow);
     cycleLogic.dependencies=cycleLogic.dependencies.map(d=>({...d,from:remap(d.from,true),to:remap(d.to,true)}));
@@ -1014,7 +1021,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
 
   const FLOW_HISTORY_LIMIT=100;
   let flowUndoStack=[],flowRedoStack=[],flowEditorShortcutScope=false;
-  function flowHistorySnapshot(){return JSON.stringify({logic:normalizeCycleLogic(cycleLogic),boundaries:{startSourceRow:cycleBoundarySelection.startSourceRow,endSourceRow:cycleBoundarySelection.endSourceRow}});}
+  function flowHistorySnapshot(){return JSON.stringify({logic:normalizeCycleLogic(cycleLogic)});}
   function updateFlowHistoryButtons(){
     const undo=document.getElementById('tc-flow-undo'),redo=document.getElementById('tc-flow-redo');
     if(undo)undo.disabled=flowUndoStack.length===0;if(redo)redo.disabled=flowRedoStack.length===0;
@@ -1024,9 +1031,8 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
   function commitFlowHistory(before){if(!before)return;const after=flowHistorySnapshot();if(before===after)return;flowUndoStack.push(before);if(flowUndoStack.length>FLOW_HISTORY_LIMIT)flowUndoStack.shift();flowRedoStack=[];updateFlowHistoryButtons();}
   function applyFlowHistorySnapshot(snapshot){
     const state=JSON.parse(snapshot);cycleLogic=normalizeCycleLogic(state.logic);
-    cycleBoundarySelection={startSourceRow:state.boundaries?.startSourceRow??null,endSourceRow:state.boundaries?.endSourceRow??null};
     flowConnectFrom=null;flowConnectFromPort='right';flowDrag=null;flowMarquee=null;
-    simulationResult=null;renderCycleSimulation(null);updateCycleBoundaryUI();updateFlowHistoryButtons();
+    simulationResult=null;renderCycleSimulation(null);renderCycleLogicEditor();updateFlowHistoryButtons();
     const status=document.getElementById('tc-flow-connect-status');if(status)status.textContent='Process Flow change restored. Save to project to keep this version.';
   }
   function undoProcessFlow(){if(!flowUndoStack.length)return;flowRedoStack.push(flowHistorySnapshot());applyFlowHistorySnapshot(flowUndoStack.pop());}
@@ -1093,20 +1099,34 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     const len=Math.max(1,Math.hypot(b.x-a.x,b.y-a.y)),ux=(b.x-a.x)/len,uy=(b.y-a.y)/len,nx=-uy,ny=ux,tip={x:m.x+8*ux,y:m.y+8*uy},base={x:m.x-5*ux,y:m.y-5*uy};
     return{path,mid:m,triangle:tip.x+','+tip.y+' '+(base.x+4*nx)+','+(base.y+4*ny)+' '+(base.x-4*nx)+','+(base.y-4*ny),length:total};
   }
-  function renderProcessFlowCanvas(records){
-    const canvas=document.getElementById('cycle-flow-canvas');if(!canvas)return;if(!records.length){canvas.innerHTML='<div class="tc-logic-help">Select Cycle Start and Cycle End first.</div>';return;}
+  function flowPolylineGeometry(points){
+    const pts=points.filter((p,i)=>!i||Math.abs(p.x-points[i-1].x)>0.5||Math.abs(p.y-points[i-1].y)>0.5);
+    const lengths=pts.slice(1).map((p,i)=>Math.hypot(p.x-pts[i].x,p.y-pts[i].y));
+    let left=lengths.reduce((a,b)=>a+b,0)/2,i=0;while(i<lengths.length-1&&left>lengths[i]){left-=lengths[i];i++;}
+    const a=pts[i],b=pts[i+1],t=lengths[i]?left/lengths[i]:0,mid={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t},angle=Math.atan2(b.y-a.y,b.x-a.x);
+    const corner=(dx,dy)=>(mid.x+dx*Math.cos(angle)-dy*Math.sin(angle))+','+(mid.y+dx*Math.sin(angle)+dy*Math.cos(angle));
+    return {path:'M '+pts.map(p=>p.x+' '+p.y).join(' L '),mid,triangle:[corner(6,0),corner(-4,-5),corner(-4,5)].join(' ')};
+  }
+  function renderProcessFlowCanvas(records,measured=false){
+    const canvas=document.getElementById('cycle-flow-canvas');if(!canvas)return;if(!records.length){canvas.innerHTML='<div class="tc-logic-help">Build the Time Chart first.</div>';return;}
     const dependencies=allFlowDependencies(records);
+    const auto=!cycleLogic.manualLayout,arranged=auto?arrangeFlow(records,dependencies):null;
+    if(arranged){cycleLogic.nodePositions=arranged.positions;flowBands=arranged.bands;}else flowBands=[];
     const pos=new Map(records.map((r,i)=>[r.sourceRow,flowNodePosition(r.sourceRow,i)])),incoming=new Map(records.map(r=>[r.sourceRow,dependencies.filter(d=>d.to===r.sourceRow&&pos.has(d.from))]));
     const joins=[...incoming.entries()].filter(([,edges])=>edges.length>1).map(([row])=>row);
-    const resolveGateSide=row=>{const edges=incoming.get(row)||[],explicit=edges.map(d=>d.toPort).filter(side=>FLOW_PORTS.includes(side));if(explicit.length&&explicit.every(side=>side===explicit[0]))return explicit[0];const target=pos.get(row),centers=edges.map(d=>{const p=pos.get(d.from);return{x:p.x+97,y:p.y+49};});if(!centers.length)return cycleLogic.layoutDirection==='TB'?'top':'left';const cx=centers.reduce((sum,p)=>sum+p.x,0)/centers.length,cy=centers.reduce((sum,p)=>sum+p.y,0)/centers.length,dx=cx-(target.x+97),dy=cy-(target.y+49);return Math.abs(dy)>=Math.abs(dx)?(dy<0?'top':'bottom'):(dx<0?'left':'right');};
+    const resolveGateSide=row=>{if(arranged)return cycleLogic.layoutDirection==='TB'?'top':'left';const edges=incoming.get(row)||[],explicit=edges.map(d=>d.toPort).filter(side=>FLOW_PORTS.includes(side));if(explicit.length&&explicit.every(side=>side===explicit[0]))return explicit[0];const target=pos.get(row),centers=edges.map(d=>{const p=pos.get(d.from);return{x:p.x+97,y:p.y+49};});if(!centers.length)return cycleLogic.layoutDirection==='TB'?'top':'left';const cx=centers.reduce((sum,p)=>sum+p.x,0)/centers.length,cy=centers.reduce((sum,p)=>sum+p.y,0)/centers.length,dx=cx-(target.x+97),dy=cy-(target.y+49);return Math.abs(dy)>=Math.abs(dx)?(dy<0?'top':'bottom'):(dx<0?'left':'right');};
     const gateSide=new Map(joins.map(row=>[row,resolveGateSide(row)]));
     const gatePos=new Map(joins.map(row=>{const p=pos.get(row),side=gateSide.get(row);let g;if(side==='left')g={x:Math.max(20,p.x-58),y:p.y+33};else if(side==='right')g={x:p.x+210,y:p.y+33};else if(side==='top')g={x:p.x+80,y:Math.max(20,p.y-58)};else g={x:p.x+80,y:p.y+125};return[row,g];}));
-    const width=Math.max(760,...[...pos.values()].map(p=>p.x+230),...[...gatePos.values()].map(p=>p.x+48)),height=Math.max(340,...[...pos.values()].map(p=>p.y+140),...[...gatePos.values()].map(p=>p.y+50));
+    const width=Math.max(760,...flowBands.map(b=>b.x+b.width+8),...[...pos.values()].map(p=>p.x+230),...[...gatePos.values()].map(p=>p.x+48)),height=Math.max(340,...flowBands.map(b=>b.y+b.height+8),...[...pos.values()].map(p=>p.y+140),...[...gatePos.values()].map(p=>p.y+50));
     const paths=[],labels=[];
     dependencies.filter(d=>pos.has(d.from)&&pos.has(d.to)).forEach(d=>{
       const fromPos=pos.get(d.from),toPos=pos.get(d.to),fromSize=flowNodeSize(d.from),toSize=flowNodeSize(d.to),gate=gatePos.get(d.to);
       let from,to,g;
-      if(gate){
+      if(arranged){
+        const lane=[...new Set(records.map(r=>r.mechanism))].indexOf(records.find(r=>r.sourceRow===d.from).mechanism);
+        const box=(p,size)=>({x:p.x,y:p.y,width:size.width,height:size.height});
+        g=flowPolylineGeometry(H871FlowLayout.route({...box(fromPos,fromSize),floor:arranged.floors[d.from]},box(toPos,toSize),cycleLogic.layoutDirection,(lane%5-2)*4,gate?{x:gate.x+16,y:gate.y+16}:null));
+      }else if(gate){
         const gateCenter={x:gate.x+16,y:gate.y+16},port=nearestFlowPortToPoint(fromPos,gateCenter,fromSize);
         from=port.point;to=gateCenter;g=flowEdgeGeometry(from,to,port.side,null);
       }else{
@@ -1121,42 +1141,24 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     });
     const joinMarkup=joins.map(row=>{const p=gatePos.get(row),target=pos.get(row),gateCenter={x:p.x+16,y:p.y+16},port=nearestFlowPortToPoint(target,gateCenter,flowNodeSize(row)),end=port.point,g=flowEdgeGeometry(gateCenter,end,null,port.side);return '<path class="tc-flow-edge" d="'+g.path+'"/><polygon class="tc-flow-arrow-mid" points="'+g.triangle+'"/><g class="tc-flow-and-gate" transform="translate('+p.x+' '+p.y+')"><path d="M16 0 L32 16 L16 32 L0 16 Z"/><text x="16" y="19">AND</text></g>';}).join('');
     const nodes=records.map(r=>{const p=pos.get(r.sourceRow),n=incoming.get(r.sourceRow).length,play=simulationNodeState(r.sourceRow,simulationPlaybackTime),state=play?play.state:'',tag=r.sourceRow===cycleLogic.entrySourceRow?'<i class="entry">ENTRY</i>':r.sourceRow===cycleLogic.completionSourceRow?'<i class="release">RELEASE</i>':'';const ports=FLOW_PORTS.map(side=>'<button class="tc-flow-port '+side+'" type="button" data-flow-port="'+side+'" data-flow-row="'+r.sourceRow+'" aria-label="Operation '+escapeHtml(r.operation)+' '+side+' connection port" title="'+side+' · drag to connect"></button>').join('');return '<div class="tc-flow-node '+(flowSelectedRow===r.sourceRow?'selected':'')+(flowSelectedRows.has(r.sourceRow)?' multi-selected':'')+(state?' sim-'+state:'')+'" data-flow-node="'+r.sourceRow+'" style="left:'+p.x+'px;top:'+p.y+'px"><div class="tc-flow-node-head" data-flow-drag="'+r.sourceRow+'"><span>OPERATION · ROW '+r.sourceRow+'</span>'+tag+'</div><button class="tc-flow-node-select" type="button" data-flow-select="'+r.sourceRow+'"><strong>'+escapeHtml(r.operation)+'</strong><small>'+escapeHtml(r.mechanism)+'</small><em>'+(play?state.replace(/-/g,' ').toUpperCase()+' · '+play.event.cycleId:(n>1?'AND JOIN · '+n+' prerequisites':n+' prerequisite'+(n===1?'':'s')) )+'</em></button>'+ports+'</div>';}).join('');
-    canvas.style.width=width+'px';canvas.style.height=height+'px';canvas.innerHTML='<svg class="tc-flow-svg" width="'+width+'" height="'+height+'">'+paths.join('')+joinMarkup+labels.join('')+'</svg>'+nodes+(flowMarquee?'<div class="tc-flow-marquee" style="left:'+flowMarquee.x+'px;top:'+flowMarquee.y+'px;width:'+flowMarquee.w+'px;height:'+flowMarquee.h+'px"></div>':'');
+    canvas.style.width=width+'px';canvas.style.height=height+'px';canvas.innerHTML=flowBands.map((b,i)=>'<div class="tc-flow-lane'+(i%2?' alt':'')+'" style="left:'+b.x+'px;top:'+b.y+'px;width:'+b.width+'px;height:'+b.height+'px"><span>'+escapeHtml(b.name)+'</span></div>').join('')+'<svg class="tc-flow-svg" width="'+width+'" height="'+height+'">'+paths.join('')+joinMarkup+labels.join('')+'</svg>'+nodes+(flowMarquee?'<div class="tc-flow-marquee" style="left:'+flowMarquee.x+'px;top:'+flowMarquee.y+'px;width:'+flowMarquee.w+'px;height:'+flowMarquee.h+'px"></div>':'');
+    if(auto&&!measured){renderProcessFlowCanvas(records,true);return;}
     const direction=cycleLogic.layoutDirection==='TB'?'Top → Bottom':'Left → Right';document.getElementById('tc-flow-layout-direction').textContent='Layout: '+direction;const count=document.getElementById('tc-flow-selection-count');if(count)count.textContent=flowSelectedRows.size+' selected';
     document.getElementById('tc-flow-connect-status').textContent=flowConnectFrom?'Connecting from row '+flowConnectFrom+': release on any target port to create a manual link.':'Dashed formula suggestions can be clicked to dismiss; drag between Operation ports to create solid manual links. The arrow triangle marks flow direction.';
   }
+  let flowBands=[];
+  // Arrange from the measured node heights unless the user has dragged nodes.
+  function arrangeFlow(records,dependencies){
+    const heights=new Map([...document.querySelectorAll('#cycle-flow-canvas [data-flow-node]')].map(el=>[Number(el.dataset.flowNode),el.offsetHeight]));
+    return H871FlowLayout.layout(records,dependencies,heights,cycleLogic.layoutDirection);
+  }
   function autoLayoutProcessFlow(records,historyBefore=null){
     if(!records.length)return;
-    const before=historyBefore||flowHistorySnapshot(),rows=records.map(r=>r.sourceRow),rowSet=new Set(rows);
-    const incoming=new Map(rows.map(r=>[r,[]])),outgoing=new Map(rows.map(r=>[r,[]]));
-    allFlowDependencies(records).forEach(d=>{if(rowSet.has(d.from)&&rowSet.has(d.to)&&d.from!==d.to){if(!outgoing.get(d.from).includes(d.to))outgoing.get(d.from).push(d.to);if(!incoming.get(d.to).includes(d.from))incoming.get(d.to).push(d.from);}});
-    const degree=new Map(rows.map(r=>[r,incoming.get(r).length])),queue=rows.filter(r=>degree.get(r)===0).sort((a,b)=>a-b),depth=new Map(rows.map(r=>[r,0])),topological=[];
-    while(queue.length){const row=queue.shift();topological.push(row);outgoing.get(row).forEach(next=>{depth.set(next,Math.max(depth.get(next),depth.get(row)+1));degree.set(next,degree.get(next)-1);if(degree.get(next)===0){queue.push(next);queue.sort((a,b)=>a-b);}});}
-    if(topological.length!==rows.length){document.getElementById('tc-flow-connect-status').textContent='Auto layout stopped: dependency loop detected. Resolve the loop before arranging the flow.';return;}
-    const maxDepth=Math.max(0,...depth.values()),layers=Array.from({length:maxDepth+1},()=>[]);
-    topological.forEach(row=>layers[depth.get(row)].push(row));
-    const oldPositions=cycleLogic.nodePositions||{},oldAxis=row=>{const p=oldPositions[row];return p?(cycleLogic.layoutDirection==='TB'?p.x:p.y):Number(row);};
-    layers.forEach(layer=>layer.sort((a,b)=>oldAxis(a)-oldAxis(b)||a-b));
-    // Four alternating barycenter sweeps reduce crossings while retaining a deterministic tie-break.
-    const sortByNeighbors=(layerIndex,neighborIndex,neighborMap)=>{
-      const layer=layers[layerIndex],rank=new Map(layers[neighborIndex].map((r,i)=>[r,i]));
-      const score=row=>{const ns=neighborMap.get(row)||[],values=ns.map(n=>rank.get(n)).filter(Number.isFinite);return values.length?values.reduce((a,b)=>a+b,0)/values.length:null;};
-      layer.sort((a,b)=>{const sa=score(a),sb=score(b);if(sa===null&&sb===null)return oldAxis(a)-oldAxis(b)||a-b;if(sa===null)return 1;if(sb===null)return -1;return sa-sb||(oldAxis(a)-oldAxis(b))||a-b;});
-    };
-    for(let pass=0;pass<4;pass++){
-      for(let i=1;i<layers.length;i++)sortByNeighbors(i,i-1,incoming);
-      for(let i=layers.length-2;i>=0;i--)sortByNeighbors(i,i+1,outgoing);
-    }
-    const nodeW=194,nodeH=114,layerGap=92,nodeGap=34,margin=40;
-    const coords=new Map();
-    if(cycleLogic.layoutDirection==='TB'){
-      layers.forEach((layer,li)=>layer.forEach((row,ri)=>coords.set(row,{x:margin+ri*(nodeW+nodeGap),y:margin+li*(nodeH+layerGap)})));
-    }else{
-      layers.forEach((layer,li)=>layer.forEach((row,ri)=>coords.set(row,{x:margin+li*(nodeW+layerGap),y:margin+ri*(nodeH+nodeGap)})));
-    }
-    cycleLogic.nodePositions=Object.fromEntries(coords);
+    const before=historyBefore||flowHistorySnapshot();
+    if(!H871FlowLayout.ranks(records,allFlowDependencies(records))){document.getElementById('tc-flow-connect-status').textContent='Auto layout stopped: dependency loop detected. Resolve the loop before arranging the flow.';return;}
+    cycleLogic.manualLayout=false;
     renderProcessFlowCanvas(records);
-    document.getElementById('tc-flow-connect-status').textContent='Auto layout complete: dependencies layered, parallel branches balanced, and connectors routed orthogonally. Drag Node headers to fine-tune positions.';
+    document.getElementById('tc-flow-connect-status').textContent='Auto layout complete: one lane per equipment, ordered by time. Drag Node headers to fine-tune positions.';
     commitFlowHistory(before);
   }
   function connectFlowNodes(from,to,fromPort='right',toPort='left'){
@@ -1171,9 +1173,13 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     if(!entry)return;
     const opts=records.map(r=>'<option value="'+r.sourceRow+'">'+escapeHtml(r.operation)+' · row '+r.sourceRow+'</option>').join('');
     [entry,completion,source,target].forEach(el=>{el.innerHTML=opts;el.disabled=!ready;});
-    if(!ready){[entry,completion,source,target].forEach(el=>el.innerHTML='<option>Select cycle first</option>');list.innerHTML='<p class="tc-logic-help">Select Cycle Start and Cycle End first.</p>';deps.innerHTML='';status.textContent='Define the cycle boundaries first.';document.getElementById('logic-add-dependency').disabled=true;return;}
-    if(!records.some(r=>r.sourceRow===cycleLogic.entrySourceRow))cycleLogic.entrySourceRow=cycleBoundarySelection.startSourceRow;
-    if(!records.some(r=>r.sourceRow===cycleLogic.completionSourceRow))cycleLogic.completionSourceRow=cycleBoundarySelection.endSourceRow;
+    if(!ready){[entry,completion,source,target].forEach(el=>el.innerHTML='<option>Build the Time Chart first</option>');list.innerHTML='<p class="tc-logic-help">Build the Time Chart first.</p>';deps.innerHTML='';status.textContent='Build the Time Chart first.';document.getElementById('logic-add-dependency').disabled=true;return;}
+    const has=row=>records.some(r=>r.sourceRow===row);
+    if(!cycleLogic.gatesManual||!has(cycleLogic.entrySourceRow)||!has(cycleLogic.completionSourceRow)){
+      const targets=new Set(allFlowDependencies(records).map(d=>d.to)),roots=records.filter(r=>!targets.has(r.sourceRow));
+      cycleLogic.entrySourceRow=[...(roots.length?roots:records)].sort((a,b)=>a.start-b.start||a.sourceRow-b.sourceRow)[0].sourceRow;
+      cycleLogic.completionSourceRow=[...records].sort((a,b)=>b.end-a.end||b.sourceRow-a.sourceRow)[0].sourceRow;
+    }
     entry.value=String(cycleLogic.entrySourceRow);completion.value=String(cycleLogic.completionSourceRow);
     if(!flowSelectedRow||!records.some(r=>r.sourceRow===flowSelectedRow))flowSelectedRow=records[0].sourceRow;const selected=records.find(r=>r.sourceRow===flowSelectedRow);list.innerHTML='<div class="tc-logic-op"><div><strong>'+escapeHtml(selected.operation)+'</strong><small>'+escapeHtml(selected.mechanism)+' · row '+selected.sourceRow+'</small></div><div class="tc-logic-resource"><label>Exclusive Resource ID(s)</label><input data-logic-resource="'+selected.sourceRow+'" value="'+escapeHtml(cycleLogic.resources[selected.sourceRow]||'')+'" placeholder="Cobot-01, Gripper-01"><small>Comma-separated; all must be free.</small></div></div>';renderProcessFlowCanvas(records);
     const names=new Map(records.map(r=>[r.sourceRow,r.operation]));
@@ -1250,100 +1256,10 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     }
     return {mode,cycleCount:n,cycleSpan,cycleInterval:interval,baselineStart,baselineEnd,events};
   }
-  function updateCycleBoundaryUI() {
-    const start=lastBaselineRecords.find(r=>r.sourceRow===cycleBoundarySelection.startSourceRow);
-    const end=lastBaselineRecords.find(r=>r.sourceRow===cycleBoundarySelection.endSourceRow);
-    document.querySelectorAll('.tc-bar').forEach(bar=>{
-      bar.classList.toggle('cycle-start-marker',Number(bar.dataset.sourceRow)===cycleBoundarySelection.startSourceRow);
-      bar.classList.toggle('cycle-end-marker',Number(bar.dataset.sourceRow)===cycleBoundarySelection.endSourceRow);
-    });
-    const status=document.getElementById('cycle-boundary-status');
-    const range=document.getElementById('cycle-boundary-range');
-    if(!start&&!end){status.textContent='Use the ⋮ menu on any Operation to set Cycle Start or Cycle End. Cycle End must be an Operation after Cycle Start.';range.textContent='No cycle has been defined.';}
-    else if(start&&!end){status.textContent='Cycle Start selected: '+start.operation+' (row '+start.sourceRow+'). Now select a later Operation bar for Cycle End.';range.textContent='Start '+start.start.toFixed(3)+' s · End not selected';}
-    else if(start&&end){status.textContent='Cycle boundaries selected. Review the boundaries, then configure Cycle Logic.';range.textContent='Start '+start.start.toFixed(3)+' s → End '+end.end.toFixed(3)+' s · '+(end.end-start.start).toFixed(3)+' s';}
-    else{status.textContent='The selected Cycle Start operation is no longer available. Select the boundaries again.';range.textContent='Invalid cycle selection';}
-    renderCycleLogicEditor();
-  }
-  function closeCycleBoundaryMenus() {
-    document.querySelectorAll('.tc-cycle-menu:not([hidden])').forEach(menu=>{menu.hidden=true;});
-    document.querySelectorAll('.tc-cycle-menu-toggle[aria-expanded="true"]').forEach(button=>button.setAttribute('aria-expanded','false'));
-  }
-  function setCycleBoundary(sourceRow,role) {
-    const before=flowHistorySnapshot();const row=Number(sourceRow);
-    const selected=lastBaselineRecords.find(r=>r.sourceRow===row);
-    if(!selected)return;
-    if(role==='start'){
-      cycleBoundarySelection.startSourceRow=row;
-      const currentEnd=lastBaselineRecords.find(r=>r.sourceRow===cycleBoundarySelection.endSourceRow);
-      if(currentEnd&&(currentEnd.sourceRow<=row||currentEnd.end<=selected.start))cycleBoundarySelection.endSourceRow=null;
-      cycleLogic.entrySourceRow=row;
-      if(cycleBoundarySelection.endSourceRow===null)cycleLogic.completionSourceRow=null;
-    }else if(role==='end'){
-      const start=lastBaselineRecords.find(r=>r.sourceRow===cycleBoundarySelection.startSourceRow);
-      if(!start||row<=start.sourceRow||selected.end<=start.start){
-        const status=document.getElementById('cycle-boundary-status');
-        status.textContent='This Operation cannot be Cycle End. Choose an Operation after the selected Cycle Start.';
-        return;
-      }
-      cycleBoundarySelection.endSourceRow=row;
-      cycleLogic.completionSourceRow=row;
-    }else return;
-    simulationResult=null;
-    simulationVisibleClusters=new Set();
-    renderCycleSimulation(null);
-    closeCycleBoundaryMenus();
-    updateCycleBoundaryUI();
-    renderTimeChart();commitFlowHistory(before);
-  }
-  function updateCycleHighlightGeometry() {
-    const chart=document.getElementById('tc-chart-viewport');
-    if(!chart)return;
-    chart.querySelector('.tc-cycle-l-vertical')?.remove();
-    chart.querySelectorAll('.tc-row.cycle-range-highlight-row').forEach(row=>{
-      row.classList.remove('cycle-range-highlight-row');
-      row.style.removeProperty('--cycle-bridge-width');
-    });
-    const start=lastBaselineRecords.find(r=>r.sourceRow===cycleBoundarySelection.startSourceRow);
-    const end=lastBaselineRecords.find(r=>r.sourceRow===cycleBoundarySelection.endSourceRow);
-    if(!start||!end||end.sourceRow<=start.sourceRow||end.end<=start.start)return;
-    const startRow=chart.querySelector('.tc-row[data-source-row="'+start.sourceRow+'"]');
-    const referenceTrack=(startRow||chart.querySelector('.tc-row .tc-track'));
-    if(!referenceTrack)return;
-    const track=referenceTrack.classList.contains('tc-track')?referenceTrack:referenceTrack.querySelector('.tc-track');
-    if(!track)return;
-    const min=Number(chart.dataset.timeMin),max=Number(chart.dataset.timeMax),span=Math.max(max-min,0.001);
-    const endRatio=Math.max(0,Math.min(1,(end.end-min)/span));
-    const chartRect=chart.getBoundingClientRect();
-    const trackRect=track.getBoundingClientRect();
-    const endX=trackRect.left-chartRect.left+chart.scrollLeft+track.clientWidth*endRatio;
-    const firstRow=chart.querySelector('.tc-row');
-    const startTop=startRow?startRow.getBoundingClientRect().top-chartRect.top+chart.scrollTop:(firstRow?firstRow.getBoundingClientRect().top-chartRect.top+chart.scrollTop:0);
-    chart.querySelectorAll('.tc-row').forEach(row=>{
-      const sourceRow=Number(row.dataset.sourceRow);
-      if(sourceRow>=start.sourceRow&&sourceRow<=end.sourceRow){
-        row.classList.add('cycle-range-highlight-row');
-        row.style.setProperty('--cycle-bridge-width',Math.max(0,endX)+'px');
-      }
-    });
-    const vertical=document.createElement('div');
-    vertical.className='tc-cycle-l-vertical';
-    vertical.style.left=endX+'px';
-    vertical.style.top=startTop+'px';
-    vertical.style.height=Math.max(0,chart.scrollHeight-startTop)+'px';
-    chart.appendChild(vertical);
-  }
   function getSelectedCycleRecords() {
-    const start=lastBaselineRecords.find(r=>r.sourceRow===cycleBoundarySelection.startSourceRow);
-    const end=lastBaselineRecords.find(r=>r.sourceRow===cycleBoundarySelection.endSourceRow);
-    if(!start||!end)throw new Error('Select two Operation bars on the Time Chart: first Cycle Start, then Cycle End.');
-    const cycleStart=start.start,cycleEnd=end.end;
-    if(!(cycleEnd>cycleStart))throw new Error('Cycle End must be later than Cycle Start.');
-    const records=lastBaselineRecords.filter(r=>r.end>cycleStart+1e-9&&r.start<cycleEnd-1e-9).map(r=>{
-      const clippedStart=Math.max(r.start,cycleStart)-cycleStart,clippedEnd=Math.min(r.end,cycleEnd)-cycleStart;
-      return {...r,start:clippedStart,end:clippedEnd,duration:clippedEnd-clippedStart};
-    }).filter(r=>r.duration>1e-9);
-    if(!records.length)throw new Error('No activities intersect the selected cycle window.');
+    if(!lastBaselineRecords.length)throw new Error('Build the Time Chart first.');
+    const cycleStart=Math.min(...lastBaselineRecords.map(r=>r.start)),cycleEnd=Math.max(...lastBaselineRecords.map(r=>r.end));
+    const records=lastBaselineRecords.map(r=>({...r,start:r.start-cycleStart,end:r.end-cycleStart}));
     return {records,cycleStart,cycleEnd,cycleSpan:cycleEnd-cycleStart};
   }
   function buildSimulationEvents(records, options) {
@@ -1385,7 +1301,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
   function renderCycleSimulation(result) {
     const target=document.getElementById('cycle-simulation-output');
     const filter=document.getElementById('sim-cluster-filter');
-    if(!result){stopSimulationPlayback();simulationPlaybackTime=0;target.innerHTML='<div class="tc-empty">Define Cycle Start and Cycle End on the Time Chart, then confirm Repeat N Cycles.</div>';filter.innerHTML='';return;}
+    if(!result){stopSimulationPlayback();simulationPlaybackTime=0;target.innerHTML='<div class="tc-empty">Build the Time Chart, then run the simulation.</div>';filter.innerHTML='';return;}
     const fmt=n=>Number(n.toFixed(3)).toString();
     const clusters=[...new Set(result.events.map(e=>e.cluster))].sort((a,b)=>a.localeCompare(b));
     if(!simulationVisibleClusters)simulationVisibleClusters=new Set(clusters);
@@ -1429,8 +1345,6 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     const count=Number(document.getElementById('sim-cycle-count').value);
     if(!Number.isInteger(count)||count<2||count>100) throw new Error('Choose between 2 and 100 cycles for this initial release.');
     const result=simulateContinuousExclusive(selected.records,{cycleCount:count});
-    result.cycleStartSourceRow=cycleBoundarySelection.startSourceRow;
-    result.cycleEndSourceRow=cycleBoundarySelection.endSourceRow;
     result.baselineRecords=selected.records;
     simulationResult=result;
     simulationVisibleClusters=new Set([...new Set(result.events.map(e=>e.cluster))]);
@@ -1461,16 +1375,6 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     const target=document.getElementById('time-chart-output');
     const records=readWorksheetRecords();
     lastBaselineRecords=records.map(r=>({...r}));
-    // Validate only boundaries that are actually selected. A null End is a valid
-    // intermediate state while the user is choosing the first boundary.
-    const hasStart=cycleBoundarySelection.startSourceRow!==null;
-    const hasEnd=cycleBoundarySelection.endSourceRow!==null;
-    const startStillExists=!hasStart||records.some(r=>r.sourceRow===cycleBoundarySelection.startSourceRow);
-    const endStillExists=!hasEnd||records.some(r=>r.sourceRow===cycleBoundarySelection.endSourceRow);
-    if(!startStillExists||!endStillExists){
-      cycleBoundarySelection={startSourceRow:null,endSourceRow:null};simulationResult=null;renderCycleSimulation(null);
-    }
-    updateCycleBoundaryUI();
     renderCycleLogicEditor();
     const filterTarget=document.getElementById('cluster-filter-controls');
     if(!records.length) {
@@ -1491,19 +1395,18 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     const shownIdleCount=records.filter(r=>selectedClusters.has(r.mechanism)&&idleShownClusters.has(r.mechanism)&&idleGapsBySourceRow.has(r.sourceRow)).length;
     const fmt=n=>Number(n.toFixed(2)).toString();
     const gridTicks=buildGridTicks(min,max);
-    const cycleStartAxis=lastBaselineRecords.find(x=>x.sourceRow===cycleBoundarySelection.startSourceRow),cycleEndAxis=lastBaselineRecords.find(x=>x.sourceRow===cycleBoundarySelection.endSourceRow),axisCycleValid=cycleStartAxis&&cycleEndAxis&&cycleEndAxis.end>cycleStartAxis.start,axisCycleLeft=axisCycleValid?Math.max(0,Math.min(100,(cycleStartAxis.start-min)/span*100)):0,axisCycleRight=axisCycleValid?Math.max(axisCycleLeft,Math.min(100,(cycleEndAxis.end-min)/span*100)):0,axisCycleWidth=axisCycleRight-axisCycleLeft,cycleDuration=axisCycleValid?cycleEndAxis.end-cycleStartAxis.start:0,repeat=H871TimeChart.detectRepeat(records),mismatch=!!(repeat&&axisCycleValid&&Math.abs(cycleDuration-repeat.period)>0.05),dimension=axisCycleValid?'<div class="tc-cycle-dimension'+(mismatch?' mismatch':'')+'" style="left:'+axisCycleLeft+'%;width:'+axisCycleWidth+'%"><span>↔ '+fmt(cycleDuration)+(mismatch?' s · khoảng đã chọn':' s Cycle CT')+'</span><div class="dim-line"></div></div>':'';
+    const repeat=H871TimeChart.detectRepeat(records),dimension=repeat?'<div class="tc-cycle-dimension" style="left:'+((repeat.start-min)/span*100)+'%;width:'+(repeat.period/span*100)+'%"><span>↔ '+fmt(repeat.period)+' s Cycle CT</span><div class="dim-line"></div></div>':'';
     const lanes=chartViewMode==='lanes';
-    const viewBar='<div class="tc-viewbar" role="group" aria-label="Time Chart view"><button type="button" data-chart-view="rows" aria-pressed="'+!lanes+'">Theo thứ tự Excel</button><button type="button" data-chart-view="lanes" aria-pressed="'+lanes+'">Theo thiết bị (làn)</button></div>';
-    const repeatBar=repeat?'<div class="tc-repeat'+(mismatch?' warn':'')+'"><strong>Cycle time (chu kỳ lặp): '+fmt(repeat.period)+' s</strong> · suy ra từ '+repeat.matched+' thao tác lặp lại.'+(mismatch?' ⚠ Khoảng Start–End đang chọn là '+fmt(cycleDuration)+' s, không phải một chu kỳ.':'')+'</div>':'<div class="tc-repeat">Chưa thấy thao tác lặp lại, nên chưa tự tính được cycle time.</div>';
+    const viewBar='<div class="tc-viewbar" role="group" aria-label="Time Chart view"><button type="button" data-chart-view="rows" aria-pressed="'+!lanes+'">Theo thứ tự Excel</button><button type="button" data-chart-view="lanes" aria-pressed="'+lanes+'">Theo thiết bị (làn)</button><span class="tc-zoom-group">Cỡ bảng <button type="button" data-chart-zoom="scale-out" aria-label="Thu nhỏ bảng">−</button><b id="tc-zoom-label">'+Math.round(chartScale*100)+'%</b><button type="button" data-chart-zoom="scale-in" aria-label="Phóng to bảng">+</button></span><span class="tc-zoom-group">Trục thời gian <button type="button" data-chart-zoom="time-out" aria-label="Thu ngắn trục thời gian">−</button><b>'+chartTime+'×</b><button type="button" data-chart-zoom="time-in" aria-label="Kéo dài trục thời gian">+</button></span><button type="button" data-chart-zoom="fit">Vừa màn hình</button><button type="button" data-chart-zoom="full">Toàn màn hình</button></div>';
+    const repeatBar=repeat?'<div class="tc-repeat"><strong>Cycle time (chu kỳ lặp): '+fmt(repeat.period)+' s</strong> · suy ra từ '+repeat.matched+' thao tác lặp lại.</div>':'<div class="tc-repeat">Chưa thấy thao tác lặp lại, nên chưa tự tính được cycle time.</div>';
     const headings=lanes?'<div class="tc-axis-operation">Thiết bị · % thời gian bận</div>':'<div class="tc-axis-operation">Operation (Excel order)</div><div class="tc-col-heading">Start</div><div class="tc-col-heading">Duration</div><div class="tc-col-heading">End</div>';
     const axis='<div class="tc-axis">'+headings+'<div class="tc-axis-track">'+gridTicks.map(t=>'<span class="tc-tick-label '+(Math.abs(t)<1e-9?'zero':Number.isInteger(t)?'major':'')+'" style="left:'+((t-min)/span*100)+'%">'+fmt(t)+' s</span>').join('')+dimension+'</div></div>';
     const longest=visibleRecords.length?fmt(Math.max(...visibleRecords.map(r=>r.duration)))+' s':'—';
     const summary='<div class="tc-summary"><div class="tc-stat"><strong>'+visibleRecords.length+' / '+records.length+'</strong>Visible operations</div><div class="tc-stat"><strong>'+visibleGroups.length+' / '+groups.length+'</strong>Visible clusters</div><div class="tc-stat"><strong>'+fmt(min)+'–'+fmt(max)+' s</strong>Full time range</div><div class="tc-stat"><strong>'+longest+'</strong>Longest visible duration</div><div class="tc-stat"><strong>'+shownIdleCount+'</strong>Visible idle gaps</div></div>';
     const chartBody=visibleRecords.length?axis+(lanes?renderTimelineLanes(visibleRecords,records,repeat,min,span,fmt,gridTicks):renderTimelineRows(visibleRecords,min,span,fmt,gridTicks,idleGapsBySourceRow)):'<div class="tc-empty">No clusters selected. Enable one or more clusters in the filter above to display their activities.</div>';
     const previous=document.getElementById('tc-chart-viewport'),scroll=previous?[previous.scrollLeft,previous.scrollTop]:[0,0];
-    target.innerHTML=summary+repeatBar+viewBar+'<div class="tc-chart'+(lanes?' tc-lanes':'')+'" id="tc-chart-viewport" data-time-min="'+min+'" data-time-max="'+max+'">'+chartBody+(visibleRecords.length?'<div class="tc-cursor-line" id="tc-cursor-line"></div>':'')+'</div>';
+    target.innerHTML=summary+repeatBar+viewBar+'<div class="tc-chart'+(lanes?' tc-lanes':'')+'" id="tc-chart-viewport" style="zoom:'+chartScale+';--tc-scale:'+chartScale+';--tc-time:'+chartTime+'" data-time-min="'+min+'" data-time-max="'+max+'">'+chartBody+(visibleRecords.length?'<div class="tc-cursor-line" id="tc-cursor-line"></div>':'')+'</div>';
     const viewport=document.getElementById('tc-chart-viewport');viewport.scrollLeft=scroll[0];viewport.scrollTop=scroll[1];
-    if(!lanes)updateCycleHighlightGeometry();
     renderTimeChartConnections(records);
     renderClusterColorControls(groups);
     setStatus('Time Chart generated with '+visibleRecords.length+' of '+records.length+' operations visible. Cluster colors are shared across all activities; save to project to retain them.');
@@ -1536,7 +1439,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
   }
   async function exportProcessFlowHtml(){
     const source=document.getElementById('cycle-flow-canvas');
-    if(!source||!source.querySelector('.tc-flow-node'))throw new Error('Define Cycle Start and Cycle End, then render the Process Flow before exporting.');
+    if(!source||!source.querySelector('.tc-flow-node'))throw new Error('Build the Time Chart before exporting the Process Flow.');
     const title=(document.getElementById('chart-title').value.trim()||projectName)+' · Process Flow';
     await exportStandaloneHtml(safeExportFilename(title,'H871-Process-Flow')+'.html',title,source,'H871 Engineering Knowledge Hub · Process Flow · White presentation background');
     setStatus('Standalone Process Flow HTML exported. It can be opened in Chrome/Edge and printed to PDF.');
@@ -1602,27 +1505,9 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
   }
   document.getElementById('auto-detect-ranges').addEventListener('click',()=>{if(!workbook){setStatus('Spreadsheet is not ready. Resolve the Univer initialization error first.',true);return;}try{detectDataRanges();}catch(error){document.getElementById('range-status').textContent=error.message;setStatus('Could not detect ranges: '+error.message,true);}});
   document.getElementById('apply-data-ranges').addEventListener('click',()=>{if(!workbook){setStatus('Spreadsheet is not ready. Resolve the Univer initialization error first.',true);return;}try{dataRangeConfig=getRangeConfigFromInputs();simulationResult=null;renderCycleSimulation(null);renderTimeChart();}catch(error){document.getElementById('range-status').textContent=error.message;setStatus('Could not build Time Chart: '+error.message,true);}});
-  document.getElementById('time-chart-output').addEventListener('click',event=>{
-    const action=event.target.closest('[data-cycle-action]');
-    if(action){
-      event.preventDefault();event.stopPropagation();
-      if(action.disabled)return;
-      setCycleBoundary(action.dataset.sourceRow,action.dataset.cycleAction);
-      return;
-    }
-    const toggle=event.target.closest('[data-cycle-menu-toggle]');
-    if(toggle){
-      event.preventDefault();event.stopPropagation();
-      const menu=toggle.parentElement.querySelector('.tc-cycle-menu');
-      const opening=!!menu.hidden;
-      closeCycleBoundaryMenus();
-      if(opening){menu.hidden=false;toggle.setAttribute('aria-expanded','true');}
-      return;
-    }
-    if(!event.target.closest('.tc-cycle-menu'))closeCycleBoundaryMenus();
-  });
   const chartOutput=document.getElementById('time-chart-output');
   chartOutput.addEventListener('click',event=>{
+    const zoom=event.target.closest('[data-chart-zoom]');if(zoom){applyChartZoom(zoom.dataset.chartZoom);return;}
     const view=event.target.closest('[data-chart-view]');if(!view)return;
     chartViewMode=view.dataset.chartView;
     try{localStorage.setItem('h871.timeChartView',chartViewMode);}catch(_){}
@@ -1632,10 +1517,6 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
   ['pointerout','focusout'].forEach(type=>chartOutput.addEventListener(type,event=>{if(event.target.closest('.tc-bar'))H871TimeChart.focusLinks(document.getElementById('tc-chart-viewport'),null);}));
   let chartResizeTimer=null;
   window.addEventListener('resize',()=>{clearTimeout(chartResizeTimer);chartResizeTimer=setTimeout(()=>{if(document.getElementById('tc-chart-viewport')&&lastBaselineRecords.length)renderTimeChartConnections(lastBaselineRecords);},150);});
-  document.getElementById('time-chart-output').addEventListener('keydown',event=>{
-    if(event.key==='Escape')closeCycleBoundaryMenus();
-  });
-  document.addEventListener('click',event=>{if(!event.target.closest('.tc-cycle-menu-wrap'))closeCycleBoundaryMenus();});
   document.getElementById('time-chart-output').addEventListener('pointermove',event=>{
     const bar=event.target.closest('.tc-bar,.tc-idle-gap');if(bar)showActivityTooltip(bar,event.clientX,event.clientY);else hideActivityTooltip();
     updateTimeCursor(event);
@@ -1656,9 +1537,6 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
   document.querySelector('.tc-cluster-filters').addEventListener('click',event=>{const button=event.target.closest('button[data-cluster-filter-action]');if(!button)return;const groups=[...new Set(readWorksheetRecords().map(r=>r.mechanism))];if(!selectedClusters)selectedClusters=new Set();if(button.dataset.clusterFilterAction==='all')selectedClusters=new Set(groups);else selectedClusters.clear();try{renderTimeChart();}catch(error){setStatus('Could not update Cluster filter: '+error.message,true);}});
   document.getElementById('cluster-color-controls').addEventListener('change',event=>{const input=event.target.closest('input[data-cluster-color]');if(!input)return;clusterColors[input.dataset.clusterColor]=input.value;try{renderTimeChart();}catch(error){setStatus('Could not update cluster color: '+error.message,true);}});
   document.getElementById('sim-display-limit').addEventListener('change',()=>{if(simulationResult)renderCycleSimulation(simulationResult);});
-  document.getElementById('clear-cycle-boundaries').addEventListener('click',()=>{
-    const before=flowHistorySnapshot();cycleBoundarySelection={startSourceRow:null,endSourceRow:null};cycleLogic={entrySourceRow:null,completionSourceRow:null,layoutDirection:'TB',dependencies:[],resources:{},nodePositions:{}};commitFlowHistory(before);simulationResult=null;simulationVisibleClusters=new Set();renderCycleSimulation(null);renderTimeChart();
-  });
   document.getElementById('sim-cluster-filter').addEventListener('change',event=>{
     const input=event.target.closest('input[data-sim-cluster]');if(!input||!simulationResult)return;
     if(input.checked)simulationVisibleClusters.add(input.dataset.simCluster);else simulationVisibleClusters.delete(input.dataset.simCluster);
@@ -1671,8 +1549,8 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     renderCycleSimulation(simulationResult);
   });
 
-  document.getElementById('logic-entry-gate').addEventListener('change',e=>{const before=flowHistorySnapshot();cycleLogic.entrySourceRow=Number(e.target.value);commitFlowHistory(before);});
-  document.getElementById('logic-completion-gate').addEventListener('change',e=>{const before=flowHistorySnapshot();cycleLogic.completionSourceRow=Number(e.target.value);commitFlowHistory(before);});
+  document.getElementById('logic-entry-gate').addEventListener('change',e=>{const before=flowHistorySnapshot();cycleLogic.entrySourceRow=Number(e.target.value);cycleLogic.gatesManual=true;commitFlowHistory(before);});
+  document.getElementById('logic-completion-gate').addEventListener('change',e=>{const before=flowHistorySnapshot();cycleLogic.completionSourceRow=Number(e.target.value);cycleLogic.gatesManual=true;commitFlowHistory(before);});
   document.getElementById('logic-resource-list').addEventListener('focusin',e=>{const x=e.target.closest('[data-logic-resource]');if(x)x.dataset.flowHistoryBefore=flowHistorySnapshot();});
   document.getElementById('logic-resource-list').addEventListener('input',e=>{const x=e.target.closest('[data-logic-resource]');if(x)cycleLogic.resources[x.dataset.logicResource]=x.value;});
   document.getElementById('logic-resource-list').addEventListener('change',e=>{const x=e.target.closest('[data-logic-resource]');if(x){commitFlowHistory(x.dataset.flowHistoryBefore);delete x.dataset.flowHistoryBefore;}});
@@ -1692,6 +1570,11 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
   document.getElementById('tc-flow-redo').addEventListener('click',redoProcessFlow);
   document.addEventListener('pointerdown',e=>{flowEditorShortcutScope=!!e.target.closest('#cycle-logic-editor');});
   document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const key=e.key.toLowerCase();if(key!=='z'&&key!=='y')return;const target=e.target,typing=target?.matches?.('input,textarea,select,[contenteditable="true"]');if(typing||(!flowEditorShortcutScope&&!target?.closest?.('#cycle-logic-editor')))return;e.preventDefault();if(key==='y'||(key==='z'&&e.shiftKey))redoProcessFlow();else undoProcessFlow();});
+  document.querySelectorAll('[data-flow-zoom]').forEach(button=>button.addEventListener('click',()=>{
+    const scroll=flowCanvas.parentElement;
+    if(button.dataset.flowZoom==='fit')setProcessFlowZoom(Math.min(1,(scroll.clientWidth-8)/(parseFloat(flowCanvas.style.width)||scroll.clientWidth)));
+    else setProcessFlowZoom(flowZoom*(button.dataset.flowZoom==='in'?1.2:1/1.2));
+  }));
   document.getElementById('tc-flow-auto-layout').addEventListener('click',()=>autoLayoutProcessFlow(selectedLogicRecords()));
   document.getElementById('tc-flow-layout-direction').addEventListener('click',()=>{const before=flowHistorySnapshot();cycleLogic.layoutDirection=cycleLogic.layoutDirection==='TB'?'LR':'TB';autoLayoutProcessFlow(selectedLogicRecords(),before);});
   flowCanvas.addEventListener('click',e=>{const dismissed=e.target.closest('[data-flow-dismiss-formula]');if(dismissed){const d=formulaDependencies[Number(dismissed.dataset.flowDismissFormula)];if(d?.fromOperationId&&d?.toOperationId){const before=flowHistorySnapshot(),key=d.fromOperationId+'>'+d.toOperationId;cycleLogic.suppressedFormulaLinks=cycleLogic.suppressedFormulaLinks||[];if(!cycleLogic.suppressedFormulaLinks.includes(key))cycleLogic.suppressedFormulaLinks.push(key);commitFlowHistory(before);renderCycleLogicEditor();}return;}const edge=e.target.closest('[data-flow-remove]');if(edge){const before=flowHistorySnapshot();cycleLogic.dependencies.splice(Number(edge.dataset.flowRemove),1);commitFlowHistory(before);renderCycleLogicEditor();return;}const port=e.target.closest('[data-flow-port]'),n=e.target.closest('[data-flow-select]');if(port){const row=Number(port.dataset.flowRow),side=port.dataset.flowPort;if(flowConnectFrom===null){flowConnectFrom=row;flowConnectFromPort=side;renderProcessFlowCanvas(selectedLogicRecords());}else if(flowConnectFrom!==row){connectFlowNodes(flowConnectFrom,row,flowConnectFromPort,side);}return;}if(n){flowSelectedRow=Number(n.dataset.flowSelect);renderCycleLogicEditor();}});
@@ -1704,6 +1587,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
   flowCanvas.addEventListener('pointermove',e=>{
     if(!flowDrag)return;
     if(flowDrag.kind==='marquee'){const rect=flowCanvas.getBoundingClientRect(),x=(e.clientX-rect.left)/flowZoom,y=(e.clientY-rect.top)/flowZoom,m=flowDrag;flowMarquee={x:Math.min(x,m.cx),y:Math.min(y,m.cy),w:Math.abs(x-m.cx),h:Math.abs(y-m.cy)};Object.assign(m.box.style,{left:flowMarquee.x+'px',top:flowMarquee.y+'px',width:flowMarquee.w+'px',height:flowMarquee.h+'px'});flowSelectedRows.clear();const b={left:flowMarquee.x,top:flowMarquee.y,right:flowMarquee.x+flowMarquee.w,bottom:flowMarquee.y+flowMarquee.h};flowCanvas.querySelectorAll('[data-flow-node]').forEach(el=>{const x0=parseFloat(el.style.left)||0,y0=parseFloat(el.style.top)||0,rect=el.getBoundingClientRect(),x1=x0+rect.width/flowZoom,y1=y0+rect.height/flowZoom;if(x1>=b.left&&x0<=b.right&&y1>=b.top&&y0<=b.bottom)flowSelectedRows.add(Number(el.dataset.flowNode));el.classList.toggle('multi-selected',flowSelectedRows.has(Number(el.dataset.flowNode)));});const count=document.getElementById('tc-flow-selection-count');if(count)count.textContent=flowSelectedRows.size+' selected';return;}
+    cycleLogic.manualLayout=true;
     const m=flowDrag,dx=(e.clientX-m.sx)/flowZoom,dy=(e.clientY-m.sy)/flowZoom,others=selectedLogicRecords().filter(r=>!flowSelectedRows.has(r.sourceRow)).map(r=>{const p=flowNodePosition(r.sourceRow,0),el=flowCanvas.querySelector('[data-flow-node="'+r.sourceRow+'"]');return{x:p.x,y:p.y,w:194,h:(el?.getBoundingClientRect().height||114)/flowZoom};}),p=m.moving[0],rawX=p.x+dx,rawY=p.y+dy,w=p.w,h=p.h,xs=[rawX,rawX+w/2,rawX+w],ys=[rawY,rawY+h/2,rawY+h];let snapX=0,snapY=0,bestX=FLOW_SNAP_THRESHOLD+1,bestY=FLOW_SNAP_THRESHOLD+1,guides=[];
     others.forEach(o=>{[o.x,o.x+o.w/2,o.x+o.w].forEach(t=>xs.forEach(v=>{const d=t-v;if(Math.abs(d)<bestX){bestX=Math.abs(d);snapX=d;guides=guides.filter(g=>g.axis!=='vertical');guides.push({axis:'vertical',v:t});}}));[o.y,o.y+o.h/2,o.y+o.h].forEach(t=>ys.forEach(v=>{const d=t-v;if(Math.abs(d)<bestY){bestY=Math.abs(d);snapY=d;guides=guides.filter(g=>g.axis!=='horizontal');guides.push({axis:'horizontal',v:t});}}));});
     if(bestX>FLOW_SNAP_THRESHOLD){snapX=0;guides=guides.filter(g=>g.axis!=='vertical');}if(bestY>FLOW_SNAP_THRESHOLD){snapY=0;guides=guides.filter(g=>g.axis!=='horizontal');}

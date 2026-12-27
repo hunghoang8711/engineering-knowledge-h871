@@ -101,10 +101,11 @@
   function drawArrows(chart, edges) {
     chart.querySelector('.tc-dependency-overlay')?.remove();
     const origin = chart.getBoundingClientRect();
+    const zoom = Number(chart.style.zoom) || 1;
     const bars = [...chart.querySelectorAll('.tc-bar[data-source-row]')].map(el => {
       const r = el.getBoundingClientRect();
-      const top = r.top - origin.top + chart.scrollTop, left = r.left - origin.left + chart.scrollLeft;
-      return { key: Number(el.dataset.sourceRow), lane: el.parentElement, left, right: left + r.width, top, bottom: top + r.height, y: top + r.height / 2 };
+      const top = (r.top - origin.top) / zoom + chart.scrollTop, left = (r.left - origin.left) / zoom + chart.scrollLeft;
+      return { key: Number(el.dataset.sourceRow), lane: el.parentElement, left, right: left + r.width / zoom, top, bottom: top + r.height / zoom, y: top + r.height / zoom / 2 };
     });
     const byKey = new Map(bars.map(b => [b.key, b]));
     const rails = [], paths = [];

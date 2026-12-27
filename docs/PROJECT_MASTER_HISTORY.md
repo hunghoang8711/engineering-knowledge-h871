@@ -1774,3 +1774,12 @@ The production URL was `/projects` (no `.html`).
 - **Arrows:** same data source, gray/cyan dashed styles and adjacent-continuous filter; new scored stepped routing, halo, hover highlight. Lane view draws cross-lane links only. No AND node or spacing slider.
 - **Files:** `frontend/tools/time-chart-view.js` (new), `frontend/cycle-time-univer.html`. No worksheet, link, saved-data or schema change.
 - **Validation:** Chromium screenshots with the Fork Pipe workbook and formula links, with worksheet reading stubbed (Univer and Supabase not loaded). Live-site acceptance pending.
+
+## 2026-12-27 — Time Chart: full workflow, swimlane Process Flow, zoom and larger type
+- **Owner request:** larger text; resizable chart for a wider view; remove Start/End selection (every operation is in the workflow, formula auto-linking unchanged); automatic Process Flow layout without overlapping nodes.
+- **Cycle boundaries removed:** no menus, markers or highlight. Cycle CT on the axis comes from repeat detection. Saved `cycleDefinition` is ignored.
+- **Gates:** automatic (first root operation / latest-ending operation) unless chosen by hand (`cycleLogic.gatesManual`).
+- **Process Flow:** `tools/flow-layout.js` places one lane per equipment in time order, from measured node heights; dragging sets `cycleLogic.manualLayout`, "Auto layout" clears it. Previously saved node positions are replaced until dragged again.
+- **Zoom:** chart size 40-160%, time axis 1-6x, fit, full screen (per browser); flow zoom buttons.
+- **Note:** a worksheet holding two copied cycles is simulated as one workflow (Fork Pipe: 136.6 s pitch).
+- **Validation:** Chromium with the Fork Pipe workbook, worksheet reading stubbed; no node overlaps in either direction. Live-site acceptance pending.
