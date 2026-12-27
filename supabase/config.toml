@@ -17,3 +17,6 @@ verify_jwt = true
 # Authenticates with the server-side worker secret.
 [functions.ai-worker]
 verify_jwt = false
+
+[functions.ai-suggest-flow]
+verify_jwt = true
