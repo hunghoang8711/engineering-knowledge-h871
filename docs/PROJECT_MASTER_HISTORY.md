@@ -1755,3 +1755,11 @@ The production URL was `/projects` (no `.html`).
 - Owner request: enter the overall principle first (joint 1 grip, joint 2 rotate, ...), then choose details per joint.
 - Top section builds the chain: joint 1 holds the product; up to 6 outer joints (rotary, Z, X, Y) can be added, removed and reordered. Masses accumulate in chain order; 3D model and motion sequence follow the chain. Asset version `20261227-ms2`.
 - Note: a `section` directly under `.main-content` is hidden by styles.css on Knowledge pages; use `div` for such panels.
+
+## 2026-12-27 — Time Chart: repeat-cycle time, equipment lanes, clearer arrows
+- **User request (Fork Pipe chart):** show the real cycle time, add a view that makes waiting visible, keep arrows on the Time Chart but make them readable.
+- **Cycle time:** derived from the time shift after which the same operations repeat (`detectRepeat`); the selected Start–End span is flagged when it differs. Single-cycle data shows "not detected".
+- **Views:** Excel order stays the default; an optional equipment-lane view shows busy % per cycle and overlaps. Cycle Start/End menus remain in the Excel-order view. View choice is kept per browser.
+- **Arrows:** same data source, gray/cyan dashed styles and adjacent-continuous filter; new scored stepped routing, halo, hover highlight. Lane view draws cross-lane links only. No AND node or spacing slider.
+- **Files:** `frontend/tools/time-chart-view.js` (new), `frontend/cycle-time-univer.html`. No worksheet, link, saved-data or schema change.
+- **Validation:** Chromium screenshots with the Fork Pipe workbook and formula links, with worksheet reading stubbed (Univer and Supabase not loaded). Live-site acceptance pending.
