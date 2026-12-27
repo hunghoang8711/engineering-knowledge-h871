@@ -1,6 +1,6 @@
 -- Saved engineering calculation sheets, many per project.
 -- Additive only: creates one new table and does not change existing tables or policies.
--- Requires 0001 (projects, has_hub_role). Safe to run again. Run in the Supabase SQL Editor.
+-- Requires 0001 (projects, has_hub_role). Safe to run again. Applied to the live project on 2026-12-27.
 create table if not exists public.project_calc_sheets (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references public.projects(id) on delete cascade,

@@ -1803,3 +1803,8 @@ The production URL was `/projects` (no `.html`).
 - `tools/calc-sheets.js`: save bar on the five calculator pages (save, save as new, create project, conflict check on `updated_at`, unsaved-change warning) and the sheet list on Project Detail (open, duplicate, delete). A sheet stores the page's parameter string plus a result summary.
 - Phase 2 (not started): simulator decides the load (mass, stroke, speed, acceleration, direction), the linked sheet decides the components; mismatches are flagged with an update button, never overwritten silently.
 - Asset version `20261227-ps1`. Validation: calc tests, Chromium with a stubbed Supabase client; live site and live database not checked.
+
+## 2026-12-27 — Migration 0016 applied to live Supabase
+- Owner connected the Supabase connector and asked to use it. Applied `0016_project_calc_sheets.sql` (as migration `project_calc_sheets`; trigger function now sets an empty `search_path`).
+- Verified in a rolled-back transaction: RLS on, anon has no access, editor/admin can insert and read, a user without a role sees nothing. No rows left behind.
+- **Observed, not changed:** live read policies of the older tables are still `using (true)`, so the changes of `0014_enforce_disabled_account_access.sql` are not in effect. Waiting for the owner's decision.
