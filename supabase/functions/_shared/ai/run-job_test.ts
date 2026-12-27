@@ -87,3 +87,8 @@ Deno.test("unfinished background job keeps its interaction id", async () => {
   await t.run();
   assertEquals(t.events, [["release", 15, "background", "i1", null]]);
 });
+Deno.test("second direct attempt uses the fallback model", async () => {
+  const t = setup([answer(good)], { depth: "deep", attempt_count: 2 });
+  await t.run();
+  assertEquals(t.events, [["finish", "succeeded", "gemini-3.6-flash", null]]);
+});
