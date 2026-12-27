@@ -720,3 +720,6 @@ body[data-boot="list"] #module-workspace[hidden]{display:block!important}
 body[data-boot="list"] #module-count{visibility:hidden}
 /* Reserve the scrollbar width so content does not jump sideways when the page grows past the viewport. */
 html{scrollbar-gutter:stable}
+.danger-button{border:1px solid #b91c1c;border-radius:8px;background:transparent;color:#f87171;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;justify-self:start;align-self:flex-start;margin-top:8px}
+.danger-button:hover{background:#b91c1c;color:#fff}
+.danger-button:disabled{opacity:.55;cursor:wait}
