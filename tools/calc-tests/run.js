@@ -78,7 +78,8 @@ near("rotary inertia", mr.joints[0].J, Jh);
 near("rotary gravity torque", mr.joints[0].Tg, 9.80665 * (1.5 * 0.12 + 1.3 * 0.06));
 near("rotary torque", mr.joints[0].Treq, 10 * Jh * 2 * (Math.PI / 2) / 0.64 + 5 * mr.joints[0].Tg);
 near("Z cylinder force", mr.joints[1].force, mr.joints[1].mass * (9.80665 + 0.3 / 0.2));
-near("grip force", mr.tool.F, 2 * 1.5 * mr.tool.A / (2 * 0.2));
+// horizontal-axis flip sweeps the gripping axis, so the along-axis share adds: factor sqrt(1 + (faces*mu)^2)
+near("grip force", mr.tool.F, 2 * 1.5 * mr.tool.A / (2 * 0.2) * Math.sqrt(1 + 0.4 * 0.4));
 // rotary outside a Z axis also turns the Z axis
 const outer = MC.compute({ ...head, joints: [lj("z", "cylinder"), rj] });
 near("outer rotary mass", outer.joints[1].mass, 2.8 + 1.5 + 6);
@@ -107,6 +108,22 @@ near("vacuum SMC force = m g S", PN.vacuum({ ...sup, m: 5, std: "smc", lcase: "3
   near("mechanism vacuum SMC 90 deg", MC.compute({ ...base, vacStd: "smc", joints: [rot] }).tool.sfUsed, 8, 0);
   near("mechanism eta Z", flat.joints[0].sfUsed, 0.5, 0);
   near("mechanism eta X guided", flat.joints[1].sfUsed, 0.7, 0);
+}
+
+// Tool tilt angle and plastic cable chain
+{
+  const base = { tool: "vacuum", mWork: 2, wA: 100, wB: 60, mUnit: 0.5, mAcc: 0.3, mu: 0.5, sfGripMode: "manual", sfGrip: 2, fingers: 2, fSel: 300, etaClamp: 0.7, pads: 4, vac: 60, P: 0.5, tGrip: 0.3, together: false, sfMotorMode: "auto", sfMotor: 1.5, lifeReq: 20000, vacStd: "schmalz", surface: "smooth" };
+  const f = (extra) => MC.compute({ ...base, joints: [], ...extra }).tool.F;
+  near("pad tilt 0 = m g S", f({ tiltPad: 0 }), 2 * 9.81 * 2, 0.001);
+  near("pad tilt 90 = m g S / mu", f({ tiltPad: 90 }), 2 * 9.81 * 2 / 0.5, 0.001);
+  near("grip tilt 90 = m g S", f({ tool: "gripper", tiltGrip: 90 }), 2 * 9.81 * 2, 0.001);
+  const lin = { kind: "x", type: "cylinder", stroke: 600, v: 200, ta: 0.2, mass: 1, body: 2, etaMode: "auto", cchain: "1", cq: 1, cR: 55, cF: 5 };
+  const on = MC.compute({ ...base, joints: [lin] }).joints[0], off = MC.compute({ ...base, joints: [{ ...lin, cchain: "0" }] }).joints[0];
+  near("chain length S/2 + pi R + 2 pitch", on.chain.L, 300 + Math.PI * 55 + 66, 0.001);
+  near("chain adds half its mass", on.mass - off.mass, on.chain.mass / 2, 0.001);
+  near("pneumatic pad case V at 0 deg = case II lift+move", PN.vacuum({ ...sup, m: 5, lcase: "5", tilt: 0, vz: 500, tz: 0.5, vh: 500, th: 0.5, mu: 0.5, sf: 1.5, vac: 60, n: 4, pad: "auto" }).F, 5 * 1.5 * (9.81 + 1 + 1 / 0.5), 0.001);
+  const c = { ...sup, m: 2, kase: "slide", sf: 2, Fm: 100, mu1: 0.2, mu2: 0.2, mech: "direct", eta: 0.8, bore: "auto", stroke: 10, tAct: 0.5 };
+  near("fixture tilt 90: weight pulls along, no table friction", PN.clamp({ ...c, tilt: 90 }).Fc, 2 * (100 + 2 * 9.81) / 0.4, 0.001);
 }
 
 console.log(`RESULT: ${pass} passed, ${fail} failed`);

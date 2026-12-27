@@ -60,14 +60,18 @@
     const av = p.vz / 1000 / p.tz, ah = p.vh / 1000 / p.th;
     // std "smc": the factor multiplies the static weight. Otherwise Schmalz cases I-III, IV = swivel (pad ends vertical).
     const schmalz = (s) => p.lcase === "1" ? p.m * (G + av) * s : p.lcase === "2" ? p.m * (G + ah / p.mu) * s : (p.m / p.mu) * (G + (p.lcase === "4" ? Math.max(av, ah) : av)) * s;
-    const F = p.std === "smc" ? p.m * G * p.sf : schmalz(p.sf);
+    // Case V: pad tilted p.tilt degrees from horizontal while lifting and transferring.
+    const t = rad(p.tilt || 0), c = Math.abs(Math.cos(t)), s_ = Math.abs(Math.sin(t));
+    const tilted = (s) => p.m * s * (Math.max(0, G * Math.cos(t) + av * c + ah * s_) + (G * s_ + av * s_ + ah * c) / p.mu);
+    const F = p.std === "smc" ? p.m * G * p.sf : p.lcase === "5" ? tilted(p.sf) : schmalz(p.sf);
     const vac = p.vac / 1000; // N/mm²
     const dReq = Math.sqrt(4 * F / (p.n * Math.PI * vac));
     const pick = PADS.find((d) => d >= dReq) || null;
     const d = p.pad === "auto" ? pick || PADS[PADS.length - 1] : Number(p.pad);
     const Fpad = vac * area(d);
     const supply = air(p, p.qEj, p.qEj * p.tSuc / 60, p.nEj);
-    return { air: supply, av, ah, F, dReq, pick, d, Fpad, total: Fpad * p.n, nReq: Math.ceil(F / Fpad - 1e-9), margin: Fpad * p.n / F,
+    const byAngle = [0, 30, 45, 60, 90].map((d) => { const r = rad(d), k = Math.cos(r), n = Math.sin(r); return [d, p.std === "smc" ? p.m * G * p.sf : p.m * p.sf * (G * k + av * k + ah * n + (G * n + av * n + ah * k) / p.mu)]; });
+    return { byAngle, air: supply, av, ah, F, dReq, pick, d, Fpad, total: Fpad * p.n, nReq: Math.ceil(F / Fpad - 1e-9), margin: Fpad * p.n / F,
       cycle: p.tz * 2 + p.th * 2 + 2.4 };
   }
 
@@ -100,6 +104,8 @@
       return { ft, fn, Ft, Fforce: Ft + fn, Tecc, Fecc, total: Ft + fn + Fecc };
     };
     const acc = (v, t) => v / 1000 / t;
+    // Tilt of the gripping axis from horizontal (straight moves only).
+    const tl = rad(p.tilt || 0), c = Math.abs(Math.cos(tl)), s_ = Math.abs(Math.sin(tl));
     let av = 0, ah = 0, rot = null, moveTime, worst = null;
     if (turning) {
       rot = swingProfile(p); ah = Math.hypot(rot.at, rot.ac); moveTime = p.T;
@@ -122,8 +128,9 @@
       else ah = Math.max(acc(p.v, p.ta), acc(p.v, stop));
       if (p.kase === "combined") av = Math.max(acc(p.vz, p.ta), acc(p.vz, stop));
       moveTime = p.ta + 0.6 + stop;
-      if (p.kase === "lift") worst = need(p.m * (G + av), 0);
-      else worst = along ? need(p.m * (G + av), p.m * ah) : need(p.m * Math.hypot(G + av, ah), 0);
+      const gv = G + av;
+      if (p.kase === "lift") worst = need(p.m * gv * c, p.m * gv * s_);
+      else worst = along ? need(p.m * (gv * c + ah * s_), p.m * (gv * s_ + ah * c)) : need(p.m * Math.hypot(gv * c, ah), p.m * gv * s_);
     }
     const { ft, fn, Ft, Fforce, Tecc, Fecc } = worst;
     const F = p.sf * worst.total, Fstatic = p.m * G / (p.n * mu);
@@ -133,8 +140,9 @@
 
   // Fixture clamp: force at the clamping point, then through the mechanism to the cylinder.
   function clamp(p) {
-    const W = p.m * G;
-    const Fc = p.kase === "slide" ? Math.max(0, (p.sf * p.Fm - p.mu2 * W) / (p.mu1 + p.mu2)) : p.kase === "lift" ? Math.max(0, p.sf * p.Fm - W) : p.sf * (p.Fm + p.mu2 * W);
+    // Fixture tilted: part of the weight leaves the table (cos) and pulls down the slope (sin).
+    const tl = rad(p.tilt || 0), W = p.m * G * Math.cos(tl), Ws = p.m * G * Math.sin(tl);
+    const Fc = p.kase === "slide" ? Math.max(0, (p.sf * (p.Fm + Ws) - p.mu2 * W) / (p.mu1 + p.mu2)) : p.kase === "lift" ? Math.max(0, p.sf * p.Fm - W) : p.sf * (p.Fm + p.mu2 * W + Ws);
     const gain = p.mech === "lever" ? p.L1 * p.etaM / p.L2 : p.mech === "toggle" ? p.etaM / (2 * Math.tan(rad(p.alpha))) : 1;
     const Fcyl = Fc / gain, Freq = Fcyl / p.eta;
     const pick = sizes.find((b) => area(b) * p.P >= Freq);

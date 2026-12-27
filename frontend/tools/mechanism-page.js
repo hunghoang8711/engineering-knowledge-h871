@@ -15,7 +15,9 @@
     sel("tool", "Holding method (loại cơ cấu kẹp)", "gripper", [["gripper", "Air gripper (tay kẹp khí)"], ["clamp", "Clamp cylinder (xylanh kẹp ép vào ngàm cố định)"], ["vacuum", "Vacuum pad (giác hút)"]]),
     num("mWork", "Product mass (khối lượng sản phẩm)", "kg", 1.5, 0.001), num("wA", "Product size A, mặt quay (kích thước A)", "mm", 100, 0), num("wB", "Product size B, mặt quay (kích thước B)", "mm", 60, 0),
     num("mUnit", "Cylinder / gripper mass (khối lượng xylanh, tay kẹp)", "kg", 0.8, 0), num("mAcc", "Accessories (ngàm, gá, cảm biến, van, ống)", "kg", 0.5, 0),
-    num("mu", "Friction coefficient μ (hệ số ma sát ngàm / pad)", "", 0.2, 0.05, 2), sel("vacStd", "Vacuum sizing method (cách tính giác hút)", "schmalz", [["schmalz", "Schmalz: tính gia tốc rồi nhân S"], ["smc", "SMC: trọng lượng tĩnh × 4 (ngang) hoặc × 8 (đứng)"]], toolIs("vacuum")),
+    num("mu", "Friction coefficient μ (hệ số ma sát ngàm / pad)", "", 0.2, 0.05, 2),     num("tiltPad", "Pad tilt θ (góc nghiêng giác hút: 0 = hút từ trên, 90 = mặt pad đứng)", "°", 0, 0, 180, toolIs("vacuum")),
+    num("tiltGrip", "Gripping axis tilt θ (góc nghiêng trục kẹp: 0 = kẹp ngang, 90 = kẹp theo phương đứng)", "°", 0, 0, 180, (p) => p.tool !== "vacuum"),
+    sel("vacStd", "Vacuum sizing method (cách tính giác hút)", "schmalz", [["schmalz", "Schmalz: tính gia tốc rồi nhân S"], ["smc", "SMC: trọng lượng tĩnh × 4 (ngang) hoặc × 8 (đứng)"]], toolIs("vacuum")),
     sel("surface", "Workpiece surface (bề mặt phôi)", "smooth", [["smooth", "Nhẵn, kín khí"], ["rough", "Xốp, nhám hoặc dính dầu"]], toolIs("vacuum")),
     sel("sfGripMode", "Grip safety factor mode (cách lấy hệ số an toàn giữ phôi)", "auto", [["auto", "Auto theo trường hợp"], ["manual", "Nhập tay"]]),
     num("sfGrip", "Grip safety factor S (hệ số an toàn giữ phôi)", "", 4, 1, 20, (p) => p.sfGripMode === "manual"),
@@ -52,6 +54,10 @@
       num("railSpan", "Rail spacing (khoảng cách 2 ray)", "mm", d.rail, 20, 2000, is("screw")), num("blockSpan", "Block spacing (khoảng cách 2 block)", "mm", 120, 20, 2000, is("screw")),
       sel("belt", "Belt profile (loại đai)", "S8M", Object.keys(B.BELTS).map((t) => [t, t]), is("belt")),
       num("z1", "Pulley teeth (số răng puly)", "răng", 24, 12, 100, is("belt")), num("ratio", "Gear ratio i (tỉ số giảm tốc)", "", 5, 1, 100, is("belt")),
+      sel("cchain", "Plastic cable chain (xích nhựa dẫn dây, ống)", "1", [["1", "Có xích nhựa"], ["0", "Không"]]),
+      num("cq", "Chain + cables mass per metre (khối lượng xích, dây, ống trên mét)", "kg/m", 1, 0, 30, (j) => j.cchain === "1"),
+      num("cR", "Chain bend radius R (bán kính uốn xích)", "mm", 55, 20, 500, (j) => j.cchain === "1"),
+      num("cF", "Chain drag force (lực kéo, cản của xích và dây)", "N", 5, 0, 500, (j) => j.cchain === "1"),
       sel("etaMode", "Load factor mode (cách lấy hệ số tải)", "auto", [["auto", "Auto theo trường hợp"], ["manual", "Nhập tay"]], is("cylinder")),
       num("eta", "Cylinder load factor η (hệ số tải xylanh)", "", 0.5, 0.1, 1, (j) => j.type === "cylinder" && j.etaMode === "manual")];
   };
@@ -142,7 +148,8 @@
     return s;
   }
   const axisCard = (a, j) => card("Khớp " + a.no + " · Trục " + a.kind.toUpperCase(), [
-    ["Total moving mass (khối lượng khớp này phải mang)", a.mass, "kg", `Mọi thứ bên trong ${n(a.carried)} kg + bàn trượt và gá ${n(Number(j.mass))} kg`],
+    ["Total moving mass (khối lượng khớp này phải mang)", a.mass, "kg", `Mọi thứ bên trong ${n(a.carried)} kg + bàn trượt và gá ${n(Number(j.mass))} kg` + (a.chain ? ` + nửa xích ${n(a.chain.moving)} kg` : "")],
+    a.chain && ["Cable chain length (chiều dài xích nhựa)", a.chain.L, "mm", `S ÷ 2 + π × R + 2 × bước mắt 33 mm (igus, đầu cố định ở giữa hành trình). Khối lượng cả xích ${n(a.chain.mass)} kg; lực cản ${n(a.chain.drag)} N đã cộng vào lực trục`],
     ["Acceleration (gia tốc)", a.a, "m/s²", "Vận tốc ÷ Thời gian tăng tốc (hành trình ngắn thì biên dạng tam giác)"],
     ["Max drive force (lực truyền động lớn nhất)", a.force, "N", a.kind === "z" ? "m × (g + a), cộng ma sát và phớt" : "m × a + lực ma sát, cản ray"],
     a.type === "cylinder" ? ["Required thrust (lực xylanh yêu cầu)", a.Freq, "N", "Lực ÷ hệ số tải η = " + a.sfUsed] : ["Motor speed (tốc độ motor)", a.nMotor, "rpm"],
@@ -185,8 +192,11 @@
     const cards = [card("Khớp 1 · " + (t.type === "vacuum" ? "Giác hút" : t.type === "clamp" ? "Xylanh kẹp" : "Tay kẹp"), [
       ["Carried head mass (cụm kẹp + sản phẩm)", r.mHead, "kg", `${n(p.mWork)} + ${n(p.mUnit)} + ${n(p.mAcc)}`],
       ["Worst acceleration on product, gồm g (gia tốc bất lợi nhất)", t.A, "m/s²", p.together ? "Cộng vectơ: " + acc : "Trường hợp lớn nhất của từng khớp: " + acc],
-      t.type === "vacuum" ? ["Holding force (lực hút yêu cầu)", t.F, "N", t.method === "smc" ? `Khối lượng × g × S = ${n(p.mWork)} × 9.81 × ${n(t.sfUsed)} (cách SMC, không cộng gia tốc)` : t.flipped ? "(m ÷ μ) × A × S (giác hút bị lật đứng, Schmalz trường hợp III)" : "m × (g + a_đứng + a_ngang ÷ μ) × S (Schmalz trường hợp II)"]
-        : ["Force per contact face (lực kẹp mỗi mặt)", t.F, "N", `S × m × A ÷ (số mặt × μ) = ${n(t.sfUsed)} × ${n(p.mWork)} × ${n(t.A)} ÷ (${t.faces} × ${n(p.mu)})`],
+      t.type === "vacuum" ? ["Holding force (lực hút yêu cầu)", t.F, "N", t.method === "smc" ? `Khối lượng × g × S = ${n(p.mWork)} × 9.81 × ${n(t.sfUsed)} (cách SMC, không cộng gia tốc)` : `m × S × [ (g×cos θ + a_đứng×cos θ + a_ngang×sin θ) + (g×sin θ + a_đứng×sin θ + a_ngang×cos θ) ÷ μ ] tại θ = ${n(t.worstAngle, 0)}°`]
+        : ["Force per contact face (lực kẹp mỗi mặt)", t.F, "N", `S × m × [ √(((g+a_đứng)×cos θ)² + a_ngang²) ÷ (số mặt × μ) + (g+a_đứng)×sin θ ] tại θ = ${n(t.worstAngle, 0)}°, S = ${n(t.sfUsed)}, số mặt = ${t.faces}, μ = ${n(p.mu)}`],
+      ["Tool angle range (dải góc làm việc)", t.sweep ? n(t.theta, 0) + "° → " + n(t.theta + t.sweep, 0) + "°" : n(t.theta, 0) + "°", "", "Góc đặt θ cộng góc quay của các khớp xoay trục ngang"],
+      ["Worst angle (góc bất lợi nhất)", n(t.worstAngle, 0) + "°", ""],
+      ["Force at 0 / 30 / 45 / 60 / 90° (lực theo góc)", t.byAngle.map(([, F]) => n(F, 0)).join(" / "), "N", "Cùng gia tốc và hệ số an toàn, chỉ đổi góc nghiêng"],
       ["Safety factor S (hệ số an toàn đang dùng)", t.sfUsed, ""],
       t.type === "vacuum" && [t.alt.method === "smc" ? "So sánh: lực theo cách SMC" : "So sánh: lực theo cách Schmalz", t.alt.F, "N", "Hai cách định nghĩa hệ số khác nhau, không trộn số của hãng này vào công thức hãng kia"],
       t.type === "clamp" && ["Cylinder bore (đường kính xylanh kẹp)", t.bore ? "Ø" + t.bore : "Vượt Ø200", "", "Tiết diện × Áp suất × Hiệu suất ≥ Lực kẹp"],

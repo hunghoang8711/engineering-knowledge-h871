@@ -199,7 +199,7 @@ async function init3d() {
     },
     vacuum({ p, r }) {
       const root = new THREE.Group(), head = new THREE.Group(), part = new THREE.Group();
-      const vertical = p.lcase === "3" || p.lcase === "4", count = Math.min(p.n, 36), cols = Math.ceil(Math.sqrt(count)), rows = Math.ceil(count / cols);
+      const tiltDeg = p.lcase === "5" ? p.tilt : 0, vertical = p.lcase === "3" || p.lcase === "4", count = Math.min(p.n, 36), cols = Math.ceil(Math.sqrt(count)), rows = Math.ceil(count / cols);
       const pr = clamp(r.d / 160, 0.12, 0.55), gap = pr * 2.6;
       const W = Math.max(1.8, cols * gap + 0.4), D = Math.max(1.4, rows * gap + 0.4), H = 0.45;
       root.add(box(W + 6, 0.2, D + 1, M.base, 0, 0.1));
@@ -219,8 +219,9 @@ async function init3d() {
       const up = arrow(0x22d3ee), weight = arrow(0xfbbf24);
       root.add(tool, up, weight);
       return { root, lookY: 2, steep: 0, update(s) {
-        const x = vertical ? -0.5 : -1.8 + s.move * 3.6, y = 0.2 + (vertical ? W / 2 : H) + s.lift * 1.8;
-        tool.position.set(x, y, 0); tool.rotation.z = vertical ? -Math.PI / 2 : 0;
+        const a = tiltDeg * Math.PI / 180, clear = vertical ? W / 2 : H * Math.max(0, Math.cos(a)) + W / 2 * Math.abs(Math.sin(a)) + 2.8 * Math.max(0, -Math.cos(a));
+        const x = vertical ? -0.5 : -1.8 + s.move * 3.6, y = 0.2 + clear + s.lift * 1.8;
+        tool.position.set(x, y, 0); tool.rotation.z = vertical ? -Math.PI / 2 : -a;
         head.position.y = 0;
         if (!s.holding) { head.position.y = Math.min(1, s.u * 4) * 0.8; part.position.y = -H / 2; }
         setArrow(up, V(x, y + (vertical ? W / 2 + 0.3 : 3), 0), V(0, 1, 0), 0.8, s.i === 1);
@@ -232,11 +233,14 @@ async function init3d() {
       const R = clamp(0.3 + Math.cbrt(p.m) * 0.2, 0.4, 0.95), H = R * 1.45, c0 = 0.5 + H / 2;
       const grip = gripperUnit(p, R, H), top = grip.userData.top;
       const work = cyl(R, H, M.load);
-      held.add(grip, work, mesh(new THREE.TorusGeometry(R * 0.6, 0.03, 8, 40), M.dark, 0, H / 2 + 0.01, 0));
-      held.children[2].rotation.x = Math.PI / 2;
+      // inner carries the gripping-axis tilt; held keeps the motion and shake.
+      const inner = new THREE.Group(), mark = mesh(new THREE.TorusGeometry(R * 0.6, 0.03, 8, 40), M.dark, 0, H / 2 + 0.01, 0);
+      mark.rotation.x = Math.PI / 2; inner.add(grip, work, mark); held.add(inner);
       // Finger axis relative to the direction of the inertia force.
       const alongZ = p.kase === "swing" ? p.dir === "along" : p.kase === "lift" ? false : p.dir !== "along";
       grip.rotation.y = alongZ ? Math.PI / 2 : 0;
+      const tl = turning(p) ? 0 : (p.tilt || 0) * Math.PI / 180;
+      if (alongZ) inner.rotation.x = -tl; else inner.rotation.z = tl;
       const inertia = arrow(0xfb7185), second = arrow(0xfb7185), weight = arrow(0xfbbf24);
       root.add(inertia, second, weight);
       let place, lookY = 2, dist = 14;
@@ -283,7 +287,7 @@ async function init3d() {
         place = (s, shake) => {
           const x = -across / 2 + s.q * across + shake, y = c0 + s.q * rise;
           tool.position.set(0, 0, 0); held.position.set(x, y, 0); held.rotation.z = -shake * 0.5; carriage.position.x = x - shake;
-          const len = Math.max(0.05, yRail - 0.9 - (y + top)); rod.scale.y = len; rod.position.y = y + top + len / 2;
+          const reach = top * Math.cos(tl) + (R + 0.7) * Math.sin(tl) * 0.5, len = Math.max(0.05, yRail - 0.9 - (y + reach)); rod.scale.y = len; rod.position.y = y + reach + len / 2;
           const acc = s.ph === "acc" ? 1 : s.ph === "dec" ? -1 : 0;
           return { pos: V(x, y, 0), force: acc && !lift ? V(-acc * s.sign, 0, 0) : acc ? V(0, -acc * s.sign, 0) : null, other: acc && both ? V(0, -acc * s.sign, 0) : null };
         };
@@ -369,7 +373,10 @@ async function init3d() {
         root.add(cutter);
       }
       const force = arrow(0xfb7185), press = arrow(0x22d3ee); root.add(force, press);
-      return { root, lookY: push ? 2 : 1.9, dist: p.mech === "direct" ? 14 : 15, steep: 0, update(s) {
+      // Tilted fixture: rotate the whole set and keep it above the floor.
+      const tl = (p.tilt || 0) * Math.PI / 180, outer = new THREE.Group(), lift = Math.sin(tl) * 3.6;
+      root.rotation.z = tl; root.position.y = lift; outer.add(root);
+      return { root: outer, lookY: (push ? 2 : 1.9) + lift * 0.6, dist: (p.mech === "direct" ? 14 : 15) + Math.sin(tl) * 5, steep: 0, update(s) {
         move(s.c);
         work.position.x = push ? clamp((1 - s.c) * 0.6, 0, 0.35) : 0;
         const on = s.i < 2 ? 0 : 1; hoses.forEach((h, i) => h.userData.on(i === on)); vb.userData.on(on);

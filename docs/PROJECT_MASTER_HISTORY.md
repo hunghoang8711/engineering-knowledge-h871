@@ -1783,3 +1783,9 @@ The production URL was `/projects` (no `.html`).
 - **Zoom:** chart size 40-160%, time axis 1-6x, fit, full screen (per browser); flow zoom buttons.
 - **Note:** a worksheet holding two copied cycles is simulated as one workflow (Fork Pipe: 136.6 s pitch).
 - **Validation:** Chromium with the Fork Pipe workbook, worksheet reading stubbed; no node overlaps in either direction. Live-site acceptance pending.
+
+## 2026-12-27 — Tool tilt angle, cable chains, detailed simulator 3D
+- Owner request: pads and grippers may hold a part at an angle without rotating; more detailed simulator 3D; plastic cable chain on linear axes.
+- Tilt angle: pneumatic vacuum (new case V), gripper (gripping-axis tilt, straight moves), fixture clamp (inclined fixture); simulator joint 1. With horizontal-axis rotary joints the simulator sweeps tilt to tilt + rotation and takes the worst angle; it also shows force at 0/30/45/60/90 deg. SMC vacuum method uses 8 above 5 deg tilt (H871 choice).
+- Cable chain (simulator, default on for linear joints): length S/2 + pi*R + 2 x 33 mm pitch (igus, fixed end mid travel); the axis moves half the chain mass, outer joints carry all of it; drag force default 5 N. Mass per metre, pitch, drag and the half-mass share are assumptions: check against the chosen chain.
+- New `tools/parts-3d.js` (gripper, clamp cylinder, vacuum head, rotary units, linear modules with screw / belt / cylinder, cable chain). Asset version `20261227-tl1`.
