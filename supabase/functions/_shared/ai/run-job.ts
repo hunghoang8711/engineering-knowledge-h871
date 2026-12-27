@@ -69,7 +69,7 @@ export async function runJob(job: Job, task: AiTask, deps: Deps): Promise<void> 
       await record(model, "background", outcome, since);
       if (outcome.kind === "ok") return await complete(outcome.text, model);
       return await retry("GEMINI_INTERACTION_FAILED", 10, "background",
-        `Gemini không hoàn tất phân tích (${model}: ${"detail" in outcome ? outcome.detail : outcome.kind}). Hãy thử lại sau.`);
+        `Gemini không hoàn tất phân tích (${model}: ${outcome.detail}). Hãy thử lại sau.`);
     }
     if (deps.now() - Date.parse(job.created_at) > MAX_JOB_AGE_MS) {
       return await deps.finish("failed", null, model, sha256, "GEMINI_TOO_SLOW", "Gemini chạy quá 20 phút nên đã dừng. Hãy thử lại sau.");
