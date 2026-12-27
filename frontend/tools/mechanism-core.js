@@ -91,13 +91,52 @@
     return { type: a.type, vertical, mass, a: prof.a, v: prof.v, time: prof.t1 + prof.t2 + prof.t3, stroke: a.stroke, ...fn(p, a, mass, vertical) };
   }
 
+  // Directions use X (trục X), Y (trục Y), Z (up), right-handed.
+  // "horizontal" is the horizontal axis along Y (kept name, so saved links still work).
+  const AXIS = { x: [1, 0, 0], horizontal: [0, -1, 0], vertical: [0, 0, 1] };
+  const hasGravity = (j) => j.rAxis !== "vertical";
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  // Rodrigues rotation of v about unit axis k.
+  function rotate(v, k, deg) {
+    const t = deg * Math.PI / 180, c = Math.cos(t), s = Math.sin(t), d = dot(k, v) * (1 - c);
+    return [v[0] * c + (k[1] * v[2] - k[2] * v[1]) * s + k[0] * d, v[1] * c + (k[2] * v[0] - k[0] * v[2]) * s + k[1] * d, v[2] * c + (k[0] * v[1] - k[1] * v[0]) * s + k[2] * d];
+  }
+  // Tool as mounted: turn about X, then Y, then Z.
+  const mounted = (p, v) => rotate(rotate(rotate(v, [1, 0, 0], p.toolRx || 0), [0, 1, 0], p.toolRy || 0), [0, 0, 1], p.toolRz || 0);
+  const product = (lists) => lists.reduce((all, list) => all.flatMap((a) => list.map((b) => [...a, b])), [[]]);
+
+  /* Every pose of the rotary joints with every acceleration direction.
+   * each(f, turn, angles): f = support acceleration needed (g up + motion), turn = rotation of a tool vector at this pose. */
+  function scanPoses(p, joints, each) {
+    const rots = p.joints.map((j, k) => ({ j, k })).filter((q) => q.j.kind === "rot");
+    const samples = rots.map(({ j }) => {
+      const step = rots.length === 1 ? 1 : rots.length === 2 ? 5 : Math.max(15, j.angle / 8), list = [];
+      for (let d = 0; d < j.angle; d += step) list.push(d);
+      list.push(j.angle);
+      return list;
+    });
+    product(samples).forEach((angles) => {
+      // Rotate v by every rotary joint outside joint k (inner first).
+      const outside = (v, k) => rots.reduce((u, { j, k: i }, n) => (i > k ? rotate(u, AXIS[j.rAxis], angles[n] * (Number(j.rDir) || 1)) : u), v);
+      const options = joints.map((q, k) => {
+        const rot = q.kind === "rot", a = rot ? q.productAcc : q.a;
+        const axes = rot ? [0, 1, 2].filter((i) => !AXIS[p.joints[k].rAxis][i]) : [{ x: 0, y: 1, z: 2 }[q.kind]];
+        return axes.flatMap((i) => [a, -a].map((v) => outside([0, 1, 2].map((n) => (n === i ? v : 0)), k)));
+      });
+      const list = p.together ? product(options) : [[], ...options.flat().map((v) => [v])];
+      const turn = (v) => outside(v, -1);
+      list.forEach((vs) => each(vs.reduce((f, v) => [f[0] + v[0], f[1] + v[1], f[2] + v[2]], [0, 0, G]), turn, angles));
+    });
+    return rots.map((q) => q.k + 2);
+  }
+
   function rotaryStage(s_, j, items) {
-    const sm = motorSf(s_, j.rAxis === "horizontal");
+    const sm = motorSf(s_, hasGravity(j));
     const p = { ...j, sfMotor: sm.v };
     const th = p.angle * Math.PI / 180;
     const J = items.reduce((s, q) => s + q.m * ((q.a * q.a + q.b * q.b) / 12 + q.r * q.r) / 1e6, 0);
     const moment = Math.abs(items.reduce((s, q) => s + q.m * q.r / 1000, 0));
-    const Tg = p.rAxis === "horizontal" ? G * moment : 0;
+    const Tg = hasGravity(p) ? G * moment : 0;
     const mass = items.reduce((s, q) => s + q.m, 0);
     const bearing = mass * G * p.rOverhang / 1000;
     if (p.type === "pneumatic") {
@@ -145,13 +184,12 @@
 
     // --- acceleration seen by the product
     const alone = [G];
-    let up = 0, hx = 0, hy = 0, spin = 0, flipped = false;
+    let up = 0, hx = 0, hy = 0, spin = 0;
     joints.forEach((q, k) => {
       const j = p.joints[k];
       if (q.kind === "rot") {
         const r = Math.abs(j.rWork) / 1000, a = Math.hypot(q.alpha * r, q.omega * q.omega * r);
         q.productAcc = a; spin += a; alone.push(G + a);
-        if (j.rAxis === "horizontal" && j.angle >= 45) flipped = true;
       } else if (q.kind === "z") { up += q.a; alone.push(G + q.a); }
       else { if (q.kind === "x") hx += q.a; else hy += q.a; alone.push(Math.hypot(G, q.a)); }
     });
@@ -161,43 +199,40 @@
     let tool;
     const rotates = joints.some((q) => q.kind === "rot"), manual = p.sfGripMode === "manual";
     const typed = { v: p.sfGrip, why: "Hệ số nhập tay." };
-    // Orientation of the tool: its own tilt, then everything the horizontal-axis joints sweep through.
-    const theta = (vac ? p.tiltPad : p.tiltGrip) || 0;
-    const sweep = p.joints.reduce((s, j) => s + (j.kind === "rot" && j.rAxis === "horizontal" ? j.angle : 0), 0);
-    const angles = [];
-    for (let d = 0; d < sweep; d++) angles.push(theta + d);
-    angles.push(theta + sweep);
-    const rad = (d) => d * Math.PI / 180, cos = (d) => Math.abs(Math.cos(rad(d))), sin = (d) => Math.abs(Math.sin(rad(d)));
-    const maxTilt = Math.max(...angles.map(sin)), inclined = maxTilt > Math.sin(rad(5));
-    flipped = maxTilt >= Math.sin(rad(45));
-    const worst = (fn) => angles.reduce((m, d) => { const F = fn(d); return F > m.F ? { F, angle: d } : m; }, { F: -1, angle: theta });
-    const shown = [0, 30, 45, 60, 90];
+    // Direction that matters on the tool: the pad normal (up when flat) or the gripping axis (along X when flat).
+    const base = vac ? [0, 0, 1] : [1, 0, 0], set = mounted(p, base);
+    // How far the tool's own "up" leaves the vertical, over all poses.
+    let minUp = 1;
+    const rotNos = scanPoses(p, joints, (f, turn) => { minUp = Math.min(minUp, turn(mounted(p, [0, 0, 1]))[2]); });
+    const inclined = minUp < Math.cos(5 * Math.PI / 180), flipped = minUp <= Math.cos(45 * Math.PI / 180) + 1e-9;
+    const worst = (cost) => {
+      let best = { F: -1 };
+      scanPoses(p, joints, (f, turn, angles) => {
+        const u = turn(set), along = dot(f, u), across = Math.sqrt(Math.max(0, dot(f, f) - along * along)), F = cost(along, across);
+        if (F > best.F + 1e-9) best = { F, along, across, dir: u, angles };
+      });
+      return best;
+    };
+    const pose = (w) => ({ worstDir: w.dir, worstAlong: w.along, worstAcross: w.across, worstPose: w.angles.map((a, i) => ({ no: rotNos[i], angle: a })), setDir: set });
     if (vac) {
       const method = p.vacStd === "smc" ? "smc" : "schmalz";
       const sf = manual ? typed : SF.vacuum(method, p.surface, rotates, inclined);
-      const flat = joints.filter((q) => q.kind === "x" || q.kind === "y").map((q) => q.a);
-      const ah = p.together ? side + spin : Math.max(0, spin, ...flat), az = Math.max(up, spin);
-      // Pad at tilt d: pull normal to the pad plus shear held by friction.
-      const at = (m, s, d) => m === "smc" ? p.mWork * G * s
-        : p.mWork * s * (Math.max(0, G * Math.cos(rad(d)) + az * cos(d) + ah * sin(d)) + (G * sin(d) + az * sin(d) + ah * cos(d)) / p.mu);
-      const w = worst((d) => at(method, sf.v, d)), F = w.F, other = method === "smc" ? "schmalz" : "smc";
+      // Pull normal to the pad plus shear held by friction; SMC multiplies the static weight only.
+      const by = (m, s) => (m === "smc" ? () => p.mWork * G * s : (along, across) => p.mWork * s * (Math.max(0, along) + across / p.mu));
+      const w = worst(by(method, sf.v)), F = w.F, other = method === "smc" ? "schmalz" : "smc";
       const altS = SF.vacuum(other, p.surface, rotates, inclined).v;
-      const alt = { method: other, F: worst((d) => at(other, altS, d)).F };
+      const alt = { method: other, F: worst(by(other, altS)).F };
       const dReq = Math.sqrt(4 * F / (p.pads * Math.PI * p.vac / 1000));
       const d = PN.PADS.find((q) => q >= dReq) || null;
-      tool = { type: "vacuum", F, dReq, d, A, flipped, method, alt, sfUsed: sf.v, sfWhy: sf.why, theta, sweep, worstAngle: w.angle,
-        byAngle: shown.map((x) => [x, at(method, sf.v, x)]),
+      tool = { type: "vacuum", F, dReq, d, A, flipped, method, alt, sfUsed: sf.v, sfWhy: sf.why, ...pose(w),
         checks: [{ key: "pad", label: "Vacuum pad size (cỡ giác hút)", value: dReq, limit: d || PN.PADS[PN.PADS.length - 1], unit: "mm", ok: !!d, hint: "Tăng số giác hút" }] };
     } else {
       const faces = p.tool === "clamp" ? 2 : p.fingers;
       const sf = manual ? typed : SF.grip(rotates);
-      // Acceleration cases as [vertical, horizontal]; gripping axis tilted d from horizontal.
-      const cases = p.together ? [[up + spin, side + spin]] : [[0, 0], ...joints.flatMap((q) => q.kind === "z" ? [[q.a, 0]] : q.kind === "rot" ? [[q.productAcc, 0]] : [[0, q.a]])];
-      const at = (d) => sf.v * p.mWork * Math.max(...cases.map(([az, ah]) => Math.hypot((G + az) * cos(d), ah) / (faces * p.mu) + (G + az) * sin(d)));
-      const w = worst(at), F = w.F;
+      // Across the gripping axis: held by friction. Along it: carried by one face.
+      const w = worst((along, across) => sf.v * p.mWork * (across / (faces * p.mu) + Math.abs(along))), F = w.F;
       const bore = p.tool === "clamp" ? pickBore(F / p.etaClamp, p.P) : null;
-      tool = { type: p.tool, F, A, faces, bore, sfUsed: sf.v, sfWhy: sf.why, theta, sweep, worstAngle: w.angle,
-        byAngle: shown.map((x) => [x, at(x)]),
+      tool = { type: p.tool, F, A, faces, bore, flipped, sfUsed: sf.v, sfWhy: sf.why, ...pose(w),
         checks: p.tool === "clamp"
           ? [{ key: "clamp", label: "Clamp cylinder thrust (lực xylanh kẹp)", value: F / p.etaClamp, limit: area(bore || bores[bores.length - 1]) * p.P, unit: "N", ok: !!bore, hint: "Tăng ma sát ngàm, áp suất, hoặc đỡ đáy phôi" }]
           : [{ key: "grip", label: "Gripper force per finger (lực kẹp mỗi ngón)", value: F, limit: p.fSel, unit: "N", ok: F <= p.fSel, hint: "Chọn tay kẹp lớn hơn, ngàm ma sát cao hoặc ôm hình (form-fit)" }] };

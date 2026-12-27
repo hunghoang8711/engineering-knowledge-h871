@@ -194,6 +194,10 @@
   });
   let resizeTimer; window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 200); });
 
+  // Saved project sheets (tools/calc-sheets.js): switchTool rebuilds the fields, so a sheet starts from the defaults.
+  const fromSheet = (q) => { const next = new URLSearchParams(q).get("tool") || tool; try { localStorage.removeItem(STORE + next); } catch (e) {} switchTool(next, q); };
+  window.h871Sheet = { kind: CFG.id, tool: () => (Object.keys(TOOLS).length > 1 ? tool : ""), serialize, load: fromSheet };
+  window.h871SheetBlocked = () => !window.h871CALC;
   const hash = location.hash.slice(1);
   let first = new URLSearchParams(hash).get("tool");
   if (!first) { try { first = localStorage.getItem(STORE + "tool"); } catch (e) {} }

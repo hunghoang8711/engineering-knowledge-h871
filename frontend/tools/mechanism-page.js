@@ -15,8 +15,9 @@
     sel("tool", "Holding method (loại cơ cấu kẹp)", "gripper", [["gripper", "Air gripper (tay kẹp khí)"], ["clamp", "Clamp cylinder (xylanh kẹp ép vào ngàm cố định)"], ["vacuum", "Vacuum pad (giác hút)"]]),
     num("mWork", "Product mass (khối lượng sản phẩm)", "kg", 1.5, 0.001), num("wA", "Product size A, mặt quay (kích thước A)", "mm", 100, 0), num("wB", "Product size B, mặt quay (kích thước B)", "mm", 60, 0),
     num("mUnit", "Cylinder / gripper mass (khối lượng xylanh, tay kẹp)", "kg", 0.8, 0), num("mAcc", "Accessories (ngàm, gá, cảm biến, van, ống)", "kg", 0.5, 0),
-    num("mu", "Friction coefficient μ (hệ số ma sát ngàm / pad)", "", 0.2, 0.05, 2),     num("tiltPad", "Pad tilt θ (góc nghiêng giác hút: 0 = hút từ trên, 90 = mặt pad đứng)", "°", 0, 0, 180, toolIs("vacuum")),
-    num("tiltGrip", "Gripping axis tilt θ (góc nghiêng trục kẹp: 0 = kẹp ngang, 90 = kẹp theo phương đứng)", "°", 0, 0, 180, (p) => p.tool !== "vacuum"),
+    num("mu", "Friction coefficient μ (hệ số ma sát ngàm / pad)", "", 0.2, 0.05, 2),     num("toolRx", "Tool mount angle Rx (góc đặt tay kẹp / giác hút, quay quanh trục X)", "°", 0, -180, 180),
+    num("toolRy", "Tool mount angle Ry (quay quanh trục Y)", "°", 0, -180, 180),
+    num("toolRz", "Tool mount angle Rz (quay quanh trục đứng Z)", "°", 0, -180, 180),
     sel("vacStd", "Vacuum sizing method (cách tính giác hút)", "schmalz", [["schmalz", "Schmalz: tính gia tốc rồi nhân S"], ["smc", "SMC: trọng lượng tĩnh × 4 (ngang) hoặc × 8 (đứng)"]], toolIs("vacuum")),
     sel("surface", "Workpiece surface (bề mặt phôi)", "smooth", [["smooth", "Nhẵn, kín khí"], ["rough", "Xốp, nhám hoặc dính dầu"]], toolIs("vacuum")),
     sel("sfGripMode", "Grip safety factor mode (cách lấy hệ số an toàn giữ phôi)", "auto", [["auto", "Auto theo trường hợp"], ["manual", "Nhập tay"]]),
@@ -29,7 +30,8 @@
     const air = (j) => j.type === "pneumatic", ele = (j) => j.type === "servo";
     return [
       sel("type", "Rotary drive (loại cơ cấu xoay)", "pneumatic", [["pneumatic", "Pneumatic rotary actuator (cơ cấu xoay khí)"], ["servo", "Servo + gear reducer (servo và hộp giảm tốc)"]]),
-      sel("rAxis", "Rotation case (trường hợp quay)", "horizontal", [["horizontal", "Trục nằm ngang: lật, đứng sang ngang (chịu trọng lực)"], ["vertical", "Trục thẳng đứng: xoay trên mặt phẳng ngang"]]),
+      sel("rAxis", "Rotation axis (trục xoay của khớp)", "horizontal", [["x", "Quanh trục X (nằm ngang, chịu trọng lực)"], ["horizontal", "Quanh trục Y (nằm ngang, chịu trọng lực)"], ["vertical", "Quanh trục Z (thẳng đứng, xoay trên mặt phẳng ngang)"]]),
+      sel("rDir", "Rotation direction (chiều quay)", "1", [["1", "Chiều dương (+, quy tắc bàn tay phải)"], ["-1", "Chiều âm (−)"]]),
       num("angle", "Rotation angle (góc quay)", "°", 90, 1, 360), num("rTime", "Rotation time (thời gian quay)", "s", 0.8, 0.05, 30),
       num("rTa", "Accel time (thời gian tăng tốc)", "s", 0.2, 0.01, 10, ele), num("rRatio", "Reducer ratio (tỉ số hộp giảm tốc)", "", 50, 1, 500, ele),
       num("rWork", "Product CG from axis (trọng tâm sản phẩm đến trục quay)", "mm", 120, -2000, 2000), num("rUnit", "Gripper CG from axis (trọng tâm cụm kẹp đến trục)", "mm", 60, -2000, 2000),
@@ -74,8 +76,8 @@
   function reset() { base = defaultsOf([...TOOL[1], ...GENERAL[1]]); chain = ["rot", "z", "x"].map(newJoint); }
 
   const serialize = () => new URLSearchParams([["chain", chain.map((j) => j.kind).join(",")], ...Object.entries(base), ...chain.flatMap((j, k) => fieldsFor(j.kind, k).map((f) => ["j" + k + "_" + f.k, j.v[f.k]]))]).toString();
-  function restore() {
-    let saved = location.hash.slice(1);
+  function restore(query) {
+    let saved = query || location.hash.slice(1);
     if (!saved) { try { saved = localStorage.getItem(STORE) || ""; } catch (e) {} }
     const q = new URLSearchParams(saved);
     reset();
@@ -83,6 +85,9 @@
     chain = q.get("chain").split(",").filter((k) => KINDS[k]).slice(0, MAX_JOINTS).map(newJoint);
     Object.keys(base).forEach((k) => { if (q.has(k)) base[k] = q.get(k); });
     chain.forEach((j, k) => Object.keys(j.v).forEach((key) => { if (q.has("j" + k + "_" + key)) j.v[key] = q.get("j" + k + "_" + key); }));
+    // Links saved with the old single tilt angle: it was a turn about Y, in the opposite sense.
+    const oldTilt = Number(q.get(base.tool === "vacuum" ? "tiltPad" : "tiltGrip"));
+    if (!q.has("toolRy") && oldTilt) base.toolRy = String(-oldTilt);
     // Links saved before the auto factors existed: a value the user had changed stays manual.
     const keep = (store, key, mode, old, prefix) => { if (!q.has(prefix + mode) && q.has(prefix + key) && q.get(prefix + key) !== old) store[mode] = "manual"; };
     keep(base, "sfGrip", "sfGripMode", "2", ""); keep(base, "sfMotor", "sfMotorMode", "1.5", "");
@@ -188,15 +193,16 @@
       ["Cycle time (chu kỳ)", r.cycle, "s"]];
     $("bs-tiles").replaceChildren(...tiles.map(([a, v, u]) => { const d = el("div", "bs-tile"); d.append(el("span", "", a), el("strong", "", n(v)), el("small", "", u)); return d; }));
 
+    const vec = (v) => "(" + v.map((x) => n(Math.abs(x) < 0.005 ? 0 : x, 2)).join(", ") + ")";
     const acc = `g + gia tốc Z (${n(r.up)}), ngang (${n(r.side)}), xoay (${n(r.spin)})`;
     const cards = [card("Khớp 1 · " + (t.type === "vacuum" ? "Giác hút" : t.type === "clamp" ? "Xylanh kẹp" : "Tay kẹp"), [
       ["Carried head mass (cụm kẹp + sản phẩm)", r.mHead, "kg", `${n(p.mWork)} + ${n(p.mUnit)} + ${n(p.mAcc)}`],
       ["Worst acceleration on product, gồm g (gia tốc bất lợi nhất)", t.A, "m/s²", p.together ? "Cộng vectơ: " + acc : "Trường hợp lớn nhất của từng khớp: " + acc],
-      t.type === "vacuum" ? ["Holding force (lực hút yêu cầu)", t.F, "N", t.method === "smc" ? `Khối lượng × g × S = ${n(p.mWork)} × 9.81 × ${n(t.sfUsed)} (cách SMC, không cộng gia tốc)` : `m × S × [ (g×cos θ + a_đứng×cos θ + a_ngang×sin θ) + (g×sin θ + a_đứng×sin θ + a_ngang×cos θ) ÷ μ ] tại θ = ${n(t.worstAngle, 0)}°`]
-        : ["Force per contact face (lực kẹp mỗi mặt)", t.F, "N", `S × m × [ √(((g+a_đứng)×cos θ)² + a_ngang²) ÷ (số mặt × μ) + (g+a_đứng)×sin θ ] tại θ = ${n(t.worstAngle, 0)}°, S = ${n(t.sfUsed)}, số mặt = ${t.faces}, μ = ${n(p.mu)}`],
-      ["Tool angle range (dải góc làm việc)", t.sweep ? n(t.theta, 0) + "° → " + n(t.theta + t.sweep, 0) + "°" : n(t.theta, 0) + "°", "", "Góc đặt θ cộng góc quay của các khớp xoay trục ngang"],
-      ["Worst angle (góc bất lợi nhất)", n(t.worstAngle, 0) + "°", ""],
-      ["Force at 0 / 30 / 45 / 60 / 90° (lực theo góc)", t.byAngle.map(([, F]) => n(F, 0)).join(" / "), "N", "Cùng gia tốc và hệ số an toàn, chỉ đổi góc nghiêng"],
+      t.type === "vacuum" ? ["Holding force (lực hút yêu cầu)", t.F, "N", t.method === "smc" ? `Khối lượng × g × S = ${n(p.mWork)} × 9.81 × ${n(t.sfUsed)} (cách SMC, không cộng gia tốc)` : `m × S × (a_kéo + a_trượt ÷ μ) = ${n(p.mWork)} × ${n(t.sfUsed)} × (${n(Math.max(0, t.worstAlong))} + ${n(t.worstAcross)} ÷ ${n(p.mu)}). a_kéo theo pháp tuyến pad, a_trượt trong mặt pad, gồm g`]
+        : ["Force per contact face (lực kẹp mỗi mặt)", t.F, "N", `S × m × [a_ngang trục ÷ (số mặt × μ) + a_dọc trục] = ${n(t.sfUsed)} × ${n(p.mWork)} × [${n(t.worstAcross)} ÷ (${t.faces} × ${n(p.mu)}) + ${n(Math.abs(t.worstAlong))}]. Gia tốc gồm g, so với trục kẹp`],
+      [t.type === "vacuum" ? "Pad normal as mounted (hướng pháp tuyến pad khi đặt)" : "Gripping axis as mounted (hướng trục kẹp khi đặt)", vec(t.setDir), "", "Thành phần (X, Y, Z) sau khi quay Rx, rồi Ry, rồi Rz"],
+      [t.type === "vacuum" ? "Pad normal at worst pose (hướng pad lúc bất lợi nhất)" : "Gripping axis at worst pose (hướng trục kẹp lúc bất lợi nhất)", vec(t.worstDir), ""],
+      t.worstPose.length && ["Worst rotary position (vị trí xoay bất lợi nhất)", t.worstPose.map((q) => "khớp " + q.no + ": " + n(q.angle, 0) + "°").join(", "), ""],
       ["Safety factor S (hệ số an toàn đang dùng)", t.sfUsed, ""],
       t.type === "vacuum" && [t.alt.method === "smc" ? "So sánh: lực theo cách SMC" : "So sánh: lực theo cách Schmalz", t.alt.F, "N", "Hai cách định nghĩa hệ số khác nhau, không trộn số của hãng này vào công thức hãng kia"],
       t.type === "clamp" && ["Cylinder bore (đường kính xylanh kẹp)", t.bore ? "Ø" + t.bore : "Vượt Ø200", "", "Tiết diện × Áp suất × Hiệu suất ≥ Lực kẹp"],
@@ -207,7 +213,7 @@
       cards.push(card("Khớp " + rt.no + " · " + (rt.type === "servo" ? "Xoay bằng servo" : "Cơ cấu xoay khí"), [
         ["Rotating mass (khối lượng quay)", rt.mass, "kg", "Sản phẩm + cụm kẹp + các khớp bên trong"],
         ["Moment of inertia J (quán tính)", rt.J * 1e4, "kg·cm²", "Σ m × [(A² + B²) ÷ 12 + r²]"],
-        ["Gravity torque (moment trọng lực)", rt.Tg, "N·m", j.rAxis === "horizontal" ? "g × Σ(m × r), lấy tại vị trí tay đòn nằm ngang" : "Trục đứng: trọng lực không tạo moment quay"],
+        ["Gravity torque (moment trọng lực)", rt.Tg, "N·m", j.rAxis !== "vertical" ? "g × Σ(m × r), lấy tại vị trí tay đòn nằm ngang" : "Trục đứng: trọng lực không tạo moment quay"],
         ["Inertia torque (moment quán tính)", rt.Ta, "N·m", rt.type === "pneumatic" ? `J × α, α = 2θ ÷ t² = ${n(rt.alpha)} rad/s²` : `J × α, α = ${n(rt.alpha)} rad/s²`],
         ["Required torque (moment xoay yêu cầu)", rt.Treq, "N·m", rt.type === "pneumatic" ? `${n(j.ki)} × ${n(rt.Ta, 3)} + ${n(j.kr)} × ${n(rt.Tg, 3)} (hệ số theo cách chọn của SMC)` : `(T_trọng lực + T_quán tính) × ${n(rt.sfUsed)}, tại trục xoay`],
         ["Kinetic energy (động năng)", rt.E, "J", "½ × J × ω²"],
@@ -218,7 +224,7 @@
     const factors = [["Khớp 1 · " + (t.type === "vacuum" ? "giác hút" : "lực kẹp"), "S = " + n(t.sfUsed, 2), t.sfWhy],
       ...r.joints.map((q, k) => {
         const name = "Khớp " + q.no + " · " + (q.kind === "rot" ? "xoay" : "trục " + q.kind.toUpperCase()), j = p.joints[k];
-        if (q.kind === "rot" && q.type === "pneumatic") return [name, "Ta × " + n(j.ki) + " + Tg × " + n(j.kr), j.rAxis === "horizontal" ? "Trục ngang: có moment trọng lực nên cộng phần Tg theo hệ số tải cản (SMC: 3–5), phần quán tính × 10 (SMC)." : "Trục đứng: Tg = 0, chỉ còn moment quán tính × 10 (SMC)."];
+        if (q.kind === "rot" && q.type === "pneumatic") return [name, "Ta × " + n(j.ki) + " + Tg × " + n(j.kr), j.rAxis !== "vertical" ? "Trục ngang: có moment trọng lực nên cộng phần Tg theo hệ số tải cản (SMC: 3–5), phần quán tính × 10 (SMC)." : "Trục đứng: Tg = 0, chỉ còn moment quán tính × 10 (SMC)."];
         return [name, (q.type === "cylinder" ? "η = " : "S = ") + n(q.sfUsed, 2), q.sfWhy];
       })];
     const why = el("section", "bs-panel"), tb = el("table", "bs-table ms-sf"), body = el("tbody"); why.append(el("h2", "", "Safety factors (hệ số an toàn theo trường hợp)"));
@@ -238,5 +244,8 @@
     try { await navigator.clipboard.writeText(url); b.textContent = "Đã sao chép"; } catch (err) { location.hash = serialize(); b.textContent = "Link ở thanh địa chỉ"; }
     setTimeout(() => (b.textContent = "Copy link (sao chép)"), 2000);
   });
+  // Saved project sheets (tools/calc-sheets.js).
+  window.h871Sheet = { kind: "mechanism", serialize, load: (q) => { restore(q); rebuild(); } };
+  window.h871SheetBlocked = () => !window.h871MS;
   restore(); rebuild();
 })();

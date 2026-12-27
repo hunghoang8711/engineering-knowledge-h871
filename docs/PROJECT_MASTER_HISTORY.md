@@ -1789,3 +1789,22 @@ The production URL was `/projects` (no `.html`).
 - Tilt angle: pneumatic vacuum (new case V), gripper (gripping-axis tilt, straight moves), fixture clamp (inclined fixture); simulator joint 1. With horizontal-axis rotary joints the simulator sweeps tilt to tilt + rotation and takes the worst angle; it also shows force at 0/30/45/60/90 deg. SMC vacuum method uses 8 above 5 deg tilt (H871 choice).
 - Cable chain (simulator, default on for linear joints): length S/2 + pi*R + 2 x 33 mm pitch (igus, fixed end mid travel); the axis moves half the chain mass, outer joints carry all of it; drag force default 5 N. Mass per metre, pitch, drag and the half-mass share are assumptions: check against the chosen chain.
 - New `tools/parts-3d.js` (gripper, clamp cylinder, vacuum head, rotary units, linear modules with screw / belt / cylinder, cable chain). Asset version `20261227-tl1`.
+
+## 2026-12-27 — Simulator: three-axis tool angle and rotary axis X / Y / Z
+- Owner request: the gripper angle in the simulator must be adjustable in three directions, not one.
+- Tool mounting angles Rx, Ry, Rz replace the single tilt (applied Rz·Ry·Rx; Z is up). Rotary joints can turn about X, Y or Z, with a selectable direction. Saved links with the old tilt map to Ry = -θ.
+- Grip and suction forces now use real space directions: every rotary angle is sampled and the worst pose is shown. This replaces the 0/30/45/60/90 deg table in the simulator (the pneumatic page keeps its table). Accelerations that do not occur together are no longer stacked, so some results are lower (default chain, vacuum: 247 -> 225 N; default gripper unchanged at 285 N).
+- 3D follows the angles and rotary axis; X/Y/Z triad on the floor. Asset version `20261227-r3`.
+- Validation: calc tests 71/71, local Chromium; live site not checked.
+
+## 2026-12-27 — Calculation sheets saved in projects (phase 1)
+- Owner request: save calculations into an existing or new project, several independent sheets per project; the simulator should later link to motor / pneumatic sheets. Owner approved the layout and a new table.
+- Migration `0016_project_calc_sheets.sql` (additive: table `project_calc_sheets`, RLS viewer read, editor/admin write). **Status: tested on local Postgres 16 with stub auth; NOT yet applied to live Supabase (owner runs it in the SQL Editor).** Until then the pages work and show a message when saving or listing.
+- `tools/calc-sheets.js`: save bar on the five calculator pages (save, save as new, create project, conflict check on `updated_at`, unsaved-change warning) and the sheet list on Project Detail (open, duplicate, delete). A sheet stores the page's parameter string plus a result summary.
+- Phase 2 (not started): simulator decides the load (mass, stroke, speed, acceleration, direction), the linked sheet decides the components; mismatches are flagged with an update button, never overwritten silently.
+- Asset version `20261227-ps1`. Validation: calc tests, Chromium with a stubbed Supabase client; live site and live database not checked.
+
+## 2026-12-27 — Migration 0016 applied to live Supabase
+- Owner connected the Supabase connector and asked to use it. Applied `0016_project_calc_sheets.sql` (as migration `project_calc_sheets`; trigger function now sets an empty `search_path`).
+- Verified in a rolled-back transaction: RLS on, anon has no access, editor/admin can insert and read, a user without a role sees nothing. No rows left behind.
+- **Observed, not changed:** live read policies of the older tables are still `using (true)`, so the changes of `0014_enforce_disabled_account_access.sql` are not in effect. Waiting for the owner's decision.

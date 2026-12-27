@@ -11,7 +11,7 @@ slider.addEventListener("input", () => { playing = false; label(); if (window.h8
 async function init3d() {
   const THREE = await import("three");
   const { OrbitControls } = await import("three/addons/controls/OrbitControls.js");
-  const { makeParts } = await import("./parts-3d.js?v=20261227-tl1");
+  const { makeParts } = await import("./parts-3d.js?v=20261227-r3");
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   host.append(renderer.domElement);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, 0.1, 300);
@@ -76,16 +76,17 @@ async function init3d() {
           if (loop) { loop.userData.move(d); link.position.y = d - 0.13; }
         } });
       } else {
-        const flat = j.rAxis === "horizontal";
+        const axis = j.rAxis, flat = axis !== "vertical", alongX = axis === "x";
         if (outer) add(root, group(box(0.45, baseY, 0.45, MT.base, 0, baseY / 2, -1.6), box(1.6, 0.14, 1.6, MT.dark, 0, 0.07, -1.6), box(0.45, 0.3, 1.2, MT.base, 0, baseY - 0.15, -1.1)));
-        const unit = add(parent, P.rotaryUnit(j.type), 0, -0.55, flat ? -0.25 : 0);
-        if (!flat) unit.rotation.x = Math.PI / 2;
-        const pivot = add(parent, group(), 0, -0.55, flat ? 0.24 : 0);
+        const unit = add(parent, P.rotaryUnit(j.type), alongX ? -0.25 : 0, -0.55, flat && !alongX ? -0.25 : 0);
+        if (alongX) unit.rotation.y = Math.PI / 2; else if (!flat) unit.rotation.x = Math.PI / 2;
+        const pivot = add(parent, group(), alongX ? 0.24 : 0, -0.55, flat && !alongX ? 0.24 : 0);
         add(pivot, box(0.34, 0.6, 0.12, MT.alu), 0, -0.42, 0);
         add(pivot, box(0.5, 0.1, 0.4, MT.dark), 0, -0.74, 0);
         add(pivot, next, 0, -0.95, 0);
         const end = j.angle * Math.PI / 180, flange = unit.userData.flange;
-        movers.push({ no: q.no, move(u) { pivot.rotation.set(0, flat ? 0 : u * end, flat ? u * end : 0); flange.rotation.z = flat ? u * end : -u * end; } });
+        const dir = Number(j.rDir) || 1;
+        movers.push({ no: q.no, move(u) { const t = u * end * dir; pivot.rotation.set(alongX ? t : 0, flat ? 0 : t, flat && !alongX ? t : 0); flange.rotation.z = flat ? t : -t; } });
       }
       parent = next;
     }
@@ -98,8 +99,9 @@ async function init3d() {
     add(parent, cyl(0.2, 0.14, MT.alu), 0, -0.07, 0);
     add(parent, box(0.24, Math.max(0.1, drop - top), 0.24, MT.dark), 0, -Math.max(0.1, drop - top) / 2, 0);
     const wrist = add(parent, group(), 0, -drop, 0);
-    const theta = r.tool.theta * Math.PI / 180;
-    wrist.rotation.z = theta;
+    // X = three x, Y = three -z, Z (up) = three y. Turn about X, then Y, then Z.
+    const turn = (x, y, z, deg) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(x, y, z), (Number(deg) || 0) * Math.PI / 180);
+    wrist.quaternion.copy(turn(0, 1, 0, p.toolRz).multiply(turn(0, 0, -1, p.toolRy)).multiply(turn(1, 0, 0, p.toolRx)));
     add(wrist, tool);
     const work = add(wrist, group(box(W, H, D, MT.work), box(W * 0.5, H * 0.3, 0.02, MT.brass)));
     work.children[1].position.z = D / 2 + 0.01;
@@ -110,10 +112,13 @@ async function init3d() {
     const pick = poseAt(0), place = poseAt(1);
     const nest = (at) => {
       const under = new THREE.Vector3(0, -H / 2 - 0.08, 0).applyQuaternion(at.quat).add(at.pos);
+      if (under.y > at.pos.y + 0.01) return; // product held from below: no nest
       const plate = add(root, box(W + 0.3, 0.14, D + 0.3, MT.alu)); plate.position.copy(under); plate.quaternion.copy(at.quat);
       const h = under.y - 0.12;
       if (h > 0.2) add(root, group(box(0.5, h, 0.5, MT.base, 0, h / 2, 0), box(1.6, 0.14, 1.2, MT.dark, 0, 0.07, 0)), under.x, 0, under.z - 0.1);
     };
+    // Axis triad on the floor: X red, Y green, Z blue.
+    [[1, 0, 0, 0xf87171], [0, 0, -1, 0x4ade80], [0, 1, 0, 0x60a5fa]].forEach(([x, y, z, c]) => root.add(new THREE.ArrowHelper(new THREE.Vector3(x, y, z), new THREE.Vector3(pick.pos.x - 1.6, 0.2, 1.6), 1.2, c, 0.3, 0.18)));
     nest(pick); if (pick.pos.distanceTo(place.pos) > 0.5) nest(place);
     const parked = add(root, box(W, H, D, MT.work));
     parked.position.copy(place.pos); parked.quaternion.copy(place.quat);
