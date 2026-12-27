@@ -76,8 +76,8 @@
   function reset() { base = defaultsOf([...TOOL[1], ...GENERAL[1]]); chain = ["rot", "z", "x"].map(newJoint); }
 
   const serialize = () => new URLSearchParams([["chain", chain.map((j) => j.kind).join(",")], ...Object.entries(base), ...chain.flatMap((j, k) => fieldsFor(j.kind, k).map((f) => ["j" + k + "_" + f.k, j.v[f.k]]))]).toString();
-  function restore() {
-    let saved = location.hash.slice(1);
+  function restore(query) {
+    let saved = query || location.hash.slice(1);
     if (!saved) { try { saved = localStorage.getItem(STORE) || ""; } catch (e) {} }
     const q = new URLSearchParams(saved);
     reset();
@@ -244,5 +244,8 @@
     try { await navigator.clipboard.writeText(url); b.textContent = "Đã sao chép"; } catch (err) { location.hash = serialize(); b.textContent = "Link ở thanh địa chỉ"; }
     setTimeout(() => (b.textContent = "Copy link (sao chép)"), 2000);
   });
+  // Saved project sheets (tools/calc-sheets.js).
+  window.h871Sheet = { kind: "mechanism", serialize, load: (q) => { restore(q); rebuild(); } };
+  window.h871SheetBlocked = () => !window.h871MS;
   restore(); rebuild();
 })();

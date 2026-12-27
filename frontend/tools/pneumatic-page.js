@@ -430,6 +430,10 @@
     setTimeout(() => (b.textContent = "Copy link (sao chép)"), 2000);
   });
 
+  // Saved project sheets (tools/calc-sheets.js): switchTool rebuilds the fields, so a sheet starts from the defaults.
+  const fromSheet = (q) => { const next = new URLSearchParams(q).get("tool") || tool; try { localStorage.removeItem(STORE + next); } catch (e) {} switchTool(next, q); };
+  window.h871Sheet = { kind: "pneumatic", tool: () => (Object.keys(TOOLS).length > 1 ? tool : ""), serialize, load: fromSheet };
+  window.h871SheetBlocked = () => !window.h871PN;
   const hash = location.hash.slice(1);
   let first = new URLSearchParams(hash).get("tool");
   if (!first) { try { first = localStorage.getItem(STORE + "tool"); } catch (e) {} }

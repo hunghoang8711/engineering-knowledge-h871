@@ -1796,3 +1796,10 @@ The production URL was `/projects` (no `.html`).
 - Grip and suction forces now use real space directions: every rotary angle is sampled and the worst pose is shown. This replaces the 0/30/45/60/90 deg table in the simulator (the pneumatic page keeps its table). Accelerations that do not occur together are no longer stacked, so some results are lower (default chain, vacuum: 247 -> 225 N; default gripper unchanged at 285 N).
 - 3D follows the angles and rotary axis; X/Y/Z triad on the floor. Asset version `20261227-r3`.
 - Validation: calc tests 71/71, local Chromium; live site not checked.
+
+## 2026-12-27 — Calculation sheets saved in projects (phase 1)
+- Owner request: save calculations into an existing or new project, several independent sheets per project; the simulator should later link to motor / pneumatic sheets. Owner approved the layout and a new table.
+- Migration `0016_project_calc_sheets.sql` (additive: table `project_calc_sheets`, RLS viewer read, editor/admin write). **Status: tested on local Postgres 16 with stub auth; NOT yet applied to live Supabase (owner runs it in the SQL Editor).** Until then the pages work and show a message when saving or listing.
+- `tools/calc-sheets.js`: save bar on the five calculator pages (save, save as new, create project, conflict check on `updated_at`, unsaved-change warning) and the sheet list on Project Detail (open, duplicate, delete). A sheet stores the page's parameter string plus a result summary.
+- Phase 2 (not started): simulator decides the load (mass, stroke, speed, acceleration, direction), the linked sheet decides the components; mismatches are flagged with an update button, never overwritten silently.
+- Asset version `20261227-ps1`. Validation: calc tests, Chromium with a stubbed Supabase client; live site and live database not checked.

@@ -91,8 +91,8 @@
   }
   const KEYS = () => [...FIELDS.map((f) => f[0]), "mount", "guidePreset", "sfMode"];
   const STORE = "h871:ballscrew";
-  function restore() {
-    let saved = location.hash.slice(1);
+  function restore(query) {
+    let saved = query || location.hash.slice(1);
     if (!saved) { try { saved = localStorage.getItem(STORE) || ""; } catch (e) {} }
     const q = new URLSearchParams(saved);
     KEYS().forEach((k) => { if (q.has(k)) setValue(k, q.get(k)); });
@@ -238,5 +238,9 @@
     setTimeout(() => (b.textContent = "Copy link (sao chép)"), 2000);
   });
   let resizeTimer; window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 200); });
+  // Saved project sheets (tools/calc-sheets.js): a loaded sheet starts from the defaults.
+  const defaults = serialize();
+  window.h871Sheet = { kind: "ballscrew", serialize, load: (q) => { restore(defaults); restore(q); render(); } };
+  window.h871SheetBlocked = () => !window.h871BS;
   restore(); render();
 })();
