@@ -25,7 +25,7 @@ const record = (keys: string[]) => ({
 });
 
 const standard = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
-const deep = ["gemini-3.8-flash", "gemini-3.6-flash"];
+const deep = ["gemini-4-hydrogen", "gemini-3.6-flash"];
 
 const documentAnalysis: AiTask = {
   promptVersion: "doc-v1",

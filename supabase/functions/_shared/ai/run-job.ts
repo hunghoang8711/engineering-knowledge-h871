@@ -27,7 +27,11 @@ export const MAX_JOB_AGE_MS = 20 * 60_000;
 export async function runJob(job: Job, task: AiTask, deps: Deps): Promise<void> {
   const started = deps.now();
   const remaining = () => BUDGET_MS - (deps.now() - started);
-  const chain = modelChain(task, deps.plan, job.depth, deps.modelOverride);
+  // Every new attempt starts at the next model, so a timeout or a failed background
+  // run does not repeat on the same one.
+  const models = modelChain(task, deps.plan, job.depth, deps.modelOverride);
+  const first = Math.max(0, job.attempt_count - 1) % models.length;
+  const chain = [...models.slice(first), ...models.slice(0, first)];
   const attemptsLeft = job.attempt_count < job.max_attempts;
   let sha256: string | null = null;
 
@@ -64,15 +68,16 @@ export async function runJob(job: Job, task: AiTask, deps: Deps): Promise<void> 
       if (outcome.kind === "pending") continue;
       await record(model, "background", outcome, since);
       if (outcome.kind === "ok") return await complete(outcome.text, model);
-      return await retry("GEMINI_INTERACTION_FAILED", 10, "background", "detail" in outcome ? outcome.detail : "");
+      return await retry("GEMINI_INTERACTION_FAILED", 10, "background",
+        `Gemini không hoàn tất phân tích (${model}: ${outcome.detail}). Hãy thử lại sau.`);
     }
     if (deps.now() - Date.parse(job.created_at) > MAX_JOB_AGE_MS) {
-      return await deps.finish("failed", null, model, sha256, "GEMINI_TOO_SLOW", "Gemini did not finish within 20 minutes.");
+      return await deps.finish("failed", null, model, sha256, "GEMINI_TOO_SLOW", "Gemini chạy quá 20 phút nên đã dừng. Hãy thử lại sau.");
     }
     await deps.release(15, "background", interactionId, null);
   };
 
-  if (job.interaction_id) return await follow(job.interaction_id, job.model || chain[0], started);
+  if (job.interaction_id) return await follow(job.interaction_id, chain[0], started);
 
   const input = await deps.loadInput();
   sha256 = input.sha256;
@@ -100,13 +105,13 @@ export async function runJob(job: Job, task: AiTask, deps: Deps): Promise<void> 
     if (outcome.kind === "fatal") {
       return await deps.finish("failed", null, model, sha256, "GEMINI_REQUEST_REJECTED", `HTTP ${outcome.status}: ${last}`);
     }
-    if (outcome.kind === "timeout") return await retry("GEMINI_TIMEOUT", 0, "background", "The direct request timed out.");
+    if (outcome.kind === "timeout") return await retry("GEMINI_TIMEOUT", 0, "background", "Gemini phản hồi quá chậm. Hãy thử lại sau.");
     if (outcome.kind === "bad_output") return await retry("MODEL_OUTPUT_INVALID", 5, job.mode, last);
     if (outcome.kind === "quota") sawQuota = true;
   }
   if (sawQuota) {
     return await retry("GEMINI_QUOTA_EXHAUSTED", 65, job.mode,
-      "Gemini quota or rate limit was reached. No paid fallback was used.");
+      "Đã hết quota Gemini miễn phí. Hệ thống không tự chuyển sang trả phí.");
   }
   await retry("GEMINI_UNAVAILABLE", 20 * job.attempt_count, job.mode, last || "Gemini was not available.");
 }
