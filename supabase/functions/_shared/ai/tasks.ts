@@ -11,6 +11,8 @@ export interface AiTask {
   // Tried in order. There is no automatic switch between plans.
   models: Record<Plan, Record<Depth, string[]>>;
   thinking: Record<Depth, "minimal" | "low" | "medium">;
+  // "background" for work that can outlast a worker; "direct" for short, simple tasks.
+  mode: "direct" | "background";
   prompt(ctx: TaskContext): string;
   schema: Record<string, unknown>;
   normalize(raw: Record<string, unknown>): Record<string, unknown>;
@@ -24,13 +26,14 @@ const record = (keys: string[]) => ({
   required: keys,
 });
 
-const standard = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+const standard = ["gemini-3.6-flash", "gemini-3.5-flash-lite"];
 const deep = ["gemini-4-hydrogen", "gemini-3.6-flash"];
 
 const documentAnalysis: AiTask = {
   promptVersion: "doc-v1",
   models: { free: { standard, deep }, paid: { standard, deep } },
   thinking: { standard: "low", deep: "medium" },
+  mode: "background",
   prompt: (ctx) => `Bạn là kỹ sư trưởng phân tích tài liệu cho H871, chuyên về thiết kế máy và tự động hóa công nghiệp.
 NHIỆM VỤ CỐT LÕI: Phân tích trực tiếp TOÀN BỘ PDF gốc như một tài liệu đa phương thức. Không coi PDF là văn bản thuần. Phải xem xét cả chữ, hình ảnh, ảnh chụp, bản vẽ cơ khí, sơ đồ điện/khí nén, lưu đồ, biểu đồ, bảng biểu, chú thích, ký hiệu và bố cục trang.
 PHẠM VI ĐỌC:
