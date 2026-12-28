@@ -84,11 +84,19 @@
   }
   const row = (cells, cls) => { const tr = el("tr"); cells.forEach((c, i) => tr.append(el("td", cls && i === cells.length - 1 ? cls : "", c))); return tr; };
 
+  // Input-column rows behind each check; ids missing from the current tool are ignored.
+  const MARK = {
+    speed: ["c-nMotor", "c-n1", "nRated", "ratio", "v", "n2"], trun: ["c-Trun", "c-tRated", "motor"], trms: ["c-Trms", "c-tRated", "motor"],
+    tpeak: ["c-Tpeak", "kMax", "ta", "motor"], inertia: ["c-jr", "jRatioMax", "jMotor", "motor"],
+    belt: ["c-Td", "c-Tmax", "c-allow", "width", "ply", "c-wsel", "type"], mesh: ["c-mesh", "C", "z1"], center: ["c-center", "C"]
+  };
+  // The belt tools check the smaller pulley: mark whichever input holds that tooth count.
+  const markIds = (c) => c.key === "zmin" ? ["z1", "z2"].filter((id) => Number($(id)?.value) === c.value) : MARK[c.key] || [];
   function render() {
     fields().forEach(refreshOptions);
     const { p, bad } = read(), err = $("bs-error");
     err.hidden = !bad.length; $("bs-results").hidden = !!bad.length;
-    if (bad.length) { err.textContent = "Kiểm tra lại giá trị: " + bad.join("; "); window.h871CALC = null; return; }
+    if (bad.length) { err.textContent = "Kiểm tra lại giá trị: " + bad.join("; "); window.h871CALC = null; window.H871Mark([], null); return; }
     // compute() may resolve Auto selections; it returns the values it really used.
     const out = T().compute(p), r = out.r, state = { p: out.p, r };
     Object.entries(out.set || {}).forEach(([k, v]) => { if ($(k)) $(k).value = v; });
@@ -98,6 +106,7 @@
     Object.entries(out.why || {}).forEach(([k, t]) => $(k)?.closest(".bs-field").after(el("p", "bs-legend sf-why", t)));
     Object.entries(T().calc).forEach(([id, c]) => { const o = $("c-" + id); if (o) o.textContent = n(c.v(state)); });
     const fails = r.checks.filter((c) => !c.ok);
+    window.H871Mark(fails, markIds);
     const verdict = $("bs-verdict"); verdict.classList.toggle("ng", !!fails.length);
     verdict.replaceChildren(el("strong", "", fails.length ? "KHÔNG ĐẠT – " + fails.length + " hạng mục" : "ĐẠT – tất cả " + r.checks.length + " điều kiện"));
     const ul = el("ul");

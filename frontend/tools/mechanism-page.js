@@ -166,6 +166,20 @@
     ["Move time (thời gian một hành trình)", a.time, "s"]
   ], a.link);
 
+  // Inputs behind each check. Joint 1 is the holder; joint n >= 2 uses the prefix "j(n-2)_".
+  const MOTOR_ROT = ["rRatio", "rTa", "rTime", "angle"], MOTOR_LIN = ["ratio", "screw", "v", "ta", "mass"];
+  const SCREW_IDS = ["screw", "v", "stroke"], GUIDE_IDS = ["railSpan", "blockSpan", "offset", "height", "lifeReq"];
+  const MARK = {
+    pad: ["pads", "vac"], clamp: ["P", "mu", "etaClamp"], grip: ["fSel", "mu", "fingers", "sfGrip"],
+    rt: ["tSel", "rTime"], rE: ["eAllow", "rTime"], thrust: ["P", "mass", "ta", "eta"],
+    ncrit: SCREW_IDS, dn: SCREW_IDS, buckling: SCREW_IDS, static: SCREW_IDS, life: [...SCREW_IDS, "lifeReq"], gfs: GUIDE_IDS, glife: GUIDE_IDS
+  };
+  const markIds = (c) => {
+    const rot = c.joint > 1 && chain[c.joint - 2]?.kind === "rot";
+    const ids = MARK[c.key] || (rot ? MOTOR_ROT : MOTOR_LIN);
+    // lifeReq is a general condition and has no joint prefix.
+    return ids.map((id) => c.joint === 1 || id === "lifeReq" ? id : "j" + (c.joint - 2) + "_" + id);
+  };
   function render() {
     const bad = [], values = new Map();
     const toNumbers = (store) => { if (!values.has(store)) values.set(store, { ...store }); return values.get(store); };
@@ -177,12 +191,13 @@
       if (shown && !f.options && (input.value.trim() === "" || !Number.isFinite(v) || (f.min != null && v < f.min) || (f.max != null && v > f.max))) bad.push(title + " – " + f.label);
     });
     $("bs-error").hidden = !bad.length; $("bs-results").hidden = !!bad.length;
-    if (bad.length) { $("bs-error").textContent = "Kiểm tra lại giá trị: " + bad.join("; "); window.h871MS = null; return; }
+    if (bad.length) { $("bs-error").textContent = "Kiểm tra lại giá trị: " + bad.join("; "); window.h871MS = null; window.H871Mark([], null); return; }
     const p = { ...toNumbers(base), joints: chain.map((j) => ({ kind: j.kind, ...toNumbers(j.v) })) };
     p.together = p.together === "1";
     const r = C.compute(p); window.h871MS = { p, r };
 
     const fails = r.checks.filter((c) => !c.ok), verdict = $("bs-verdict");
+    window.H871Mark(fails, markIds);
     verdict.classList.toggle("ng", !!fails.length);
     verdict.replaceChildren(el("strong", "", fails.length ? "KHÔNG ĐẠT – " + fails.length + " hạng mục" : "ĐẠT – tất cả " + r.checks.length + " điều kiện"));
     const ul = el("ul"); fails.forEach((c) => ul.append(el("li", "", c.label + ": " + c.hint))); r.warnings.forEach((w) => ul.append(el("li", "", "Lưu ý: " + w))); if (ul.children.length) verdict.append(ul);

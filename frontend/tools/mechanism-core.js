@@ -257,7 +257,7 @@
     step("Nhả (khớp 1)", p.tGrip, { grip: 0 }); run(zs, 1, "nâng"); run([...others].reverse(), 0, "về"); run(zs, 0, "hạ");
     const cycle = seq.reduce((s, q) => s + q.t, 0);
 
-    const checks = [...tool.checks.map((c) => ({ ...c, label: "Khớp 1 · " + c.label })), ...joints.flatMap((q) => q.checks.map((c) => ({ ...c, label: "Khớp " + q.no + " · " + c.label })))];
+    const checks = [...tool.checks.map((c) => ({ ...c, joint: 1, label: "Khớp 1 · " + c.label })), ...joints.flatMap((q) => q.checks.map((c) => ({ ...c, joint: q.no, label: "Khớp " + q.no + " · " + c.label })))];
     const warnings = [];
     if (vac && tool.method === "smc" && !manual && tool.alt.F > tool.F) warnings.push("Gia tốc lớn: tính theo Schmalz (có gia tốc) ra lực lớn hơn cách SMC, nên chọn theo giá trị lớn hơn.");
     if (vac && tool.flipped) warnings.push("Pad nghiêng từ 45° trở lên (đặt nghiêng hoặc bị lật): nếu được, đổi bố trí để pad luôn nằm ngang hoặc thêm gờ đỡ phôi.");

@@ -67,3 +67,9 @@
 .ms-sf td{white-space:normal;text-align:left;vertical-align:top}
 .ms-sf td:nth-child(2){white-space:nowrap;font-weight:700}
 .sf-why{margin:2px 0 8px}
+/* rows of the input column that belong to a failing check */
+.bs-field.bs-fail:not(.bs-hl):not(.bs-hl-soft):not(.bs-hl-target){border-color:#f87171;background:#f871711f}
+.bs-field.bs-fail input,.bs-field.bs-fail select,.bs-field.bs-fail .bs-calc{border-color:#f87171;color:#fecaca}
+.bs-fail-note{grid-column:1/-1;display:block;color:#fca5a5;font-size:11px;line-height:1.45;font-weight:400}
+.bs-group.bs-fail-group{border-color:#f8717199}
+.bs-group.bs-fail-group>summary{color:#fca5a5}

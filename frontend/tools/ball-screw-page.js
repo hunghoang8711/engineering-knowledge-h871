@@ -143,6 +143,14 @@
     host.replaceChildren(svg); cursors.push((t) => { cur.setAttribute("x1", X(t)); cur.setAttribute("x2", X(t)); });
   }
 
+  // Input-column rows behind each check: [computed rows first, then the values to change].
+  const MARK = {
+    speed: ["c-nMotor", "nRated", "lead", "ratio", "vmax"], trms: ["c-TrmsReq", "c-tRated", "motorPreset", "pRated"],
+    tpeak: ["c-TpeakReq", "tMax", "motorPreset", "ta", "td"], inertia: ["c-jRatio", "jRatioMax", "jMotor", "motorPreset"],
+    ncrit: ["c-nScrew", "c-Ncrit", "dia", "lb"], dn: ["c-nScrew", "dnMax", "dia", "lead"], buckling: ["c-Fmax", "c-Paxial", "root", "lb"],
+    static: ["c0a", "fsMin", "c-c0aReq"], life: ["c-Lh", "lifeReq", "ca", "c-caReq"],
+    gfs: ["c-gFs", "gFsMin", "gC0", "c-gC0req", "guidePreset"], glife: ["c-gLh", "lifeReq", "gC", "c-gCreq", "guidePreset"]
+  };
   function render() {
     // Gear efficiency only matters when there is a transmission (i ≠ 1).
     const direct = Number($("ratio").value) === 1;
@@ -155,7 +163,7 @@
     $("sf").closest(".bs-field").after(el("p", "bs-legend sf-why", s.why));
     const { p, bad } = read(), err = $("bs-error");
     err.hidden = !bad.length; $("bs-results").hidden = !!bad.length;
-    if (bad.length) { err.textContent = "Kiểm tra lại giá trị: " + bad.join("; "); window.h871BS = null; X.update(); return; }
+    if (bad.length) { err.textContent = "Kiểm tra lại giá trị: " + bad.join("; "); window.h871BS = null; X.update(); window.H871Mark([], null); return; }
     let r = BS.compute(p);
     // Block: the required ratings do not depend on the block, so pick from them and recompute.
     const mode = $("guidePreset").value;
@@ -171,6 +179,7 @@
     window.h871BS = { p, r };
     X.update();
     const fails = r.checks.filter((c) => !c.ok);
+    window.H871Mark(fails, (c) => MARK[c.key] || []);
     const verdict = $("bs-verdict"); verdict.classList.toggle("ng", !!fails.length);
     verdict.replaceChildren(el("strong", "", fails.length ? "KHÔNG ĐẠT – " + fails.length + " hạng mục" : "ĐẠT – tất cả " + r.checks.length + " điều kiện"));
     const ul = el("ul");

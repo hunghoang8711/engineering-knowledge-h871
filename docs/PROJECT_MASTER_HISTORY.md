@@ -1827,3 +1827,8 @@ The production URL was `/projects` (no `.html`).
 - Pneumatic fixture clamp, anti-lift on a tilted fixture: the in-plane weight was ignored (0 N at 90 deg). μ1, μ2 are now editable when tilted.
 - Not changed (small, flagged): cable chain drag is applied on the "go" stroke only; "together" mode also adds Z acceleration.
 - Not re-verified: maker catalog constants. Asset version `20261228-au1`. Validation: calc tests 74/74; simulator screw and belt axes match the standalone pages.
+
+## 2026-12-28 — Failing items highlighted in the input column
+- Owner request: parameters that fail a check must also be highlighted in the calculation column, on every calculator.
+- New `frontend/tools/check-mark.js`, used by the motor, conveyor, belt drive, pneumatic and mechanism simulator pages: red rows for the computed value and the values to change, a short note (value, limit, hint) and a red group header.
+- Asset version `20261228-mk1`. Validation: calc tests 74/74; forced failing cases on every calculator in headless Chromium, no page errors, no overflow at phone width.

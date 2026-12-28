@@ -11,6 +11,8 @@
   const sel = (k, label, def, options, hint) => ({ k, label, def, options, hint });
   const out = (id, label, unit, v, deps, f, s) => ({ id, label, unit, v, deps, f, s });
   const chk = (label, value, limit, unit, ok, hint, min) => ({ label, value, limit, unit, ok, hint, min });
+  // Input-column rows behind a check (computed rows first), used to highlight failures.
+  const at = (ids, c) => ({ ...c, at: ids });
 
   const boreOptions = [["auto", "Auto (tự chọn bore nhỏ nhất đạt)"], ...Object.keys(C.BORES).map((b) => [b, "Ø" + b + " (ti Ø" + C.BORES[b] + ")"])];
   const padOptions = [["auto", "Auto (tự chọn pad nhỏ nhất đạt)"], ...C.PADS.map((d) => [String(d), "Ø" + d])];
@@ -54,10 +56,10 @@
       },
       tiles: ["dExact", "bore_", "Te", "loadE", "E"],
       checks: (p, r) => [
-        chk("Thrust (lực đẩy ra)", r.Te, r.FeReq, "N", r.Te >= r.FeReq, "Tăng bore hoặc áp suất", true),
-        chk("Pull (lực rút về)", r.Tr, r.FrReq, "N", r.Tr >= r.FrReq, "Tăng bore hoặc áp suất", true),
-        ...(p.eAllow > 0 ? [chk("Kinetic energy (động năng)", r.E, p.eAllow, "J", r.E <= p.eAllow, "Giảm tốc độ, tăng bore hoặc dùng giảm chấn ngoài")] : []),
-        chk("Cycle time (thời gian đẩy + rút)", p.te + p.tr, r.period, "s", p.te + p.tr <= r.period, "Giảm số chu kỳ hoặc tăng tốc độ")
+        at(["c-Te", "c-FeReq", "c-bore_", "bore", "P"], chk("Thrust (lực đẩy ra)", r.Te, r.FeReq, "N", r.Te >= r.FeReq, "Tăng bore hoặc áp suất", true)),
+        at(["c-Tr", "c-FrReq", "c-bore_", "bore", "P"], chk("Pull (lực rút về)", r.Tr, r.FrReq, "N", r.Tr >= r.FrReq, "Tăng bore hoặc áp suất", true)),
+        ...(p.eAllow > 0 ? [at(["c-E", "eAllow", "te", "tr"], chk("Kinetic energy (động năng)", r.E, p.eAllow, "J", r.E <= p.eAllow, "Giảm tốc độ, tăng bore hoặc dùng giảm chấn ngoài"))] : []),
+        at(["te", "tr", "rate"], chk("Cycle time (thời gian đẩy + rút)", p.te + p.tr, r.period, "s", p.te + p.tr <= r.period, "Giảm số chu kỳ hoặc tăng tốc độ"))
       ],
       formulasNote: "Giả thiết: xylanh tác động kép; ti điển hình theo bore; động năng tính với tốc độ va chạm 1.4 lần tốc độ trung bình; chưa kiểm tra uốn dọc ti và tải ngang lên ti."
     },
@@ -94,9 +96,9 @@
       },
       tiles: ["F", "d_", "Fpad", "total", "nReq"],
       checks: (p, r) => [
-        chk("Suction time (thời gian hút trong 1 chu kỳ)", p.tSuc, 60 / p.rate, "s", p.tSuc <= 60 / p.rate, "Giảm số chu kỳ hoặc thời gian hút"),
-        chk("Holding force (lực giữ)", r.total, r.F, "N", r.total >= r.F, "Tăng cỡ pad, số pad hoặc áp chân không", true),
-        chk("Pad size available (cỡ pad tiêu chuẩn)", r.dReq, C.PADS[C.PADS.length - 1], "mm", !!r.pick, "Tăng số pad")
+        at(["tSuc", "rate"], chk("Suction time (thời gian hút trong 1 chu kỳ)", p.tSuc, 60 / p.rate, "s", p.tSuc <= 60 / p.rate, "Giảm số chu kỳ hoặc thời gian hút")),
+        at(["c-total", "c-F", "pad", "n", "vac"], chk("Holding force (lực giữ)", r.total, r.F, "N", r.total >= r.F, "Tăng cỡ pad, số pad hoặc áp chân không", true)),
+        at(["c-dReq", "pad", "n"], chk("Pad size available (cỡ pad tiêu chuẩn)", r.dReq, C.PADS[C.PADS.length - 1], "mm", !!r.pick, "Tăng số pad"))
       ],
       formulasNote: "Giả thiết: tải chia đều cho các pad và trọng tâm nằm giữa cụm pad; chưa tính moment lật, rò khí và thời gian tạo chân không."
     },
@@ -137,7 +139,7 @@
         margin: out("margin", "Force margin (tỉ lệ dư lực)", "lần", ({ r }) => r.margin, ["fSel", "F"], "Lực kẹp của tay kẹp chọn ÷ Lực yêu cầu", ({ p, r }) => `${n(p.fSel)} ÷ ${n(r.F)} = ${n(r.margin)}`)
       },
       tiles: ["ah", "F", "multiple", "margin"],
-      checks: (p, r) => [chk("Grip force per finger (lực kẹp mỗi ngón)", p.fSel, r.F, "N", p.fSel >= r.F, "Chọn tay kẹp lớn hơn, tăng μ, đổi sang ngàm đỡ hoặc kéo dài thời gian tăng giảm tốc", true)],
+      checks: (p, r) => [at(["c-F", "fSel"], chk("Grip force per finger (lực kẹp mỗi ngón)", p.fSel, r.F, "N", p.fSel >= r.F, "Chọn tay kẹp lớn hơn, tăng μ, đổi sang ngàm đỡ hoặc kéo dài thời gian tăng giảm tốc", true))],
       formulasNote: "Giả thiết: ngón kẹp nằm ngang ở tư thế đầu; lật phôi (flip) bắt đầu từ tư thế tay kẹp hướng xuống; nếu thời gian tăng + giảm tốc lớn hơn thời gian quay thì tự co theo tỉ lệ; ngàm đỡ tính gần đúng với μ = 1; chưa kiểm tra moment cho phép tại ray ngón khi điểm kẹp xa."
     },
 
@@ -170,7 +172,7 @@
         actual: out("actual", "Actual clamp force (lực kẹp đạt được)", "N", ({ r }) => r.actual, ["bore_", "P", "eta", "Fcyl"], "Lực đẩy lý thuyết × Hệ số tải × Hệ số khuếch đại của cơ cấu", ({ p, r }) => `${n(r.Te)} × ${n(p.eta)} × ${n(r.gain, 3)} = ${n(r.actual)} N`)
       },
       tiles: ["Fc", "Fcyl", "dExact", "bore_", "actual"],
-      checks: (p, r) => [chk("Clamp force (lực kẹp)", r.actual, r.Fc, "N", r.actual >= r.Fc - 1e-6, "Tăng bore, áp suất hoặc đổi tỉ số đòn bẩy", true)],
+      checks: (p, r) => [at(["c-actual", "c-Fc", "bore", "P"], chk("Clamp force (lực kẹp)", r.actual, r.Fc, "N", r.actual >= r.Fc - 1e-6, "Tăng bore, áp suất hoặc đổi tỉ số đòn bẩy", true))],
       formulasNote: "Giả thiết: một điểm kẹp, mặt tựa phẳng (nghiêng theo góc θ đã nhập); cơ cấu khuỷu chỉ lấy lực tại góc đã nhập và không được dùng khi góc gần 0° nếu chưa có cữ chặn."
     },
 
@@ -201,8 +203,8 @@
       },
       tiles: ["J", "alpha", "Ta", "Treq", "E"],
       checks: (p, r) => [
-        chk("Torque (moment)", p.tSel, r.Treq, "N·m", p.tSel >= r.Treq, "Chọn cơ cấu xoay lớn hơn hoặc tăng thời gian quay", true),
-        chk("Kinetic energy (động năng)", r.E, p.eAllow, "J", r.E <= p.eAllow, "Tăng thời gian quay hoặc dùng giảm chấn ngoài")
+        at(["c-Treq", "tSel", "t"], chk("Torque (moment)", p.tSel, r.Treq, "N·m", p.tSel >= r.Treq, "Chọn cơ cấu xoay lớn hơn hoặc tăng thời gian quay", true)),
+        at(["c-E", "eAllow", "t"], chk("Kinetic energy (động năng)", r.E, p.eAllow, "J", r.E <= p.eAllow, "Tăng thời gian quay hoặc dùng giảm chấn ngoài"))
       ],
       formulasNote: "Công thức theo tài liệu chọn cơ cấu xoay của SMC; chưa kiểm tra tải dọc trục và moment uốn lên trục quay."
     }
@@ -249,7 +251,7 @@
     });
     T.tiles.push("aQ", "aC", "aTube", "aValve", "aFRL");
     const base = T.checks;
-    T.checks = (p, r) => [...base(p, r), chk("Tube capacity (khả năng cấp của ống)", r.air.Ctube, r.air.Creq, "dm³/(s·bar)", r.air.Ctube >= r.air.Creq, "Đổi sang ống lớn hơn hoặc rút ngắn ống", true)];
+    T.checks = (p, r) => [...base(p, r), at(["c-aC", "c-aCtube", "tube", "tubeLen"], chk("Tube capacity (khả năng cấp của ống)", r.air.Ctube, r.air.Creq, "dm³/(s·bar)", r.air.Ctube >= r.air.Creq, "Đổi sang ống lớn hơn hoặc rút ngắn ống", true))];
   });
 
   // Inputs a case does not use are locked (and not validated).
@@ -333,11 +335,12 @@
   function render() {
     const T = TOOLS[tool], { p, bad } = read(), err = $("bs-error");
     err.hidden = !bad.length; $("bs-results").hidden = !!bad.length;
-    if (bad.length) { err.textContent = "Kiểm tra lại giá trị: " + bad.join("; "); window.h871PN = null; return; }
+    if (bad.length) { err.textContent = "Kiểm tra lại giá trị: " + bad.join("; "); window.h871PN = null; window.H871Mark([], null); return; }
     const r = C[tool](p), state = { p, r };
     window.h871PN = { tool, p, r };
     Object.values(T.calc).forEach((c) => { const o = $("c-" + c.id); if (o) o.textContent = n(c.v(state)); });
     const checks = T.checks(p, r), fails = checks.filter((c) => !c.ok);
+    window.H871Mark(fails, (c) => c.at || []);
     const verdict = $("bs-verdict"); verdict.classList.toggle("ng", !!fails.length);
     verdict.replaceChildren(el("strong", "", fails.length ? "KHÔNG ĐẠT – " + fails.length + " hạng mục" : "ĐẠT – tất cả " + checks.length + " điều kiện"));
     const notes = fails.map((c) => c.label + ": " + c.hint);
