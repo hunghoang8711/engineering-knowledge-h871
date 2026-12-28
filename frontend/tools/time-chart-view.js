@@ -125,19 +125,36 @@
     const width = Math.max(chart.scrollWidth, chart.clientWidth), height = Math.max(chart.scrollHeight, chart.clientHeight);
     const marker = (id, fill) => '<marker id="' + id + '" markerWidth="9" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L8,4 L0,8 Z" fill="' + fill + '"></path></marker>';
     chart.insertAdjacentHTML('beforeend', '<svg class="tc-dependency-overlay" width="' + width + '" height="' + height + '" aria-hidden="true"><defs>' +
-      marker('tc-dependency-arrow', '#c3d0de') + marker('tc-dependency-arrow-formula', '#7fd4f5') + '</defs>' + paths.join('') + '</svg>');
+      marker('tc-dependency-arrow', '#c3d0de') + marker('tc-dependency-arrow-before', '#fbbf24') + marker('tc-dependency-arrow-after', '#4ade80') + marker('tc-dependency-arrow-formula', '#7fd4f5') + '</defs>' + paths.join('') + '</svg>');
   }
 
-  // Emphasise the links of the hovered or focused bar; pass null to reset.
-  function focusLinks(chart, sourceRow) {
-    const overlay = chart?.querySelector('.tc-dependency-overlay');
+  // Highlight one bar, what feeds it (before) and what it feeds (after); null resets.
+  function focus(chart, sourceRow, edges) {
+    if (!chart) return;
+    const bars = [...chart.querySelectorAll('.tc-bar[data-source-row]')];
+    const row = bars.some(b => b.dataset.sourceRow === sourceRow) ? sourceRow : null;
+    const before = new Set(), after = new Set();
+    if (row !== null) edges.forEach(e => {
+      if (String(e.to) === row) before.add(String(e.from));
+      if (String(e.from) === row) after.add(String(e.to));
+    });
+    chart.classList.toggle('has-focus', row !== null);
+    bars.forEach(b => {
+      b.classList.toggle('focus', b.dataset.sourceRow === row);
+      b.classList.toggle('before', before.has(b.dataset.sourceRow));
+      b.classList.toggle('after', after.has(b.dataset.sourceRow));
+    });
+    const overlay = chart.querySelector('.tc-dependency-overlay');
     if (!overlay) return;
-    const links = [...overlay.querySelectorAll('g.tc-dependency')];
-    const mine = links.filter(g => g.dataset.from === sourceRow || g.dataset.to === sourceRow);
-    overlay.classList.toggle('focused', !!mine.length);
-    links.forEach(g => g.classList.toggle('active', mine.includes(g)));
-    mine.forEach(g => overlay.appendChild(g));
+    overlay.classList.toggle('focused', row !== null);
+    [...overlay.querySelectorAll('g.tc-dependency')].forEach(g => {
+      const isBefore = g.dataset.to === row, isAfter = g.dataset.from === row;
+      g.classList.toggle('before', isBefore);
+      g.classList.toggle('after', isAfter);
+      g.classList.toggle('active', isBefore || isAfter);
+      if (isBefore || isAfter) overlay.appendChild(g);
+    });
   }
 
-  root.H871TimeChart = { detectRepeat, busyShare, stack, drawArrows, focusLinks };
+  root.H871TimeChart = { detectRepeat, busyShare, stack, drawArrows, focus };
 })(typeof window === 'undefined' ? globalThis : window);

@@ -9,8 +9,8 @@
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="./supabase-config.js"></script>
-<script src="./tools/time-chart-view.js?v=20261228-cat1"></script>
-<script src="./tools/flow-layout.js?v=20261228-cat1"></script>
+<script src="./tools/time-chart-view.js?v=20261228-route1"></script>
+<script src="./tools/flow-layout.js?v=20261228-route1"></script>
 <script src="./tools/flow-ai.js?v=20261228-cat1"></script>
 <style>
 html,body{min-height:100%;} .uv-page{display:grid;gap:16px;min-width:0}.uv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}.uv-actions{display:flex;gap:8px;flex-wrap:wrap}.uv-btn{border:1px solid #38516b;border-radius:8px;background:#16283d;color:#dceafa;padding:9px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.uv-btn.primary{background:#0e5368;border-color:#16758b;color:#e5fbff}.uv-panel{padding:16px;border:1px solid #293f56;border-radius:13px;background:#101d2e;min-width:0}.uv-panel h2{font-size:15px;margin:0 0 8px;color:#edf6ff}.uv-note{font-size:11px;color:#9fb3c9;line-height:1.6;margin:6px 0}.uv-status{font-size:12px;color:#9fb3c9;min-height:20px}.uv-status.error{color:#fca5a5}.uv-editor-shell{height:680px;min-height:520px;overflow:hidden;border:1px solid #38516b;border-radius:10px;background:#fff}.uv-editor-shell #app{height:100%;width:100%}.uv-checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.uv-check{padding:12px;border:1px solid #2c4259;border-radius:9px;background:#0c1929}.uv-check strong{display:block;color:#e7f4ff;font-size:12px}.uv-check span{display:block;color:#9fb3c9;font-size:11px;margin-top:5px;line-height:1.5}.uv-callout{border-left:3px solid #d49a42;padding:8px 12px;background:#292315;border-radius:5px;color:#f4d9a4;font-size:11px;line-height:1.6}.tc-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.tc-summary{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.tc-stat{padding:9px 12px;border:1px solid #2c4259;border-radius:8px;background:#0c1929;color:#dceafa;font-size:12px}.tc-stat strong{display:block;font-size:16px;color:#fff;margin-bottom:2px}.tc-chart{display:grid;gap:8px;overflow-x:auto}.tc-axis,.tc-row{display:grid;grid-template-columns:minmax(150px,220px) minmax(280px,1fr) 90px;gap:10px;align-items:center;min-width:560px}.tc-axis{font-size:10px;color:#9fb3c9;padding-bottom:5px;border-bottom:1px solid #38516b}.tc-axis-track{display:flex;justify-content:space-between}.tc-label{min-width:0}.tc-label strong{display:block;color:#e7f4ff;font-size:12px;overflow-wrap:anywhere}.tc-label span{display:block;color:#91a8c1;font-size:10px;margin-top:3px;overflow-wrap:anywhere}.tc-track{height:26px;position:relative;border-radius:5px;background:repeating-linear-gradient(90deg,#1b2b40 0,#1b2b40 calc(10% - 1px),#30435b calc(10% - 1px),#30435b 10%);overflow:hidden}.tc-bar{position:absolute;top:3px;height:20px;min-width:3px;border-radius:4px;display:flex;align-items:center;justify-content:center;padding:0 5px;box-sizing:border-box;color:#07111e;font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden}.tc-duration{text-align:right;color:#cbd5e1;font-size:11px;font-variant-numeric:tabular-nums}.tc-cluster-colors{border-top:1px solid #293f56;margin-top:18px;padding-top:14px;display:grid;gap:10px}.tc-cluster-colors h3,.tc-cluster-filters h3{font-size:13px;color:#edf6ff;margin:0}.tc-color-grid{display:flex;gap:9px;flex-wrap:wrap}.tc-color-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #2c4259;border-radius:8px;background:#0c1929;color:#dceafa;font-size:11px}.tc-color-item input[type=color]{width:30px;height:26px;padding:1px;border:1px solid #52677e;border-radius:5px;background:transparent;cursor:pointer}.tc-cluster-filters{border:1px solid #293f56;border-radius:9px;margin:12px 0;padding:12px;display:grid;gap:10px;background:#0c1929}.tc-filter-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.tc-filter-actions{display:flex;gap:6px;flex-wrap:wrap}.tc-filter-actions button{border:1px solid #38516b;border-radius:6px;background:#16283d;color:#cfe1f3;padding:5px 9px;font:inherit;font-size:10px;cursor:pointer}.tc-filter-grid{display:flex;gap:8px;flex-wrap:wrap}.tc-filter-item{display:flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #2c4259;border-radius:7px;background:#101d2e;color:#dceafa;font-size:11px;cursor:pointer}.tc-filter-item input{accent-color:#38bdf8;margin:0}.tc-empty{padding:18px;border:1px dashed #38516b;border-radius:9px;color:#9fb3c9;font-size:12px;line-height:1.6}.tc-mapping-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.tc-map-field{display:grid;gap:6px;min-width:0}.tc-map-field label{font-size:11px;color:#cbd5e1;font-weight:700}.tc-map-field input{width:100%;box-sizing:border-box;background:#091321;border:1px solid #38516b;border-radius:7px;padding:9px 10px;color:#e5edf7;font:12px inherit}.tc-map-field small{font-size:10px;color:#91a8c1}.tc-map-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}@media(max-width:760px){.tc-mapping-grid{grid-template-columns:1fr 1fr}}
@@ -99,6 +99,8 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
 #time-chart-panel:fullscreen{overflow:auto;background:#101d2e;padding:16px}#time-chart-panel:fullscreen .tc-chart{max-height:calc(88vh / var(--tc-scale,1))}
 .tc-label strong{font-size:14px}.tc-label span{font-size:13px;line-height:1.4;color:#c3d0de}.tc-value,.tc-axis-track .tc-tick-label,.tc-axis-operation,.tc-col-heading,.tc-cycle-dimension,.tc-bar{font-size:12.5px}.tc-lane-label strong{font-size:15px}.tc-lane-label span,.tc-lanes .tc-bar{font-size:12.5px}.tc-repeat,.tc-viewbar button{font-size:14px}
 #time-chart-panel .uv-note,#cycle-simulation-panel .uv-note,#cycle-simulation-panel .tc-logic-help,#cycle-simulation-panel .tc-sim-note,#cycle-simulation-panel small,.tc-filter-item,.tc-idle-toggle,.tc-color-item,.tc-logic-field label,.tc-sim-field label,.tc-logic-table,.tc-sim-table{font-size:13px}
+.tc-flow-canvas.has-focus .tc-flow-node,.tc-flow-canvas.has-focus .tc-flow-link,.tc-flow-canvas.has-focus [data-flow-gate]{opacity:.28}.tc-flow-canvas.has-focus .tc-flow-node.focus,.tc-flow-canvas.has-focus .before,.tc-flow-canvas.has-focus .after{opacity:1}.tc-flow-node.focus{border-color:#fff!important;box-shadow:0 0 0 2px #fff,0 6px 18px #0008!important}.tc-flow-node.before{border-color:#fbbf24!important;box-shadow:0 0 0 2px #fbbf24!important}.tc-flow-node.after{border-color:#4ade80!important;box-shadow:0 0 0 2px #4ade80!important}.tc-flow-svg .before .tc-flow-edge{stroke:#fbbf24!important;stroke-width:3.4!important}.tc-flow-svg .after .tc-flow-edge{stroke:#4ade80!important;stroke-width:3.4!important}.tc-flow-svg .before .tc-flow-arrow-mid{fill:#fbbf24!important}.tc-flow-svg .after .tc-flow-arrow-mid{fill:#4ade80!important}.h871-export .tc-flow-canvas .tc-flow-node,.h871-export .tc-flow-canvas .tc-flow-link,.h871-export .tc-flow-canvas [data-flow-gate]{opacity:1!important}
+.tc-chart.has-focus .tc-bar{opacity:.2}.tc-chart.has-focus .tc-bar.focus,.tc-chart.has-focus .tc-bar.before,.tc-chart.has-focus .tc-bar.after{opacity:1}.tc-chart .tc-bar.focus{box-shadow:0 0 0 2px #fff;z-index:4}.tc-chart .tc-bar.before{box-shadow:0 0 0 2px #fbbf24;z-index:4}.tc-chart .tc-bar.after{box-shadow:0 0 0 2px #4ade80;z-index:4}.tc-dependency-overlay.focused g.before .tc-dependency-path{stroke:#fbbf24;marker-end:url(#tc-dependency-arrow-before)!important}.tc-dependency-overlay.focused g.after .tc-dependency-path{stroke:#4ade80;marker-end:url(#tc-dependency-arrow-after)!important}.tc-dependency-overlay g.before circle{fill:#fbbf24}.tc-dependency-overlay g.after circle{fill:#4ade80}.h871-export .tc-chart .tc-bar,.h871-export .tc-dependency-overlay g{opacity:1!important}
 .tc-flow-node-head,.tc-flow-pill,.tc-flow-node-select em{font-size:11px}.tc-flow-node-select strong{font-size:13px;line-height:1.35}.tc-flow-node-select small{font-size:12px}
 .tc-flow-canvas-scroll{max-height:75vh;overflow:auto}.tc-flow-lane{position:absolute;border:1px solid #233a52;background:rgba(30,50,74,.22);pointer-events:none;box-sizing:border-box}.tc-flow-lane.alt{background:rgba(30,50,74,.42)}.tc-flow-lane span{position:absolute;top:8px;left:10px;font-size:13px;font-weight:700;color:#e2e8f0}
 .tc-axis .tc-axis-track{height:38px}.tc-axis .tc-cycle-dimension{top:18px}
@@ -1064,52 +1066,40 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     return {width:194,height:el?Math.max(98,el.offsetHeight):114};
   }
   function flowPortPoint(p,side,size={width:194,height:114}){
-    if(side==='left')return{x:p.x,y:p.y+size.height/2};
-    if(side==='right')return{x:p.x+size.width,y:p.y+size.height/2};
+    if(side==='left')return{x:p.x,y:p.y+49};
+    if(side==='right')return{x:p.x+size.width,y:p.y+49};
     if(side==='top')return{x:p.x+size.width/2,y:p.y};
     return{x:p.x+size.width/2,y:p.y+size.height};
   }
-  function nearestFlowPortToPoint(p,target,size){
-    return FLOW_PORTS.map(side=>({side,point:flowPortPoint(p,side,size)})).sort((a,b)=>Math.abs(a.point.x-target.x)+Math.abs(a.point.y-target.y)-(Math.abs(b.point.x-target.x)+Math.abs(b.point.y-target.y)))[0];
-  }
-  function shortestFlowPortPair(fromPos,toPos,fromSize,toSize){
-    let best=null;
-    FLOW_PORTS.forEach(fromSide=>FLOW_PORTS.forEach(toSide=>{
-      const from=flowPortPoint(fromPos,fromSide,fromSize),to=flowPortPoint(toPos,toSide,toSize);
-      const distance=Math.abs(to.x-from.x)+Math.abs(to.y-from.y);
-      const horizontal=(fromSide==='left'||fromSide==='right')&&(toSide==='left'||toSide==='right');
-      const vertical=(fromSide==='top'||fromSide==='bottom')&&(toSide==='top'||toSide==='bottom');
-      const alignmentPenalty=horizontal&&Math.abs(to.y-from.y)<1||vertical&&Math.abs(to.x-from.x)<1?0:0.01;
-      const score=distance+alignmentPenalty;
-      if(!best||score<best.score)best={fromSide,toSide,from,to,score,distance};
-    }));
-    return best;
-  }
-  function flowEdgeGeometry(p1,p2,fromSide=null,toSide=null){
-    // Route from the selected ports with short outward stubs, then use the shorter orthogonal path.
-    const stub=18,offset=(point,side,amount)=>side==='left'?{x:point.x-amount,y:point.y}:side==='right'?{x:point.x+amount,y:point.y}:side==='top'?{x:point.x,y:point.y-amount}:side==='bottom'?{x:point.x,y:point.y+amount}:{x:point.x,y:point.y};
-    const start=fromSide?offset(p1,fromSide,stub):p1,end=toSide?offset(p2,toSide,stub):p2;
-    const candidates=[
-      [p1,start,{x:end.x,y:start.y},end,p2],
-      [p1,start,{x:start.x,y:end.y},end,p2]
-    ];
-    const compactPath=points=>points.filter((p,i)=>!i||p.x!==points[i-1].x||p.y!==points[i-1].y).filter((p,i,a)=>i===0||i===a.length-1||!((a[i-1].x===p.x&&p.x===a[i+1].x)||(a[i-1].y===p.y&&p.y===a[i+1].y)));
-    const measure=points=>{let length=0;for(let i=1;i<points.length;i++)length+=Math.abs(points[i].x-points[i-1].x)+Math.abs(points[i].y-points[i-1].y);return length;};
-    const paths=candidates.map(compactPath),points=paths.sort((a,b)=>measure(a)-measure(b)||a.length-b.length)[0];
-    const path=points.map((p,i)=>(i?'L ':'M ')+p.x+' '+p.y).join(' ');
-    const total=measure(points),half=total/2;let walked=0,a=points[0],b=points[1],m={x:a.x,y:a.y};
-    for(let i=1;i<points.length;i++){a=points[i-1];b=points[i];const segment=Math.abs(b.x-a.x)+Math.abs(b.y-a.y);if(walked+segment>=half){const t=segment?(half-walked)/segment:0;m={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};break;}walked+=segment;}
-    const len=Math.max(1,Math.hypot(b.x-a.x,b.y-a.y)),ux=(b.x-a.x)/len,uy=(b.y-a.y)/len,nx=-uy,ny=ux,tip={x:m.x+8*ux,y:m.y+8*uy},base={x:m.x-5*ux,y:m.y-5*uy};
-    return{path,mid:m,triangle:tip.x+','+tip.y+' '+(base.x+4*nx)+','+(base.y+4*ny)+' '+(base.x-4*nx)+','+(base.y-4*ny),length:total};
-  }
-  function flowPolylineGeometry(points){
-    const pts=points.filter((p,i)=>!i||Math.abs(p.x-points[i-1].x)>0.5||Math.abs(p.y-points[i-1].y)>0.5);
-    const lengths=pts.slice(1).map((p,i)=>Math.hypot(p.x-pts[i].x,p.y-pts[i].y));
-    let left=lengths.reduce((a,b)=>a+b,0)/2,i=0;while(i<lengths.length-1&&left>lengths[i]){left-=lengths[i];i++;}
-    const a=pts[i],b=pts[i+1],t=lengths[i]?left/lengths[i]:0,mid={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t},angle=Math.atan2(b.y-a.y,b.x-a.x);
+  // Rounded path with the direction triangle in the middle of the longest run.
+  function flowPolylineGeometry(pts){
+    let best=0,size=-1;for(let i=1;i<pts.length;i++){const length=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);if(length>size){size=length;best=i;}}
+    const a=pts[best-1],b=pts[best],mid={x:(a[0]+b[0])/2,y:(a[1]+b[1])/2},angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
     const corner=(dx,dy)=>(mid.x+dx*Math.cos(angle)-dy*Math.sin(angle))+','+(mid.y+dx*Math.sin(angle)+dy*Math.cos(angle));
-    return {path:'M '+pts.map(p=>p.x+' '+p.y).join(' L '),mid,triangle:[corner(6,0),corner(-4,-5),corner(-4,5)].join(' ')};
+    return {path:H871FlowLayout.roundedPath(pts),mid,triangle:[corner(6,0),corner(-4,-5),corner(-4,5)].join(' ')};
   }
+  // Routing is repeated only when a card or a link changes (playback redraws often).
+  let flowRouteCache={key:'',value:null};
+  function flowRoutes(boxes,edges,direction,preferred){
+    const key=JSON.stringify([[...boxes],edges.map(d=>[d.from,d.to]),direction,[...preferred]]);
+    if(flowRouteCache.key!==key)flowRouteCache={key,value:H871FlowLayout.connect(boxes,edges,direction,preferred)};
+    return flowRouteCache.value;
+  }
+  // Pinned highlight: the clicked operation, what feeds it (before) and what it feeds (after).
+  let flowFocusRow=null;
+  function applyFlowFocus(){
+    const canvas=document.getElementById('cycle-flow-canvas');if(!canvas)return;
+    if(flowFocusRow!==null&&!canvas.querySelector('[data-flow-node="'+flowFocusRow+'"]'))flowFocusRow=null;
+    const row=String(flowFocusRow),before=new Set(),after=new Set(),links=[...canvas.querySelectorAll('.tc-flow-link')];
+    canvas.classList.toggle('has-focus',flowFocusRow!==null);
+    links.forEach(g=>{const from=g.dataset.from,to=g.dataset.to,isBefore=flowFocusRow!==null&&to===row,isAfter=flowFocusRow!==null&&from===row;if(isBefore&&from)before.add(from);if(isAfter)after.add(to);g.classList.toggle('before',isBefore);g.classList.toggle('after',isAfter);});
+    // The diamond-to-target segment lights up with any highlighted branch into it.
+    canvas.querySelectorAll('[data-flow-gate]').forEach(el=>{const to=el.dataset.flowGate,isBefore=flowFocusRow!==null&&to===row,isAfter=!isBefore&&after.has(to);el.classList.toggle('before',isBefore);el.classList.toggle('after',isAfter);});
+    canvas.querySelectorAll('[data-flow-node]').forEach(el=>{const id=el.dataset.flowNode;el.classList.toggle('focus',id===row);el.classList.toggle('before',before.has(id));el.classList.toggle('after',after.has(id));});
+    const svg=canvas.querySelector('.tc-flow-svg'),gate=svg?.querySelector('.tc-flow-and-gate');
+    canvas.querySelectorAll('.tc-flow-link.before,.tc-flow-link.after').forEach(g=>svg.insertBefore(g,gate));
+  }
+  function setFlowFocus(row){if(flowFocusRow===row)return;flowFocusRow=row;applyFlowFocus();}
   function renderProcessFlowCanvas(records,measured=false){
     const canvas=document.getElementById('cycle-flow-canvas');if(!canvas)return;if(!records.length){canvas.innerHTML='<div class="tc-logic-help">Build the Time Chart first.</div>';return;}
     const dependencies=allFlowDependencies(records);
@@ -1117,35 +1107,27 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     if(arranged){cycleLogic.nodePositions=arranged.positions;flowBands=arranged.bands;}else flowBands=[];
     const pos=new Map(records.map((r,i)=>[r.sourceRow,flowNodePosition(r.sourceRow,i)])),incoming=new Map(records.map(r=>[r.sourceRow,dependencies.filter(d=>d.to===r.sourceRow&&pos.has(d.from))]));
     const joins=[...incoming.entries()].filter(([,edges])=>edges.length>1).map(([row])=>row);
-    const resolveGateSide=row=>{if(arranged)return cycleLogic.layoutDirection==='TB'?'top':'left';const edges=incoming.get(row)||[],explicit=edges.map(d=>d.toPort).filter(side=>FLOW_PORTS.includes(side));if(explicit.length&&explicit.every(side=>side===explicit[0]))return explicit[0];const target=pos.get(row),centers=edges.map(d=>{const p=pos.get(d.from);return{x:p.x+97,y:p.y+49};});if(!centers.length)return cycleLogic.layoutDirection==='TB'?'top':'left';const cx=centers.reduce((sum,p)=>sum+p.x,0)/centers.length,cy=centers.reduce((sum,p)=>sum+p.y,0)/centers.length,dx=cx-(target.x+97),dy=cy-(target.y+49);return Math.abs(dy)>=Math.abs(dx)?(dy<0?'top':'bottom'):(dx<0?'left':'right');};
-    const gateSide=new Map(joins.map(row=>[row,resolveGateSide(row)]));
-    const gatePos=new Map(joins.map(row=>{const p=pos.get(row),side=gateSide.get(row);let g;if(side==='left')g={x:Math.max(20,p.x-58),y:p.y+33};else if(side==='right')g={x:p.x+210,y:p.y+33};else if(side==='top')g={x:p.x+80,y:Math.max(20,p.y-58)};else g={x:p.x+80,y:p.y+125};return[row,g];}));
-    const width=Math.max(760,...flowBands.map(b=>b.x+b.width+8),...[...pos.values()].map(p=>p.x+230),...[...gatePos.values()].map(p=>p.x+48)),height=Math.max(340,...flowBands.map(b=>b.y+b.height+8),...[...pos.values()].map(p=>p.y+140),...[...gatePos.values()].map(p=>p.y+50));
+    const shown=dependencies.filter(d=>pos.has(d.from)&&pos.has(d.to));
+    // A hand-arranged flow keeps the AND diamond on the port the links were dropped on.
+    const preferred=new Map();
+    if(!arranged)joins.forEach(row=>{const sides=incoming.get(row).map(d=>d.toPort);if(sides[0]&&sides[0]!=='left'&&sides.every(side=>side===sides[0]))preferred.set(row,sides[0]);});
+    const boxes=new Map(records.map(r=>{const p=pos.get(r.sourceRow),size=flowNodeSize(r.sourceRow);return[r.sourceRow,{x:p.x,y:p.y,w:size.width,h:size.height}];}));
+    const routes=flowRoutes(boxes,shown,cycleLogic.layoutDirection,preferred),gatePos=routes.gates;
+    const width=Math.max(760,...flowBands.map(b=>b.x+b.width+8),...[...pos.values()].map(p=>p.x+230),...[...gatePos.values()].map(p=>p.x+48),...routes.links.flat().map(p=>p[0]+16)),height=Math.max(340,...flowBands.map(b=>b.y+b.height+8),...[...pos.values()].map(p=>p.y+140),...[...gatePos.values()].map(p=>p.y+50),...routes.links.flat().map(p=>p[1]+16));
     const paths=[],labels=[];
-    dependencies.filter(d=>pos.has(d.from)&&pos.has(d.to)).forEach(d=>{
-      const fromPos=pos.get(d.from),toPos=pos.get(d.to),fromSize=flowNodeSize(d.from),toSize=flowNodeSize(d.to),gate=gatePos.get(d.to);
-      let from,to,g;
-      if(arranged){
-        const lane=[...new Set(records.map(r=>r.mechanism))].indexOf(records.find(r=>r.sourceRow===d.from).mechanism);
-        const box=(p,size)=>({x:p.x,y:p.y,width:size.width,height:size.height});
-        g=flowPolylineGeometry(H871FlowLayout.route({...box(fromPos,fromSize),floor:arranged.floors[d.from]},box(toPos,toSize),cycleLogic.layoutDirection,(lane%5-2)*4,gate?{x:gate.x+16,y:gate.y+16}:null));
-      }else if(gate){
-        const gateCenter={x:gate.x+16,y:gate.y+16},port=nearestFlowPortToPoint(fromPos,gateCenter,fromSize);
-        from=port.point;to=gateCenter;g=flowEdgeGeometry(from,to,port.side,null);
-      }else{
-        const pair=shortestFlowPortPair(fromPos,toPos,fromSize,toSize);
-        from=pair.from;to=pair.to;g=flowEdgeGeometry(from,to,pair.fromSide,pair.toSide);
-      }
+    shown.forEach((d,index)=>{
+      const g=flowPolylineGeometry(routes.links[index]);
       const idx=Number.isInteger(d.manualIndex)?d.manualIndex:-1,formulaIndex=d.type==='formula+manual'?formulaDependencies.indexOf(d.formulaDependency):formulaDependencies.indexOf(d);
       const isFormula=String(d.type||'').includes('formula');
       const removeHit=isFormula&&formulaIndex>=0?'<path class="tc-flow-edge-hit" d="'+g.path+'" data-flow-dismiss-formula="'+formulaIndex+'" tabindex="0" role="button" aria-label="Dismiss automatic suggestion"/>':!isFormula?'<path class="tc-flow-edge-hit" d="'+g.path+'" data-flow-remove="'+idx+'" tabindex="0" role="button" aria-label="Remove manual dependency"/>':'';
-      paths.push(removeHit+'<path class="tc-flow-edge '+(isFormula?'tc-flow-edge-formula':'')+'" d="'+g.path+'"/><polygon class="tc-flow-arrow-mid '+(isFormula?'tc-flow-arrow-formula':'')+'" points="'+g.triangle+'"/>');
+      paths.push('<g class="tc-flow-link" data-from="'+d.from+'" data-to="'+d.to+'">'+removeHit+'<path class="tc-flow-edge '+(isFormula?'tc-flow-edge-formula':'')+'" d="'+g.path+'"/><polygon class="tc-flow-arrow-mid '+(isFormula?'tc-flow-arrow-formula':'')+'" points="'+g.triangle+'"/></g>');
       if(d.delay)labels.push('<text class="tc-flow-edge-label" x="'+g.mid.x+'" y="'+(g.mid.y-8)+'">'+d.delay+'s</text>');
     });
-    const joinMarkup=joins.map(row=>{const p=gatePos.get(row),target=pos.get(row),gateCenter={x:p.x+16,y:p.y+16},port=nearestFlowPortToPoint(target,gateCenter,flowNodeSize(row)),end=port.point,g=flowEdgeGeometry(gateCenter,end,null,port.side);return '<path class="tc-flow-edge" d="'+g.path+'"/><polygon class="tc-flow-arrow-mid" points="'+g.triangle+'"/><g class="tc-flow-and-gate" transform="translate('+p.x+' '+p.y+')"><path d="M16 0 L32 16 L16 32 L0 16 Z"/><text x="16" y="19">AND</text></g>';}).join('');
+    const joinMarkup=[...gatePos].map(([row,p])=>{const g=flowPolylineGeometry(routes.gateLinks.get(row));return '<g data-flow-gate="'+row+'"><path class="tc-flow-edge" d="'+g.path+'"/><polygon class="tc-flow-arrow-mid" points="'+g.triangle+'"/></g><g class="tc-flow-and-gate" data-flow-gate="'+row+'" transform="translate('+p.x+' '+p.y+')"><path d="M16 0 L32 16 L16 32 L0 16 Z"/><text x="16" y="19">AND</text></g>';}).join('');
     const nodes=records.map(r=>{const p=pos.get(r.sourceRow),n=incoming.get(r.sourceRow).length,play=simulationNodeState(r.sourceRow,simulationPlaybackTime),state=play?play.state:'',tag=r.sourceRow===cycleLogic.entrySourceRow?'<i class="entry">ENTRY</i>':r.sourceRow===cycleLogic.completionSourceRow?'<i class="release">RELEASE</i>':'';const ports=FLOW_PORTS.map(side=>'<button class="tc-flow-port '+side+'" type="button" data-flow-port="'+side+'" data-flow-row="'+r.sourceRow+'" aria-label="Operation '+escapeHtml(r.operation)+' '+side+' connection port" title="'+side+' · drag to connect"></button>').join('');return '<div class="tc-flow-node '+(flowSelectedRow===r.sourceRow?'selected':'')+(flowSelectedRows.has(r.sourceRow)?' multi-selected':'')+(state?' sim-'+state:'')+'" data-flow-node="'+r.sourceRow+'" style="left:'+p.x+'px;top:'+p.y+'px"><div class="tc-flow-node-head" data-flow-drag="'+r.sourceRow+'"><span>OPERATION · ROW '+r.sourceRow+'</span>'+tag+'</div><button class="tc-flow-node-select" type="button" data-flow-select="'+r.sourceRow+'"><strong>'+escapeHtml(r.operation)+'</strong><small>'+escapeHtml(r.mechanism)+'</small><em>'+(play?state.replace(/-/g,' ').toUpperCase()+' · '+play.event.cycleId:(n>1?'AND JOIN · '+n+' prerequisites':n+' prerequisite'+(n===1?'':'s')) )+'</em></button>'+ports+'</div>';}).join('');
     canvas.style.width=width+'px';canvas.style.height=height+'px';canvas.innerHTML=flowBands.map((b,i)=>'<div class="tc-flow-lane'+(i%2?' alt':'')+'" style="left:'+b.x+'px;top:'+b.y+'px;width:'+b.width+'px;height:'+b.height+'px"><span>'+escapeHtml(b.name)+'</span></div>').join('')+'<svg class="tc-flow-svg" width="'+width+'" height="'+height+'">'+paths.join('')+joinMarkup+labels.join('')+'</svg>'+nodes+(flowMarquee?'<div class="tc-flow-marquee" style="left:'+flowMarquee.x+'px;top:'+flowMarquee.y+'px;width:'+flowMarquee.w+'px;height:'+flowMarquee.h+'px"></div>':'');
     if(auto&&!measured){renderProcessFlowCanvas(records,true);return;}
+    applyFlowFocus();
     const direction=cycleLogic.layoutDirection==='TB'?'Top → Bottom':'Left → Right';document.getElementById('tc-flow-layout-direction').textContent='Layout: '+direction;const count=document.getElementById('tc-flow-selection-count');if(count)count.textContent=flowSelectedRows.size+' selected';
     document.getElementById('tc-flow-connect-status').textContent=flowConnectFrom?'Connecting from row '+flowConnectFrom+': release on any target port to create a manual link.':'Dashed formula suggestions can be clicked to dismiss; drag between Operation ports to create solid manual links. The arrow triangle marks flow direction.';
   }
@@ -1395,7 +1377,11 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     });
     if(!edges.length)return;
     H871TimeChart.drawArrows(chart,edges);
+    applyChartFocus();
   }
+  let chartFocusRow=null;
+  function applyChartFocus(){const viewport=document.getElementById('tc-chart-viewport');if(viewport)H871TimeChart.focus(viewport,chartFocusRow,lastBaselineRecords.length?allFlowDependencies(lastBaselineRecords):[]);}
+  function setChartFocus(row){chartFocusRow=row;applyChartFocus();}
   function renderTimeChart() {
     const target=document.getElementById('time-chart-output');
     const records=readWorksheetRecords();
@@ -1538,8 +1524,12 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     try{localStorage.setItem('h871.timeChartView',chartViewMode);}catch(_){}
     renderTimeChart();
   });
-  ['pointerover','focusin'].forEach(type=>chartOutput.addEventListener(type,event=>{const bar=event.target.closest('.tc-bar');if(bar)H871TimeChart.focusLinks(document.getElementById('tc-chart-viewport'),bar.dataset.sourceRow);}));
-  ['pointerout','focusout'].forEach(type=>chartOutput.addEventListener(type,event=>{if(event.target.closest('.tc-bar'))H871TimeChart.focusLinks(document.getElementById('tc-chart-viewport'),null);}));
+  // Click or Enter on a bar pins its highlight until something else is clicked.
+  document.addEventListener('click',event=>{
+    const bar=event.target.closest('#time-chart-output .tc-bar');
+    if(bar)setChartFocus(bar.dataset.sourceRow);else if(!event.target.closest('[data-chart-zoom],[data-chart-view]'))setChartFocus(null);
+  });
+  chartOutput.addEventListener('keydown',event=>{const bar=event.target.closest('.tc-bar');if(bar&&(event.key==='Enter'||event.key===' ')){event.preventDefault();setChartFocus(bar.dataset.sourceRow);}});
   let chartResizeTimer=null;
   window.addEventListener('resize',()=>{clearTimeout(chartResizeTimer);chartResizeTimer=setTimeout(()=>{if(document.getElementById('tc-chart-viewport')&&lastBaselineRecords.length)renderTimeChartConnections(lastBaselineRecords);},150);});
   document.getElementById('time-chart-output').addEventListener('pointermove',event=>{
@@ -1593,6 +1583,9 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
   flowCanvasScroll.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();setProcessFlowZoom(flowZoom*(e.deltaY<0?1.1:1/1.1),e);},{passive:false});
   document.getElementById('tc-flow-undo').addEventListener('click',undoProcessFlow);
   document.getElementById('tc-flow-redo').addEventListener('click',redoProcessFlow);
+  // The highlight stays until something else is pressed (scrolling, zoom and layout keep it).
+  document.addEventListener('pointerdown',e=>{if(flowFocusRow!==null&&e.target!==flowCanvasScroll&&!e.target.closest('[data-flow-node],.tc-flow-inspector,[data-flow-zoom],#tc-flow-auto-layout,#tc-flow-layout-direction'))setFlowFocus(null);});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){setFlowFocus(null);setChartFocus(null);}});
   document.addEventListener('pointerdown',e=>{flowEditorShortcutScope=!!e.target.closest('#cycle-logic-editor');});
   document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const key=e.key.toLowerCase();if(key!=='z'&&key!=='y')return;const target=e.target,typing=target?.matches?.('input,textarea,select,[contenteditable="true"]');if(typing||(!flowEditorShortcutScope&&!target?.closest?.('#cycle-logic-editor')))return;e.preventDefault();if(key==='y'||(key==='z'&&e.shiftKey))redoProcessFlow();else undoProcessFlow();});
   document.querySelectorAll('[data-flow-zoom]').forEach(button=>button.addEventListener('click',()=>{
@@ -1604,7 +1597,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
   document.getElementById('tc-flow-layout-direction').addEventListener('click',()=>{const before=flowHistorySnapshot();cycleLogic.layoutDirection=cycleLogic.layoutDirection==='TB'?'LR':'TB';autoLayoutProcessFlow(selectedLogicRecords(),before);});
   flowCanvas.addEventListener('click',e=>{const dismissed=e.target.closest('[data-flow-dismiss-formula]');if(dismissed){const d=formulaDependencies[Number(dismissed.dataset.flowDismissFormula)];if(d?.fromOperationId&&d?.toOperationId){const before=flowHistorySnapshot(),key=d.fromOperationId+'>'+d.toOperationId;cycleLogic.suppressedFormulaLinks=cycleLogic.suppressedFormulaLinks||[];if(!cycleLogic.suppressedFormulaLinks.includes(key))cycleLogic.suppressedFormulaLinks.push(key);commitFlowHistory(before);renderCycleLogicEditor();}return;}const edge=e.target.closest('[data-flow-remove]');if(edge){const before=flowHistorySnapshot();cycleLogic.dependencies.splice(Number(edge.dataset.flowRemove),1);commitFlowHistory(before);renderCycleLogicEditor();return;}const port=e.target.closest('[data-flow-port]'),n=e.target.closest('[data-flow-select]');if(port){const row=Number(port.dataset.flowRow),side=port.dataset.flowPort;if(flowConnectFrom===null){flowConnectFrom=row;flowConnectFromPort=side;renderProcessFlowCanvas(selectedLogicRecords());}else if(flowConnectFrom!==row){connectFlowNodes(flowConnectFrom,row,flowConnectFromPort,side);}return;}if(n){flowSelectedRow=Number(n.dataset.flowSelect);renderCycleLogicEditor();}});
   flowCanvas.addEventListener('pointerdown',e=>{
-    const port=e.target.closest('[data-flow-port]');if(port){flowConnectFrom=Number(port.dataset.flowRow);flowConnectFromPort=port.dataset.flowPort||'right';document.getElementById('tc-flow-connect-status').textContent='Connecting from row '+flowConnectFrom+' ('+flowConnectFromPort+') — release on another Operation port.';return;}
+    const port=e.target.closest('[data-flow-port]'),card=e.target.closest('[data-flow-node]');if(card&&!port)setFlowFocus(Number(card.dataset.flowNode));if(port){flowConnectFrom=Number(port.dataset.flowRow);flowConnectFromPort=port.dataset.flowPort||'right';document.getElementById('tc-flow-connect-status').textContent='Connecting from row '+flowConnectFrom+' ('+flowConnectFromPort+') — release on another Operation port.';return;}
     const header=e.target.closest('[data-flow-drag]');
     if(header){const before=flowHistorySnapshot();const row=Number(header.dataset.flowDrag);if(e.shiftKey||e.ctrlKey||e.metaKey){if(flowSelectedRows.has(row))flowSelectedRows.delete(row);else flowSelectedRows.add(row);}else if(!flowSelectedRows.has(row)){flowSelectedRows.clear();flowSelectedRows.add(row);}flowSelectedRow=row;const moving=[...flowSelectedRows].map(id=>{const p=flowNodePosition(id,selectedLogicRecords().findIndex(r=>r.sourceRow===id));return{row:id,x:p.x,y:p.y,node:flowCanvas.querySelector('[data-flow-node="'+id+'"]'),w:194,h:(flowCanvas.querySelector('[data-flow-node="'+id+'"]')?.getBoundingClientRect().height||114)/flowZoom};});flowDrag={kind:'move',sx:e.clientX,sy:e.clientY,moving,historyBefore:before};flowCanvas.querySelectorAll('[data-flow-node]').forEach(el=>el.classList.toggle('multi-selected',flowSelectedRows.has(Number(el.dataset.flowNode))));const count=document.getElementById('tc-flow-selection-count');if(count)count.textContent=flowSelectedRows.size+' selected';return;}
     if(e.target===flowCanvas||e.target.closest('.tc-flow-svg')&&!e.target.closest('[data-flow-remove],[data-flow-dismiss-formula]')){const rect=flowCanvas.getBoundingClientRect(),x=(e.clientX-rect.left)/flowZoom,y=(e.clientY-rect.top)/flowZoom;flowSelectedRows.clear();flowSelectedRow=null;flowMarquee={x,y,w:0,h:0};const box=document.createElement('div');box.className='tc-flow-marquee';box.dataset.flowMarqueeVisual='1';flowCanvas.appendChild(box);flowDrag={kind:'marquee',sx:e.clientX,sy:e.clientY,cx:x,cy:y,box};const count=document.getElementById('tc-flow-selection-count');if(count)count.textContent='0 selected';}
@@ -1612,7 +1605,8 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
   flowCanvas.addEventListener('pointermove',e=>{
     if(!flowDrag)return;
     if(flowDrag.kind==='marquee'){const rect=flowCanvas.getBoundingClientRect(),x=(e.clientX-rect.left)/flowZoom,y=(e.clientY-rect.top)/flowZoom,m=flowDrag;flowMarquee={x:Math.min(x,m.cx),y:Math.min(y,m.cy),w:Math.abs(x-m.cx),h:Math.abs(y-m.cy)};Object.assign(m.box.style,{left:flowMarquee.x+'px',top:flowMarquee.y+'px',width:flowMarquee.w+'px',height:flowMarquee.h+'px'});flowSelectedRows.clear();const b={left:flowMarquee.x,top:flowMarquee.y,right:flowMarquee.x+flowMarquee.w,bottom:flowMarquee.y+flowMarquee.h};flowCanvas.querySelectorAll('[data-flow-node]').forEach(el=>{const x0=parseFloat(el.style.left)||0,y0=parseFloat(el.style.top)||0,rect=el.getBoundingClientRect(),x1=x0+rect.width/flowZoom,y1=y0+rect.height/flowZoom;if(x1>=b.left&&x0<=b.right&&y1>=b.top&&y0<=b.bottom)flowSelectedRows.add(Number(el.dataset.flowNode));el.classList.toggle('multi-selected',flowSelectedRows.has(Number(el.dataset.flowNode)));});const count=document.getElementById('tc-flow-selection-count');if(count)count.textContent=flowSelectedRows.size+' selected';return;}
-    cycleLogic.manualLayout=true;
+    if(!flowDrag.moved&&Math.hypot(e.clientX-flowDrag.sx,e.clientY-flowDrag.sy)<4)return;
+    flowDrag.moved=true;cycleLogic.manualLayout=true;
     const m=flowDrag,dx=(e.clientX-m.sx)/flowZoom,dy=(e.clientY-m.sy)/flowZoom,others=selectedLogicRecords().filter(r=>!flowSelectedRows.has(r.sourceRow)).map(r=>{const p=flowNodePosition(r.sourceRow,0),el=flowCanvas.querySelector('[data-flow-node="'+r.sourceRow+'"]');return{x:p.x,y:p.y,w:194,h:(el?.getBoundingClientRect().height||114)/flowZoom};}),p=m.moving[0],rawX=p.x+dx,rawY=p.y+dy,w=p.w,h=p.h,xs=[rawX,rawX+w/2,rawX+w],ys=[rawY,rawY+h/2,rawY+h];let snapX=0,snapY=0,bestX=FLOW_SNAP_THRESHOLD+1,bestY=FLOW_SNAP_THRESHOLD+1,guides=[];
     others.forEach(o=>{[o.x,o.x+o.w/2,o.x+o.w].forEach(t=>xs.forEach(v=>{const d=t-v;if(Math.abs(d)<bestX){bestX=Math.abs(d);snapX=d;guides=guides.filter(g=>g.axis!=='vertical');guides.push({axis:'vertical',v:t});}}));[o.y,o.y+o.h/2,o.y+o.h].forEach(t=>ys.forEach(v=>{const d=t-v;if(Math.abs(d)<bestY){bestY=Math.abs(d);snapY=d;guides=guides.filter(g=>g.axis!=='horizontal');guides.push({axis:'horizontal',v:t});}}));});
     if(bestX>FLOW_SNAP_THRESHOLD){snapX=0;guides=guides.filter(g=>g.axis!=='vertical');}if(bestY>FLOW_SNAP_THRESHOLD){snapY=0;guides=guides.filter(g=>g.axis!=='horizontal');}

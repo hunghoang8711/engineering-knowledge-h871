@@ -1838,3 +1838,12 @@ The production URL was `/projects` (no `.html`).
 - Ball screw presets 1605, 1610, 2005, 2510, 3210: Ca/C0a lowered to the smallest-circuit nut of the HIWIN rolled catalog (distributor copy); several were above it. 2010 and 4010 were already at or below. Root/PCD not checked.
 - Cylinder rod diameters for bore 16-32: now the thicker SMC CQ2 compact rods (derived from the CQ2 output table); pull force was up to 15 % high for compact cylinders.
 - Not confirmed: flat conveyor belt ply tension, gear motor inertia, servo J values, cable chain formula. Asset version `20261228-cat1`.
+
+### 2026-12-28 — Process Flow link routing and pinned highlight (Time Chart + Process Flow)
+
+- **User request:** The Process Flow links were tangled; make them smoother and let them leave and arrive at any of the four ports. Highlight related operations and predecessor/successor links on click, keeping it until something else is clicked, both in the Process Flow and the Time Chart.
+- **Routing:** `H871FlowLayout.connect` replaces the lane-gutter route and the manual-layout port pairing: orthogonal A* between any of the four ports, around cards, with rounded corners. Links with the same source or target share a trunk; unrelated links are pushed apart. The AND diamond sits beside its target (20 px stub); in a hand-arranged flow it still follows an explicit common target port. Rank gap 68 → 88 px. Arrow triangles stay mid-line. Routes are cached until cards or links change.
+- **Highlight:** Click a card or bar to pin: white = selected, amber = direct predecessors, green = direct successors, others dimmed. Cleared by clicking elsewhere or Esc; scrolling, zoom, layout buttons and the Operation Properties panel keep it. The Time Chart hover highlight was replaced (tooltip stays). A press on a card header now needs 4 px of movement before it counts as a drag.
+- **Unchanged:** Dependency data, simulation, worksheet values, persistence schema.
+- **Verification:** Headless Chromium with the Fork Pipe JSON backup plus six added manual links: 42 cards, TB and LR auto layout 0 overlaps and 0 links through cards; pin/clear checks passed; no page errors; calc tests 81/81; inline scripts parse.
+- **Not yet verified:** The live site with the saved chart, touch devices, image/PDF export of the new links. A link can still run through a card if cards are dragged on top of each other.
