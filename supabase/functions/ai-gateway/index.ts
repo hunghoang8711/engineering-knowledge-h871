@@ -72,8 +72,7 @@ Deno.serve(async (req) => {
     p_task: taskName, p_project_id: projectId, p_document_id: documentId, p_user_id: userId,
     p_idempotency_key: idempotencyKey, p_depth: depth, p_use_cache: payload.useCache === true,
     p_prompt_version: task.promptVersion, p_model: modelChain(task, plan, depth, override)[0],
-    // Deep models can outlast a worker's 150 s, so Google runs them in the background.
-    p_mode: depth === "deep" || Deno.env.get("H871_AI_MODE") === "background" ? "background" : "direct",
+    p_mode: Deno.env.get("H871_AI_MODE") === "background" ? "background" : task.mode,
   });
   const job = Array.isArray(data) ? data[0] : null;
   if (error || !job) {

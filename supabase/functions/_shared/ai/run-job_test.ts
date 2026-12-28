@@ -36,12 +36,12 @@ function setup(responses: Response[], job: Partial<Job> = {}, cached = false) {
 Deno.test("direct success finishes at once", async () => {
   const t = setup([answer(good)]);
   await t.run();
-  assertEquals(t.events, [["finish", "succeeded", "gemini-3.5-flash-lite", null]]);
+  assertEquals(t.events, [["finish", "succeeded", "gemini-3.6-flash", null]]);
 });
 Deno.test("quota on the first model falls back to the second", async () => {
   const t = setup([err(429), answer(good)]);
   await t.run();
-  assertEquals(t.events, [["finish", "succeeded", "gemini-3.1-flash-lite", null]]);
+  assertEquals(t.events, [["finish", "succeeded", "gemini-3.5-flash-lite", null]]);
 });
 Deno.test("quota everywhere requeues, then ends as quota_exhausted", async () => {
   const first = setup([err(429), err(429)]);
