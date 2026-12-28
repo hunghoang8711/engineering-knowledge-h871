@@ -746,3 +746,7 @@ html{scrollbar-gutter:stable}
 .document-card{flex-wrap:wrap}
 .document-card .document-main{flex:1 1 100%;min-width:0}
 .document-card>button,.document-card>.edit-note{margin:0}
+/* A chosen tag must be obvious at a glance. */
+.ai-suggested-tag.is-selected{display:inline-flex;align-items:center;gap:6px;background:#67e8f9;border-color:#67e8f9;color:#06202a;font-weight:600}
+.ai-suggested-tag.is-selected::before{content:"✓"}
+.ai-suggested-tag.is-selected .ai-suggested-tag-text{width:auto}

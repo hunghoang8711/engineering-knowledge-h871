@@ -559,7 +559,7 @@
   const project=projects.find(x=>x.id===d.project_id);const isMainConcept=project?.main_concept_document_id===d.id;const card=make("article","document-card"+(isMainConcept?" is-main-concept":""));const ext=(d.file_type||"FILE").toUpperCase();const info=make("div","document-main");info.append(make("span","file-type-badge",ext),make("strong","document-title",d.original_filename||d.title));if(isMainConcept)info.append(make("span","main-concept-badge","MAIN"));const capability=getDocumentAnalysisCapability(d);const capabilityBadge=make("span","document-analysis-capability "+capability.kind,capability.label);capabilityBadge.title=capability.detail;info.append(capabilityBadge);info.append(make("p","document-note",d.notes||"No note for this file."),make("p","document-meta","Updated "+new Date(d.updated_at||d.created_at).toLocaleString()+" · "+(d.updated_by===user?.id?"updated by you":d.updated_by?"updated by "+(d.updated_by_name||d.updated_by.slice(0,8)):"uploaded by "+(d.created_by===user?.id?"you":(d.created_by_name||String(d.created_by||"unknown").slice(0,8))))+" · "+(d.status||"pending_review")));card.append(info);
   const open=make("button","download-file","Open / download");open.type="button";open.addEventListener("click",async()=>{const {data,error}=await client.storage.from("h871-project-documents").createSignedUrl(d.relative_path,60);if(error){say(error.message,true);return;}window.open(data.signedUrl,"_blank","noopener");});card.append(open);
   const isPdf=(d.file_type||"").toLowerCase()==="pdf"||(d.original_filename||d.title||"").toLowerCase().endsWith(".pdf");
-  if(canWrite()&&isPdf){const mainBtn=make("button","ai-apply-button",isMainConcept?"✓ Main Concept":"Set as Main Concept");mainBtn.type="button";mainBtn.disabled=isMainConcept;mainBtn.title=isMainConcept?"This document is already the project's Main Concept":"Use the latest successful AI analysis of this PDF as the project's Main Concept";mainBtn.addEventListener("click",async()=>{if(!confirm("Set this PDF as the project's Main Concept using its latest successful AI analysis? The project description and tags will be updated and a history snapshot saved."))return;mainBtn.disabled=true;mainBtn.textContent="Applying…";try{const {error}=await client.rpc("apply_main_concept",{p_project_id:d.project_id,p_document_id:d.id});if(error)throw error;loadedModules.delete("projects");await loadModule("projects",true);await openProject(d.project_id);say("Main Concept applied. Project description and tags updated; change history saved.");}catch(err){say("Could not set Main Concept: "+(err.message||"Unknown error")+". Ensure this PDF has a successful AI analysis first.",true);mainBtn.disabled=false;mainBtn.textContent="Set as Main Concept";}});card.append(mainBtn);card.append(analyzeButton(d,"standard"),analyzeButton(d,"deep"));}
+  if(canWrite()&&isPdf){const mainBtn=make("button","ai-apply-button",isMainConcept?"✓ Main Concept":"Set as Main Concept");mainBtn.type="button";mainBtn.disabled=isMainConcept;mainBtn.title=isMainConcept?"This document is already the project's Main Concept":"Choose tags from the latest AI analysis of this PDF, then make it the project's Main Concept";mainBtn.addEventListener("click",()=>{const latest=document.querySelector('#ai-history-list .ai-use-version[data-document-id="'+d.id+'"]');if(!latest){say("This PDF has no successful analysis in the recent history. Run an analysis first.",true);return;}latest.click();});card.append(mainBtn);card.append(analyzeButton(d,"standard"),analyzeButton(d,"deep"));}
   if(role==="admin")card.append(deleteDocumentButton(d));
   if(canWrite()){const noteBtn=make("button","edit-note","Edit note");noteBtn.type="button";noteBtn.addEventListener("click",()=>{const form=make("form","edit-file-note");const area=make("textarea");area.value=d.notes||"";area.rows=2;const save=make("button","","Save note");save.type="submit";form.append(area,save);noteBtn.replaceWith(form);form.addEventListener("submit",async e=>{e.preventDefault();const {error}=await client.from("documents").update({notes:area.value.trim()||null,updated_by:user.id,updated_by_name:user.email||"H871 user"}).eq("id",d.id);if(error){say(error.message,true);return;}loadedModules.delete("projects");await loadModule("projects",true);await openProject(selectedProject.id);});});card.append(noteBtn);}
   return card;
@@ -571,10 +571,10 @@
  function englishTags(tags){const out=(Array.isArray(tags)?tags:[]).map(t=>{const raw=String(t).trim();return englishAliases[normalizeTag(raw)]||raw;}).filter(Boolean);return [...new Map(out.map(t=>[t.toLowerCase(),t])).values()];}
  // The project summary and tags always come from exactly one chosen analysis.
  async function applyAnalysis(projectId,analysisId,tags,button){
-  if(!confirm("Use this analysis version for the project? Its summary and tags will REPLACE the current project description and all project tags. A history snapshot is saved."))return;
+  if(!confirm("Use this analysis version for the project? Its summary REPLACES the description, and the project tags become: "+(tags.join(", ")||"(no tags)")+". A history snapshot is saved."))return;
   const label=button.textContent;button.disabled=true;button.textContent="Applying…";
   try{
-   const {error}=await client.rpc("apply_analysis_to_project",{p_analysis_id:analysisId,p_tags:englishTags(tags)});
+   const {error}=await client.rpc("apply_analysis_to_project",{p_analysis_id:analysisId,p_tags:tags});
    if(error)throw error;
    loadedModules.delete("projects");await loadModule("projects",true);await openProject(projectId,false);say("This analysis version is now used on the project.");
   }catch(err){
@@ -606,13 +606,17 @@
   }
   if(Array.isArray(result.suggested_tags)&&result.suggested_tags.length&&canWrite()){
    const block=make("div","ai-result-block ai-tag-editor");block.append(make("h4","","Suggested tags"));
-   block.append(make("p","muted-copy","Saved to this document only. Project tags come from the analysis version you choose for the project."));
+   const targetLabel=make("label","ai-tag-target-label","Selected tags go to");
+   const target=make("select","ai-tag-target");if(data.analysisId)target.append(new Option("Project (use this analysis version)","project"));target.append(new Option("This document only","document"));targetLabel.append(target);block.append(targetLabel);
    const choices=make("div","ai-suggested-tag-choices");block.append(choices);
    const custom=make("input","ai-custom-tags");custom.type="text";custom.placeholder="Add other tags, separated by commas";custom.maxLength=500;custom.setAttribute("aria-label","Add custom tags");block.append(custom);
    const saveTags=make("button","ai-save-tags","Save selected tags");saveTags.type="button";const tagStatus=make("p","form-feedback");tagStatus.setAttribute("role","status");block.append(saveTags,tagStatus);
    const renderTagChoices=()=>{
     choices.replaceChildren();
-    const current=doc.tags||[];
+    // Project: only this version's tags, plus the current ones when it is already in use.
+    const forProject=target.value==="project";
+    const current=forProject?(options.inUse?(projects.find(x=>x.id===doc.project_id)?.tags||[]):[]):(doc.tags||[]);
+    saveTags.textContent=forProject?"Apply to project with selected tags":"Save to this document";
     const englishFirst=tags=>[...tags].sort((a,b)=>{
      const aEnglish=!/[\u00C0-\u024F]/.test(a),bEnglish=!/[\u00C0-\u024F]/.test(b);
      return Number(bEnglish)-Number(aEnglish);
@@ -623,10 +627,12 @@
     all.forEach(tag=>{const chip=make("button","ai-suggested-tag", "");chip.type="button";chip.setAttribute("aria-pressed",String(existing.has(tag.toLowerCase())));chip.classList.toggle("is-selected",existing.has(tag.toLowerCase()));const text=make("span","ai-suggested-tag-text",tag);chip.append(text);chip.addEventListener("click",()=>{const selected=chip.getAttribute("aria-pressed")!=="true";chip.setAttribute("aria-pressed",String(selected));chip.classList.toggle("is-selected",selected);});choices.append(chip);});
    };
    renderTagChoices();
+   target.addEventListener("change",renderTagChoices);
    saveTags.addEventListener("click",async()=>{
     const selected=[...choices.querySelectorAll('button.ai-suggested-tag[aria-pressed="true"]')].map(button=>button.querySelector(".ai-suggested-tag-text")?.textContent||"");
     const additions=custom.value.split(",").map(t=>t.trim()).filter(Boolean);
     const tags=[...new Map([...selected,...additions].map(t=>[t.toLowerCase(),t])).values()];
+    if(target.value==="project"){await applyAnalysis(doc.project_id,data.analysisId,tags,saveTags);return;}
     saveTags.disabled=true;tagStatus.classList.remove("error");tagStatus.textContent="Saving tags…";
     try{
      const {error}=await client.from("documents").update({tags,updated_by:user.id,updated_by_name:user.email||"H871 user",updated_at:new Date().toISOString()}).eq("id",doc.id);if(error)throw error;
@@ -638,7 +644,7 @@
    output.append(block);
   }else addList("Suggested tags",result.suggested_tags);
   if(Array.isArray(result.source_references)&&result.source_references.length){const block=make("div","ai-result-block");block.append(make("h4","","Source references"));const ul=make("ul");result.source_references.forEach(ref=>{const li=make("li","",[ref.reference,ref.claim].filter(Boolean).join(" — ")||JSON.stringify(ref));ul.append(li);});block.append(ul);output.append(block);}
-  if(canWrite()&&options.includeApply!==false&&data.analysisId){const apply=make("button","ai-apply-button","Use this version for project");apply.type="button";apply.addEventListener("click",()=>applyAnalysis(doc.project_id,data.analysisId,result.suggested_tags,apply));output.append(apply);}
+  if(canWrite()&&options.includeApply!==false&&data.analysisId&&!result.suggested_tags?.length){const apply=make("button","ai-apply-button","Use this version for project");apply.type="button";apply.addEventListener("click",()=>applyAnalysis(doc.project_id,data.analysisId,[],apply));output.append(apply);}
 }
  function renderAnalysisComparison(container,analyses){
   const successful=(analyses||[]).filter(item=>item.status==="succeeded"&&item.result&&typeof item.result==="object");
@@ -766,7 +772,7 @@
      more.textContent=expand?"See less":"See more";
      more.setAttribute("aria-expanded",String(expand));
      if(expand&&!savedResult.dataset.rendered){
-      if(item.result&&doc){renderProjectAIResult(savedResult,doc,{result:item.result},{includeApply:false});}
+      if(item.result&&doc){renderProjectAIResult(savedResult,doc,{result:item.result,analysisId:item.id},{includeApply:false,inUse:item.id===appliedId});}
       else savedResult.append(make("p","muted-copy","Saved detailed result is unavailable for this record."));
       savedResult.dataset.rendered="true";
      }
@@ -774,8 +780,13 @@
     row.append(more);
     if(doc&&item.result){
      const inUse=item.id===appliedId;
-     const use=make("button","ai-apply-button",inUse?"✓ Used on project":"Use this version for project");use.type="button";use.disabled=inUse;
-     use.addEventListener("click",()=>applyAnalysis(projectId,item.id,item.result.suggested_tags,use));
+     const hasTags=!!item.result.suggested_tags?.length;
+     const use=make("button","ai-apply-button ai-use-version",inUse?(hasTags?"✓ Used on project · Change tags":"✓ Used on project"):"Use this version for project");use.type="button";use.disabled=inUse&&!hasTags;use.dataset.documentId=item.document_id;
+     use.addEventListener("click",()=>{
+      if(!hasTags){applyAnalysis(projectId,item.id,[],use);return;}
+      if(savedResult.hidden)more.click();
+      savedResult.querySelector(".ai-tag-editor")?.scrollIntoView({behavior:"smooth",block:"center"});
+     });
      row.append(use);
     }
     row.append(savedResult);
