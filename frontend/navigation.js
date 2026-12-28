@@ -125,7 +125,7 @@
   const menu=$("#add-menu"),trigger=$("#add-menu-trigger");
   trigger?.addEventListener("click",()=>{if(menu)menu.hidden=!menu.hidden;});
   document.querySelectorAll("[data-create]").forEach(b=>b.addEventListener("click",()=>{if(menu)menu.hidden=true;showCreate(b.dataset.create==="project"?"projects":b.dataset.create==="customer"?"customers":"knowledge");}));
-  document.addEventListener("contextmenu",e=>{if(e.target.closest(".main-content")&&!e.target.closest("input,textarea,select,button,a,[contenteditable=true]")){e.preventDefault();if(menu){menu.hidden=false;menu.style.position="fixed";menu.style.left=Math.max(8,Math.min(e.clientX,window.innerWidth-220))+"px";menu.style.top=Math.max(8,Math.min(e.clientY,window.innerHeight-150))+"px";}}});
+  document.addEventListener("contextmenu",e=>{const listPage=(active==="projects"||active==="customers")&&!$("#module-detail")&&!$("#customer-detail");if(listPage&&e.target.closest(".main-content")&&!e.target.closest("input,textarea,select,button,a,[contenteditable=true]")){e.preventDefault();if(menu){menu.hidden=false;menu.style.position="fixed";menu.style.left=Math.max(8,Math.min(e.clientX,window.innerWidth-220))+"px";menu.style.top=Math.max(8,Math.min(e.clientY,window.innerHeight-150))+"px";}}});
   document.addEventListener("click",e=>{if(menu&&!e.target.closest("#add-menu")&&!e.target.closest("#add-menu-trigger"))menu.hidden=true;});
  }
  function updateCustomerForm(){
@@ -477,7 +477,7 @@
     const row=await waitForAnalysis(data.analysisId,(status,seconds)=>show("Analysis "+status+" · "+seconds+" s"+(deep?" · Deep analysis can take several minutes; you may leave this page and check History later.":"")));
     if(!row){show("The analysis is still running. Click “Resume analysis” to keep watching the same request.");return;}
     forgetKey();
-    if(row.status==="succeeded"){if(output.isConnected)renderProjectAIResult(output,d,{result:row.result});}
+    if(row.status==="succeeded"){if(output.isConnected)renderProjectAIResult(output,d,{result:row.result,analysisId:data.analysisId});}
     else show("Analysis "+row.status+": "+(row.status==="quota_exhausted"?"Gemini free quota/rate limit reached; no paid fallback was used.":(row.error_message||row.error_code||"Analysis failed.")),true);
    }catch(err){
     show("AI analysis request failed: "+(err.message||"Unknown error"),true);
@@ -564,6 +564,25 @@
   if(canWrite()){const noteBtn=make("button","edit-note","Edit note");noteBtn.type="button";noteBtn.addEventListener("click",()=>{const form=make("form","edit-file-note");const area=make("textarea");area.value=d.notes||"";area.rows=2;const save=make("button","","Save note");save.type="submit";form.append(area,save);noteBtn.replaceWith(form);form.addEventListener("submit",async e=>{e.preventDefault();const {error}=await client.from("documents").update({notes:area.value.trim()||null,updated_by:user.id,updated_by_name:user.email||"H871 user"}).eq("id",d.id);if(error){say(error.message,true);return;}loadedModules.delete("projects");await loadModule("projects",true);await openProject(selectedProject.id);});});card.append(noteBtn);}
   return card;
  }
+ const englishAliases={
+  "tu dong hoa":"Automation","thiet ke co khi":"Mechanical Design","robot cong nghiep":"Industrial Robot","thi giac may":"Machine Vision","camera kiem tra":"Inspection Camera","thoi gian chu ky":"Cycle Time","do ga":"Fixture","khi nen":"Pneumatics","dien dieu khien":"Control Systems","ban ve ky thuat":"Technical Drawings","phan tich rui ro":"Risk Analysis","yeu cau ky thuat":"Technical Requirements","kiem soat chat luong":"Quality Control","dung sai":"Tolerance","bang tai":"Conveyor","may khoan":"Drilling Machine","tam substrate":"Substrate Panel","lap rap":"Assembly","bao tri":"Maintenance","an toan may":"Machine Safety","he thong cap lieu":"Feeding System","kiem tra ngoai quan":"Visual Inspection","thiet ke may":"Machine Design","linh kien co khi":"Mechanical Components","he thong khi nen":"Pneumatic System"
+ };
+ const normalizeTag=t=>String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/đ/g,"d").replace(/[^a-z0-9]+/g," ").trim();
+ function englishTags(tags){const out=(Array.isArray(tags)?tags:[]).map(t=>{const raw=String(t).trim();return englishAliases[normalizeTag(raw)]||raw;}).filter(Boolean);return [...new Map(out.map(t=>[t.toLowerCase(),t])).values()];}
+ // The project summary and tags always come from exactly one chosen analysis.
+ async function applyAnalysis(projectId,analysisId,tags,button){
+  if(!confirm("Use this analysis version for the project? Its summary and tags will REPLACE the current project description and all project tags. A history snapshot is saved."))return;
+  const label=button.textContent;button.disabled=true;button.textContent="Applying…";
+  try{
+   const {error}=await client.rpc("apply_analysis_to_project",{p_analysis_id:analysisId,p_tags:englishTags(tags)});
+   if(error)throw error;
+   loadedModules.delete("projects");await loadModule("projects",true);await openProject(projectId,false);say("This analysis version is now used on the project.");
+  }catch(err){
+   button.disabled=false;button.textContent=label;
+   const missing=err.code==="PGRST202"||/apply_analysis_to_project/.test(err.message||"");
+   say("Could not apply this analysis: "+(missing?"run Supabase migration 0018_apply_selected_analysis.sql first.":err.message||"Unknown error"),true);
+  }
+ }
  function renderProjectAIResult(output,doc,data,options={}){
   output.replaceChildren();
   const result=data?.result||{};
@@ -587,43 +606,31 @@
   }
   if(Array.isArray(result.suggested_tags)&&result.suggested_tags.length&&canWrite()){
    const block=make("div","ai-result-block ai-tag-editor");block.append(make("h4","","Suggested tags"));
-   const targetLabel=make("label","ai-tag-target-label","Save selected tags to");
-   const target=make("select","ai-tag-target");target.append(new Option("This document","document"),new Option("Project","project"));targetLabel.append(target);block.append(targetLabel);
+   block.append(make("p","muted-copy","Saved to this document only. Project tags come from the analysis version you choose for the project."));
    const choices=make("div","ai-suggested-tag-choices");block.append(choices);
    const custom=make("input","ai-custom-tags");custom.type="text";custom.placeholder="Add other tags, separated by commas";custom.maxLength=500;custom.setAttribute("aria-label","Add custom tags");block.append(custom);
    const saveTags=make("button","ai-save-tags","Save selected tags");saveTags.type="button";const tagStatus=make("p","form-feedback");tagStatus.setAttribute("role","status");block.append(saveTags,tagStatus);
    const renderTagChoices=()=>{
     choices.replaceChildren();
-    const current=target.value==="project"?(projects.find(x=>x.id===doc.project_id)?.tags||[]):(doc.tags||[]);
-    const englishAliases={
-     "tu dong hoa":"Automation","thiet ke co khi":"Mechanical Design","robot cong nghiep":"Industrial Robot","thi giac may":"Machine Vision","camera kiem tra":"Inspection Camera","thoi gian chu ky":"Cycle Time","do ga":"Fixture","khi nen":"Pneumatics","dien dieu khien":"Control Systems","ban ve ky thuat":"Technical Drawings","phan tich rui ro":"Risk Analysis","yeu cau ky thuat":"Technical Requirements","kiem soat chat luong":"Quality Control","dung sai":"Tolerance","bang tai":"Conveyor","may khoan":"Drilling Machine","tam substrate":"Substrate Panel","lap rap":"Assembly","bao tri":"Maintenance","an toan may":"Machine Safety","he thong cap lieu":"Feeding System","kiem tra ngoai quan":"Visual Inspection","thiet ke may":"Machine Design","linh kien co khi":"Mechanical Components","he thong khi nen":"Pneumatic System"
-    };
-    const normalizeTag=t=>String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/đ/g,"d").replace(/[^a-z0-9]+/g," ").trim();
+    const current=doc.tags||[];
     const englishFirst=tags=>[...tags].sort((a,b)=>{
      const aEnglish=!/[\u00C0-\u024F]/.test(a),bEnglish=!/[\u00C0-\u024F]/.test(b);
      return Number(bEnglish)-Number(aEnglish);
     });
-    const preferredSuggestions=result.suggested_tags.map(t=>{const raw=String(t).trim();return englishAliases[normalizeTag(raw)]||raw;}).filter(Boolean);
+    const preferredSuggestions=englishTags(result.suggested_tags);
     const all=englishFirst([...new Map([...current,...preferredSuggestions].map(t=>[String(t).toLowerCase(),String(t)])).values()]);
     const existing=new Set(current.map(t=>String(t).toLowerCase()));
     all.forEach(tag=>{const chip=make("button","ai-suggested-tag", "");chip.type="button";chip.setAttribute("aria-pressed",String(existing.has(tag.toLowerCase())));chip.classList.toggle("is-selected",existing.has(tag.toLowerCase()));const text=make("span","ai-suggested-tag-text",tag);chip.append(text);chip.addEventListener("click",()=>{const selected=chip.getAttribute("aria-pressed")!=="true";chip.setAttribute("aria-pressed",String(selected));chip.classList.toggle("is-selected",selected);});choices.append(chip);});
    };
    renderTagChoices();
-   target.addEventListener("change",renderTagChoices);
    saveTags.addEventListener("click",async()=>{
     const selected=[...choices.querySelectorAll('button.ai-suggested-tag[aria-pressed="true"]')].map(button=>button.querySelector(".ai-suggested-tag-text")?.textContent||"");
     const additions=custom.value.split(",").map(t=>t.trim()).filter(Boolean);
     const tags=[...new Map([...selected,...additions].map(t=>[t.toLowerCase(),t])).values()];
     saveTags.disabled=true;tagStatus.classList.remove("error");tagStatus.textContent="Saving tags…";
     try{
-     if(target.value==="project"){
-      const {error}=await client.from("projects").update({tags,updated_at:new Date().toISOString()}).eq("id",doc.project_id);if(error)throw error;
-      const {data:updated,error:readError}=await client.from("projects").select("id,code,name,description,status,tags,main_concept_document_id,created_at,updated_at").eq("id",doc.project_id).single();if(readError)throw readError;
-      projects=[...projects.filter(x=>x.id!==updated.id),updated];selectedProject=updated;
-     }else{
-      const {error}=await client.from("documents").update({tags,updated_by:user.id,updated_by_name:user.email||"H871 user",updated_at:new Date().toISOString()}).eq("id",doc.id);if(error)throw error;
-      documents=documents.map(d=>d.id===doc.id?{...d,tags}:d);doc.tags=tags;
-     }
+     const {error}=await client.from("documents").update({tags,updated_by:user.id,updated_by_name:user.email||"H871 user",updated_at:new Date().toISOString()}).eq("id",doc.id);if(error)throw error;
+     documents=documents.map(d=>d.id===doc.id?{...d,tags}:d);doc.tags=tags;
      custom.value="";tagStatus.textContent="Tags saved.";knownTags.clear();projects.forEach(p=>(p.tags||[]).forEach(t=>knownTags.add(t)));documents.forEach(d=>(d.tags||[]).forEach(t=>knownTags.add(t)));populateTagSuggestions();renderTagChoices();
     }catch(err){tagStatus.textContent="Could not save tags: "+err.message;tagStatus.classList.add("error");}
     finally{saveTags.disabled=false;}
@@ -631,7 +638,7 @@
    output.append(block);
   }else addList("Suggested tags",result.suggested_tags);
   if(Array.isArray(result.source_references)&&result.source_references.length){const block=make("div","ai-result-block");block.append(make("h4","","Source references"));const ul=make("ul");result.source_references.forEach(ref=>{const li=make("li","",[ref.reference,ref.claim].filter(Boolean).join(" — ")||JSON.stringify(ref));ul.append(li);});block.append(ul);output.append(block);}
-  if(canWrite()&&options.includeApply!==false){const apply=make("button","ai-apply-button","Set this document as Main Concept");apply.type="button";apply.addEventListener("click",async()=>{if(!confirm("Use this successful analysis as Main Concept? The AI summary and suggested tags will replace the project description and tags. The change and its history snapshot are saved together."))return;apply.disabled=true;apply.textContent="Applying…";try{const {error}=await client.rpc("apply_main_concept",{p_project_id:doc.project_id,p_document_id:doc.id});if(error)throw error;const {data:project,error:projectError}=await client.from("projects").select("id,code,name,description,status,tags,main_concept_document_id,created_at,updated_at").eq("id",doc.project_id).single();if(projectError)throw projectError;projects=[...projects.filter(x=>x.id!==project.id),project];selectedProject=project;const header=$("#module-detail .project-detail-header");if(header){const desc=header.querySelector(".project-description");if(desc)desc.textContent=project.description||"No description provided.";let tagBox=header.querySelector(".project-tags");if(!tagBox){tagBox=make("div","project-tags");const status=header.querySelector(".project-status");header.insertBefore(tagBox,status||null);}renderProjectTags(tagBox,project.tags);}const fileRows=$("#module-detail .project-document-list");if(fileRows){fileRows.replaceChildren();documents.filter(d=>d.project_id===project.id).forEach(d=>fileRows.append(fileCard(d)));}say("Main Concept applied. Project description and tags updated; change history saved.");const list=$("#ai-history-list");if(list)await loadProjectAIHistory(doc.project_id,list);apply.textContent="Main Concept applied";}catch(err){say("Could not apply Main Concept: "+err.message,true);apply.disabled=false;apply.textContent="Set this document as Main Concept";}});output.append(apply);}
+  if(canWrite()&&options.includeApply!==false&&data.analysisId){const apply=make("button","ai-apply-button","Use this version for project");apply.type="button";apply.addEventListener("click",()=>applyAnalysis(doc.project_id,data.analysisId,result.suggested_tags,apply));output.append(apply);}
 }
  function renderAnalysisComparison(container,analyses){
   const successful=(analyses||[]).filter(item=>item.status==="succeeded"&&item.result&&typeof item.result==="object");
@@ -736,6 +743,10 @@
   if(error){container.replaceChildren(make("p","form-feedback error","Could not load analysis history: "+error.message));return;}
   container.replaceChildren();
   if(!analyses?.length){container.append(make("p","muted-copy","No AI analyses recorded yet."));return;}
+  // The newest history entry says which analysis the project currently shows.
+  const {data:applied}=await client.from("project_change_history").select("source_analysis_id").eq("project_id",projectId).order("created_at",{ascending:false}).limit(1);
+  const appliedId=applied?.[0]?.source_analysis_id;
+  container.replaceChildren();
   renderAnalysisComparison(container,analyses);
   analyses.forEach(item=>{
    const row=make("article","ai-history-item");
@@ -760,7 +771,14 @@
       savedResult.dataset.rendered="true";
      }
     });
-    row.append(more,savedResult);
+    row.append(more);
+    if(doc&&item.result){
+     const inUse=item.id===appliedId;
+     const use=make("button","ai-apply-button",inUse?"✓ Used on project":"Use this version for project");use.type="button";use.disabled=inUse;
+     use.addEventListener("click",()=>applyAnalysis(projectId,item.id,item.result.suggested_tags,use));
+     row.append(use);
+    }
+    row.append(savedResult);
    }
    container.append(row);
   });
