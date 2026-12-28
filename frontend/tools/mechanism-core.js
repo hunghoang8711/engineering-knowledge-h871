@@ -15,7 +15,7 @@
   const pickBore = (F, P) => bores.find((b) => area(b) * P >= F) || null;
   const rodSide = (d) => area(d) - area(PN.BORES[d]);
   // size: [dia, lead, root, pcd, Ca, C0a] - same presets as the Ball screw page
-  const SCREWS = { "1605": [16, 5, 13.2, 16.5, 8000, 15000], "1610": [16, 10, 13.2, 16.75, 7000, 13000], "2005": [20, 5, 17.2, 20.5, 10000, 22000], "2010": [20, 10, 17, 20.75, 10500, 21000], "2510": [25, 10, 21.9, 25.75, 16000, 33000], "3210": [32, 10, 27.3, 33.25, 30000, 65000], "4010": [40, 10, 35.3, 41.25, 35000, 90000] };
+  const SCREWS = { "1605": [16, 5, 13.2, 16.5, 6600, 12000], "1610": [16, 10, 13.2, 16.75, 6500, 11700], "2005": [20, 5, 17.2, 20.5, 7300, 14900], "2010": [20, 10, 17, 20.75, 10500, 21000], "2510": [25, 10, 21.9, 25.75, 14300, 29200], "3210": [32, 10, 27.3, 33.25, 23700, 50700], "4010": [40, 10, 35.3, 41.25, 35000, 90000] };
   const GUIDES = { "HGH15CA": [14700, 23470], "HGH20CA": [27100, 36680], "HGH25CA": [34900, 52820], "HGH30CA": [48500, 71870], "HGH35CA": [64600, 93880], "HGH45CA": [103800, 146710] };
   const servos = Object.keys(D.MOTORS).filter((k) => D.MOTORS[k][0] === "servo");
   const servo = (name) => { const [, W, rpm, kMax, J] = D.MOTORS[name], tRated = D.ratedTorque(W, rpm); return { name, pRated: W, nRated: rpm, kMax, jMotor: J, tRated, tMax: tRated * kMax }; };

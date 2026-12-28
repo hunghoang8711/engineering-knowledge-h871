@@ -18,7 +18,7 @@
       ["lead", "Lead (bước vít)", "mm", 10, 1, 200], ["dia", "Nominal diameter (đường kính danh nghĩa)", "mm", 25, 4, 200],
       ["root", "Root diameter d1 (đường kính chân ren)", "mm", 21.9, 3, 200], ["pcd", "Ball PCD (đường kính tâm bi)", "mm", 25.75, 4, 220],
       ["screwLength", "Shaft length (chiều dài tổng trục vít)", "mm", 900, 10, 1e5], ["lb", "Unsupported length (khoảng cách gối đỡ)", "mm", 800, 10, 1e5],
-      ["ca", "Dynamic load rating Ca (tải động)", "N", 16000, 1], ["c0a", "Static load rating C0a (tải tĩnh)", "N", 33000, 1],
+      ["ca", "Dynamic load rating Ca (tải động)", "N", 14300, 1], ["c0a", "Static load rating C0a (tải tĩnh)", "N", 29200, 1],
       ["preload", "Preload (lực căng trước)", "N", 800, 0], ["eta", "Efficiency η (hiệu suất vít me)", "", 0.9, 0.1, 1],
       ["tBearing", "Bearing drag torque (moment cản ổ đỡ và phớt)", "N·m", 0.1, 0]]],
     ["Linear guide (ray trượt dẫn hướng)", true, [
@@ -46,7 +46,7 @@
   ];
   const FIELDS = GROUPS.flatMap((g) => g[2]);
   // Example values only; every maker differs.
-  const SCREWS = { "1605": [16, 5, 13.2, 16.5, 8000, 15000], "1610": [16, 10, 13.2, 16.75, 7000, 13000], "2005": [20, 5, 17.2, 20.5, 10000, 22000], "2010": [20, 10, 17, 20.75, 10500, 21000], "2510": [25, 10, 21.9, 25.75, 16000, 33000], "3210": [32, 10, 27.3, 33.25, 30000, 65000], "4010": [40, 10, 35.3, 41.25, 35000, 90000] };
+  const SCREWS = { "1605": [16, 5, 13.2, 16.5, 6600, 12000], "1610": [16, 10, 13.2, 16.75, 6500, 11700], "2005": [20, 5, 17.2, 20.5, 7300, 14900], "2010": [20, 10, 17, 20.75, 10500, 21000], "2510": [25, 10, 21.9, 25.75, 14300, 29200], "3210": [32, 10, 27.3, 33.25, 23700, 50700], "4010": [40, 10, 35.3, 41.25, 35000, 90000] };
   // HIWIN HGH..CA standard blocks [C, C0] in N, from HIWIN's linear guideway catalog; older editions list lower values.
   const GUIDES = { "HGH15CA": [14700, 23470], "HGH20CA": [27100, 36680], "HGH25CA": [34900, 52820], "HGH30CA": [48500, 71870], "HGH35CA": [64600, 93880], "HGH45CA": [103800, 146710] };
   // Typical low/medium inertia AC servo classes: [J kg·cm², rated N·m, max N·m, rpm]
@@ -61,7 +61,7 @@
   GROUPS.forEach(([title, open, fields]) => {
     const g = el("details", "bs-group"); g.open = open; g.append(el("summary", "", title));
     if (title.startsWith("Ball screw")) {
-      g.append(selectRow("screwPreset", "Screw preset (chọn nhanh cỡ vít; số liệu ví dụ, cần thay bằng catalog)", [["", "Tự nhập"], ...Object.keys(SCREWS).map((k) => [k, k + " (Ø" + SCREWS[k][0] + ", lead " + SCREWS[k][1] + ")"])], ""));
+      g.append(selectRow("screwPreset", "Screw preset (chọn nhanh cỡ vít; Ca, C0a lấy mức thấp: đai ốc ít vòng bi theo catalog HIWIN cán; nhập lại theo đai ốc bạn mua)", [["", "Tự nhập"], ...Object.keys(SCREWS).map((k) => [k, k + " (Ø" + SCREWS[k][0] + ", lead " + SCREWS[k][1] + ")"])], ""));
       g.append(selectRow("mount", "Mounting type (kiểu lắp gối đỡ)", Object.entries(BS.MOUNTS).map(([k, m]) => [k, m.label]), "fixed-supported"));
     }
     if (title.startsWith("Linear guide")) g.append(el("p", "bs-legend", "Cấu hình tính: 2 ray, mỗi ray 2 block, trục vít nằm giữa. Dùng khối lượng, góc nghiêng, gia tốc và lực công tác đã nhập ở trên."),

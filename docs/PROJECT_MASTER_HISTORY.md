@@ -1832,3 +1832,9 @@ The production URL was `/projects` (no `.html`).
 - Owner request: parameters that fail a check must also be highlighted in the calculation column, on every calculator.
 - New `frontend/tools/check-mark.js`, used by the motor, conveyor, belt drive, pneumatic and mechanism simulator pages: red rows for the computed value and the values to change, a short note (value, limit, hint) and a red group header.
 - Asset version `20261228-mk1`. Validation: calc tests 74/74; forced failing cases on every calculator in headless Chromium, no page errors, no overflow at phone width.
+
+## 2026-12-28 — Calculator constants checked against maker catalogs
+- Owner request. Matched, unchanged: HIWIN HGH15-45CA C/C0 (official HG catalog); MISUMI jointed-belt allowable and installation tensions; Schmalz safety factor 1.5 / 2 and friction 0.5.
+- Ball screw presets 1605, 1610, 2005, 2510, 3210: Ca/C0a lowered to the smallest-circuit nut of the HIWIN rolled catalog (distributor copy); several were above it. 2010 and 4010 were already at or below. Root/PCD not checked.
+- Cylinder rod diameters for bore 16-32: now the thicker SMC CQ2 compact rods (derived from the CQ2 output table); pull force was up to 15 % high for compact cylinders.
+- Not confirmed: flat conveyor belt ply tension, gear motor inertia, servo J values, cable chain formula. Asset version `20261228-cat1`.

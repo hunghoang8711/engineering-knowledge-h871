@@ -29,7 +29,7 @@ near("preload off above 2.83 Fp", BS.compute({ ...bs, fExt: 5000, preload: 100 }
 const c = PN.cylinder({ m: 20, angle: 0, mu: 0.2, fExt: 0, P: 0.5, stroke: 200, te: 1, tr: 1, rate: 10, qty: 1, tube: "6x4", tubeLen: 2, dP: 0.1, kSeries: 2, bore: "32", eta: 0.5, eAllow: 1 });
 near("cylinder load", c.Fe, 0.2 * 20 * 9.81);
 near("cylinder thrust", c.Te, Math.PI * 16 ** 2 * 0.5);
-near("cylinder air per cycle", c.air.qCyl, Math.PI / 4 * (32 ** 2 + 32 ** 2 - 12 ** 2) * 200 * (0.601325 / 0.101325) / 1e6);
+near("cylinder air per cycle", c.air.qCyl, Math.PI / 4 * (32 ** 2 + 32 ** 2 - 16 ** 2) * 200 * (0.601325 / 0.101325) / 1e6);
 const sup = { P: 0.5, dP: 0.1, kSeries: 2, tube: "6x4", tubeLen: 2, rate: 10, qty: 1, qEj: 40, tSuc: 1, nEj: 1 };
 near("vacuum case II (Schmalz example)", PN.vacuum({ ...sup, m: 61.33, lcase: "2", vz: 0, tz: 1, vh: 5000, th: 1, mu: 0.5, sf: 1.5, vac: 60, n: 4, pad: "auto" }).F, 1822, 0.002);
 near("vacuum case I (Schmalz example)", PN.vacuum({ ...sup, m: 61.33, lcase: "1", vz: 5000, tz: 1, vh: 0, th: 1, mu: 0.5, sf: 1.5, vac: 60, n: 4, pad: "auto" }).F, 1363, 0.002);
@@ -143,6 +143,10 @@ near("vacuum SMC force = m g S", PN.vacuum({ ...sup, m: 5, std: "smc", lcase: "3
   const c = { ...sup, m: 2, kase: "slide", sf: 2, Fm: 100, mu1: 0.2, mu2: 0.2, mech: "direct", eta: 0.8, bore: "auto", stroke: 10, tAct: 0.5 };
   near("fixture tilt 90: weight pulls along, no table friction", PN.clamp({ ...c, tilt: 90 }).Fc, 2 * (100 + 2 * 9.81) / 0.4, 0.001);
 }
+
+// catalog checks 2026-12-28
+[[12, 6], [16, 8], [20, 10], [25, 12], [32, 16], [40, 16], [50, 20]].forEach(([b, r]) => { if (PN.BORES[b]) near("SMC CQ2 rod, bore " + b, PN.BORES[b], r); });
+near("1605 preset not above HIWIN rolled Ca", require("../../frontend/tools/mechanism-core.js").SCREWS["1605"][4] <= 679 * 9.81 ? 1 : 0, 1);
 
 console.log(`RESULT: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

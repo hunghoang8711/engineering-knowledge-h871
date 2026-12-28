@@ -3,8 +3,9 @@
 (function (root) {
   "use strict";
   const G = 9.81, PATM = 0.101325;
-  // bore: rod diameter (typical round/tie-rod cylinders; check the maker's catalog)
-  const BORES = { 6: 3, 10: 4, 16: 6, 20: 8, 25: 10, 32: 12, 40: 16, 50: 20, 63: 20, 80: 25, 100: 30, 125: 32, 160: 40, 200: 40 };
+  // bore: rod diameter. Ø16-32 use the thicker SMC CQ2 compact rods (lowest pull force, safe side);
+  // ISO/round cylinders have thinner rods there. Check the maker's catalog.
+  const BORES = { 6: 3, 10: 4, 16: 8, 20: 10, 25: 12, 32: 16, 40: 16, 50: 20, 63: 20, 80: 25, 100: 30, 125: 32, 160: 40, 200: 40 };
   const PADS = [4, 6, 8, 10, 13, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 150, 200];
   const sizes = Object.keys(BORES).map(Number);
   const area = (d) => Math.PI * d * d / 4;
