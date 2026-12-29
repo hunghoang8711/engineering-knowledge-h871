@@ -48,6 +48,9 @@ function fit() {
 }
 
 /* ---------- model ---------- */
+const resetHooks = [];
+const reset = () => resetHooks.forEach((f) => f());
+
 function setModel(object, name) {
   if (state.model) {
     scene.remove(state.model);
@@ -80,26 +83,53 @@ function setModel(object, name) {
   $("ms-unit").value = String(state.unit);
   state.links = {}; state.carriedBy = {}; state.pivots = {}; state.touched = []; state.selected = "";
   restore();
+  reset();
   fit();
   renderAll();
 }
 
 const draco = new DRACOLoader().setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/");
-const loader = new GLTFLoader().setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder);
+// A .gltf may point to .bin and texture files; they are served from the files picked together with it.
+let companions = new Map(), missing = [];
+const manager = new THREE.LoadingManager();
+const baseName = (url) => { const last = url.split(/[\\/]/).pop(); try { return decodeURIComponent(last).toLowerCase(); } catch { return last.toLowerCase(); } };
+manager.setURLModifier((url) => {
+  if (/^(data:|blob:|https:\/\/cdn\.jsdelivr\.net\/)/.test(url)) return url;
+  const found = companions.get(baseName(url));
+  if (found) return found;
+  missing.push(baseName(url));
+  return "data:,"; // never fetch a path taken from the model file
+});
+const loader = new GLTFLoader(manager).setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder);
 
 $("ms-glb").addEventListener("change", async (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
+  const files = [...e.target.files];
+  if (!files.length) return;
+  const main = files.filter((f) => /\.(glb|gltf)$/i.test(f.name));
+  if (main.length !== 1) { say("Chọn đúng một file .glb hoặc .gltf (kèm các file .bin, ảnh của nó nếu có).", true); e.target.value = ""; return; }
+  const file = main[0];
   say("Đang đọc " + file.name + "…");
+  companions = new Map(files.filter((f) => f !== file).map((f) => [f.name.toLowerCase(), URL.createObjectURL(f)]));
+  missing = [];
   try {
-    const gltf = await loader.parseAsync(await file.arrayBuffer(), "");
+    const data = await file.arrayBuffer();
+    if (/\.gltf$/i.test(file.name)) {
+      const json = JSON.parse(new TextDecoder().decode(data));
+      const lost = (json.buffers || []).map((b) => b.uri).filter((u) => u && !u.startsWith("data:") && !companions.has(baseName(u)));
+      if (lost.length) throw new Error("thiếu file " + lost.map(baseName).join(", ") + ". Hãy chọn cùng lúc file .gltf và các file này.");
+    }
+    const gltf = await loader.parseAsync(data, "");
     setPlaying(false);
     state.t = 0;
     if (state.modelName === "demo") state.records = []; // demo operations never carry over to a real model
     setModel(gltf.scene, file.name);
-    say("Đã mở " + file.name + " · " + state.nodes.size + " cụm và chi tiết.");
+    say("Đã mở " + file.name + " · " + state.nodes.size + " cụm và chi tiết." + (missing.length ? " Thiếu ảnh: " + [...new Set(missing)].join(", ") + "." : ""));
   } catch (err) {
     say("Không mở được file: " + err.message, true);
+  } finally {
+    // Textures finish decoding after parseAsync resolves, so release the URLs a little later.
+    const used = [...companions.values()];
+    setTimeout(() => used.forEach((u) => URL.revokeObjectURL(u)), 60_000);
   }
   e.target.value = "";
 });
@@ -354,6 +384,7 @@ function setRecords(records, label) {
   if (!records.length) { say("Không đọc được công đoạn nào (cần Start và Duration).", true); return; }
   state.records = records;
   state.t = 0;
+  reset();
   changed();
   say("Đã nạp " + records.length + " công đoạn từ " + label + ".");
 }
@@ -418,5 +449,6 @@ function demo() {
 }
 $("ms-demo").addEventListener("click", demo);
 
+window.H871MotionPage = { state, M, applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f) };
 demo();
 listCharts().catch(() => { $("ms-chart").options[0].text = "Không kết nối được để tải Time Chart"; });

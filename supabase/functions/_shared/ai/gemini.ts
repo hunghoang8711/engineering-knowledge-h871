@@ -4,6 +4,7 @@ const BASE = "https://generativelanguage.googleapis.com/v1beta";
 export interface Request {
   model: string; prompt: string; pdfBase64: string;
   schema: Record<string, unknown>; thinking: string;
+  images?: { mimeType: string; data: string }[];
 }
 export type Outcome =
   | { kind: "ok"; text: string; status: number; inputTokens?: number; outputTokens?: number; model?: string }
@@ -46,7 +47,7 @@ export function classify(status: number, raw: string): Outcome {
 // One-request path. If the model rejects the schema, repeat once without it.
 export async function generate(key: string, req: Request, timeoutMs: number, fetcher: Fetcher = fetch): Promise<Outcome> {
   const body = (withSchema: boolean) => ({
-    contents: [{ role: "user", parts: [{ text: req.prompt }, ...(req.pdfBase64 ? [{ inline_data: { mime_type: "application/pdf", data: req.pdfBase64 } }] : [])] }],
+    contents: [{ role: "user", parts: [{ text: req.prompt }, ...(req.pdfBase64 ? [{ inline_data: { mime_type: "application/pdf", data: req.pdfBase64 } }] : []), ...(req.images || []).map((i) => ({ inline_data: { mime_type: i.mimeType, data: i.data } }))] }],
     generationConfig: {
       responseMimeType: "application/json",
       ...(withSchema ? { responseJsonSchema: req.schema } : {}),
