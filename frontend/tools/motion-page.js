@@ -1,0 +1,422 @@
+/* Motion Simulator page. The 3D file is read in the browser only; it is never uploaded. */
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+
+const M = window.H871Motion;
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+
+const state = { modelName: "", model: null, nodes: new Map(), pathOf: new Map(), unit: 1, records: [], links: {}, carriedBy: {}, pivots: {}, selected: "", t: 0, playing: false, touched: [] };
+
+/* ---------- 3D scene ---------- */
+const host = $("bs-3d");
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 1e6);
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+host.appendChild(renderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 2.2));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(1, 2, 1.5);
+scene.add(sun);
+const axes = new THREE.AxesHelper(1);
+scene.add(axes);
+const marker = new THREE.Box3Helper(new THREE.Box3(), 0x22d3ee);
+marker.visible = false;
+scene.add(marker);
+new ResizeObserver(() => {
+  const w = host.clientWidth, h = host.clientHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}).observe(host);
+
+function fit() {
+  const box = new THREE.Box3().setFromObject(state.model), size = box.getSize(new THREE.Vector3()).length() || 1, c = box.getCenter(new THREE.Vector3());
+  camera.near = size / 1000;
+  camera.far = size * 20;
+  camera.updateProjectionMatrix();
+  camera.position.copy(c).add(new THREE.Vector3(0.6, 0.45, 0.75).multiplyScalar(size));
+  controls.target.copy(c);
+  controls.update();
+  axes.scale.setScalar(size * 0.15);
+  axes.position.copy(box.min);
+}
+
+/* ---------- model ---------- */
+function setModel(object, name) {
+  if (state.model) {
+    scene.remove(state.model);
+    state.model.traverse((o) => { o.geometry?.dispose(); [].concat(o.material || []).forEach((m) => m.dispose()); });
+  }
+  state.model = object;
+  state.modelName = name;
+  state.nodes = new Map();
+  state.pathOf = new Map();
+  scene.add(object);
+  object.updateMatrixWorld(true);
+  const walk = (node, path) => {
+    const used = new Map();
+    node.children.forEach((child) => {
+      const base = (child.name || child.type).replaceAll("/", "_");
+      const n = (used.get(base) || 0) + 1;
+      used.set(base, n);
+      const p = (path ? path + "/" : "") + base + (n > 1 ? "#" + n : "");
+      child.userData.home = child.matrix.clone();
+      child.userData.homeWorld = child.matrixWorld.clone();
+      state.nodes.set(p, child);
+      state.pathOf.set(child, p);
+      walk(child, p);
+    });
+  };
+  walk(object, "");
+  const size = new THREE.Box3().setFromObject(object).getSize(new THREE.Vector3());
+  // glTF is in metres by convention, but many CAD exports keep millimetres.
+  state.unit = Math.max(size.x, size.y, size.z) > 50 ? 1 : 0.001;
+  $("ms-unit").value = String(state.unit);
+  state.links = {}; state.carriedBy = {}; state.pivots = {}; state.touched = []; state.selected = "";
+  restore();
+  fit();
+  renderAll();
+}
+
+const draco = new DRACOLoader().setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/");
+const loader = new GLTFLoader().setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder);
+
+$("ms-glb").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  say("Đang đọc " + file.name + "…");
+  try {
+    const gltf = await loader.parseAsync(await file.arrayBuffer(), "");
+    setPlaying(false);
+    state.t = 0;
+    if (state.modelName === "demo") state.records = []; // demo operations never carry over to a real model
+    setModel(gltf.scene, file.name);
+    say("Đã mở " + file.name + " · " + state.nodes.size + " cụm và chi tiết.");
+  } catch (err) {
+    say("Không mở được file: " + err.message, true);
+  }
+  e.target.value = "";
+});
+
+/* ---------- animation ---------- */
+const AXIS = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
+const rad = THREE.MathUtils.degToRad;
+
+function pivotOf(path) {
+  const node = state.nodes.get(path);
+  if (!node.userData.center) {
+    // Home centre: transform the current bounding-box centre back to the home pose.
+    const c = new THREE.Box3().setFromObject(node).getCenter(new THREE.Vector3());
+    node.userData.center = c.applyMatrix4(node.matrixWorld.clone().invert()).applyMatrix4(node.userData.homeWorld);
+  }
+  const off = state.pivots[path] || [0, 0, 0];
+  return node.userData.center.clone().add(new THREE.Vector3(...off).multiplyScalar(state.unit));
+}
+
+function motionMatrix(path, pose) {
+  const p = pose[path], out = new THREE.Matrix4();
+  if (!p) return out;
+  if (p.turn.some(Boolean)) {
+    const c = pivotOf(path), q = new THREE.Quaternion();
+    p.turn.forEach((deg, i) => { if (deg) q.premultiply(new THREE.Quaternion().setFromAxisAngle(AXIS[i], rad(deg))); });
+    out.makeTranslation(c.x, c.y, c.z)
+      .multiply(new THREE.Matrix4().makeRotationFromQuaternion(q))
+      .multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z));
+  }
+  return out.premultiply(new THREE.Matrix4().makeTranslation(...p.move.map((v) => v * state.unit)));
+}
+
+function applyPose(t) {
+  if (!state.model) return;
+  // Return everything moved last frame to its home pose.
+  state.touched.forEach((node) => { node.matrix.copy(node.userData.home); node.matrix.decompose(node.position, node.quaternion, node.scale); });
+  state.model.updateMatrixWorld(true);
+  const pose = M.poseAt(state.records, state.links, t);
+  const moved = new Set([...Object.keys(pose), ...Object.keys(state.carriedBy)].filter((p) => state.nodes.has(p)));
+  const list = [...moved].map((path) => ({ path, chain: M.carryChain(path, state.carriedBy, moved).filter((p) => state.nodes.has(p)) }))
+    .sort((a, b) => a.path.split("/").length - b.path.split("/").length);
+  state.touched = list.map((x) => state.nodes.get(x.path));
+  list.forEach(({ path, chain }) => {
+    const node = state.nodes.get(path), world = new THREE.Matrix4();
+    [...chain, path].forEach((p) => world.multiply(motionMatrix(p, pose)));
+    world.multiply(node.userData.homeWorld);
+    node.parent.updateWorldMatrix(true, false);
+    node.matrix.copy(node.parent.matrixWorld).invert().multiply(world);
+    node.matrix.decompose(node.position, node.quaternion, node.scale);
+    node.updateMatrixWorld(true);
+  });
+  showSelection();
+}
+
+function showSelection() {
+  const node = state.nodes.get(state.selected);
+  marker.visible = !!node;
+  if (node) marker.box.setFromObject(node);
+}
+
+let last = 0;
+renderer.setAnimationLoop((now) => {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  if (state.playing) {
+    const total = M.cycleTime(state.records);
+    state.t = total ? (state.t + dt * Number($("ms-speed").value)) % total : 0;
+    applyPose(state.t);
+    showTime();
+  }
+  controls.update();
+  renderer.render(scene, camera);
+});
+
+function showTime() {
+  const total = M.cycleTime(state.records);
+  $("bs-time").value = total ? Math.round((state.t / total) * 1000) : 0;
+  $("ms-clock").textContent = state.t.toFixed(2) + " / " + total.toFixed(2) + " s";
+  const now = state.records.filter((r) => state.t >= r.start && state.t < r.end);
+  $("bs-hud").textContent = now.map((r) => r.mechanism + " · " + r.operation).join("  |  ");
+  document.querySelectorAll("#ms-ops .ms-op").forEach((row) => row.classList.toggle("now", now.some((r) => r.key === row.dataset.key)));
+}
+
+function setPlaying(on) {
+  state.playing = on && M.cycleTime(state.records) > 0;
+  $("bs-play").textContent = state.playing ? "Pause (tạm dừng)" : "Play (chạy)";
+}
+$("bs-play").addEventListener("click", () => setPlaying(!state.playing));
+$("bs-time").addEventListener("input", (e) => { setPlaying(false); state.t = (e.target.value / 1000) * M.cycleTime(state.records); applyPose(state.t); showTime(); });
+$("ms-unit").addEventListener("change", (e) => { state.unit = Number(e.target.value); changed(); });
+
+/* ---------- selection ---------- */
+function select(path) {
+  state.selected = path;
+  showSelection();
+  renderSelected();
+  document.querySelectorAll("#ms-tree button").forEach((b) => b.classList.toggle("on", b.dataset.path === path));
+}
+
+let down = null;
+renderer.domElement.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener("pointerup", (e) => {
+  if (!down || !state.model || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
+  const r = renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+  const hit = ray.intersectObject(state.model, true)[0];
+  select(hit ? state.pathOf.get(hit.object) || "" : "");
+});
+
+function renderSelected() {
+  const box = $("ms-selected");
+  box.textContent = "";
+  if (!state.selected) { box.append(el("p", "ms-hint", "Bấm vào một chi tiết trên mô hình hoặc trong cây cụm để chọn.")); return; }
+  const parts = state.selected.split("/");
+  box.append(el("strong", "", parts.at(-1)));
+  const up = el("button", "back-button", "↑ Lên cụm cha");
+  up.type = "button";
+  up.disabled = parts.length < 2;
+  up.onclick = () => select(parts.slice(0, -1).join("/"));
+  box.append(up);
+  const carry = el("label", "ms-line", "Đi theo cụm (carried by)");
+  const pick = el("select");
+  pick.append(new Option("— theo cây CAD —", ""));
+  [...new Set(Object.values(state.links).map((l) => l.node))].filter((p) => p && p !== state.selected && state.nodes.has(p))
+    .forEach((p) => pick.append(new Option(p.split("/").pop(), p)));
+  pick.value = state.carriedBy[state.selected] || "";
+  pick.onchange = () => { if (pick.value) state.carriedBy[state.selected] = pick.value; else delete state.carriedBy[state.selected]; changed(); };
+  carry.append(pick);
+  box.append(carry);
+  if (Object.values(state.links).some((l) => l.node === state.selected && l.type === "rotate")) {
+    const line = el("label", "ms-line", "Dời tâm quay X / Y / Z (mm), tính từ tâm cụm");
+    const off = state.pivots[state.selected] || [0, 0, 0];
+    off.forEach((v, i) => {
+      const input = el("input");
+      input.type = "number";
+      input.value = v;
+      input.onchange = () => { const next = [...(state.pivots[state.selected] || [0, 0, 0])]; next[i] = Number(input.value) || 0; state.pivots[state.selected] = next; changed(); };
+      line.append(input);
+    });
+    box.append(line);
+  }
+}
+
+function renderTree() {
+  const box = $("ms-tree"), query = $("ms-search").value.trim().toLowerCase();
+  box.textContent = "";
+  let shown = 0;
+  for (const [path] of state.nodes) {
+    const parts = path.split("/");
+    if (query ? !parts.at(-1).toLowerCase().includes(query) : parts.length > 3) continue;
+    if (++shown > 400) { box.append(el("p", "ms-hint", "Còn nữa: gõ tên để tìm.")); break; }
+    const b = el("button", path === state.selected ? "on" : "", parts.at(-1));
+    b.type = "button";
+    b.dataset.path = path;
+    b.style.paddingLeft = 8 + (parts.length - 1) * 14 + "px";
+    b.onclick = () => select(path);
+    box.append(b);
+  }
+}
+$("ms-search").addEventListener("input", renderTree);
+
+/* ---------- operation links ---------- */
+function renderOps() {
+  const box = $("ms-ops");
+  box.textContent = "";
+  if (!state.records.length) { box.append(el("p", "ms-hint", "Chưa có Time Chart. Chọn biểu đồ đã lưu, dán từ Excel hoặc mở mẫu.")); return; }
+  state.records.forEach((r) => {
+    const link = state.links[r.key] || { node: "", type: "move", axis: "x", value: 0 };
+    const row = el("div", "ms-op");
+    row.dataset.key = r.key;
+    const title = el("div", "ms-op-title");
+    title.append(el("strong", "", r.operation), el("small", "", r.mechanism + " · " + r.start + " → " + Number(r.end.toFixed(3)) + " s"));
+    const attach = el("button", "back-button", link.node ? link.node.split("/").pop() : "Gắn cụm đang chọn");
+    attach.type = "button";
+    attach.title = link.node ? "Bấm để đổi sang cụm đang chọn, hoặc xem cụm đã gắn" : "Chọn cụm trên mô hình trước";
+    attach.onclick = () => {
+      if (state.selected && state.selected !== link.node) { state.links[r.key] = { ...link, node: state.selected }; changed(); }
+      else if (link.node) select(link.node);
+      else say("Hãy chọn một cụm trên mô hình trước.", true);
+    };
+    const edit = (field, control) => {
+      control.value = link[field];
+      control.onchange = () => { state.links[r.key] = { ...link, [field]: field === "value" ? Number(control.value) || 0 : control.value }; changed(); };
+      return control;
+    };
+    const type = el("select");
+    type.append(new Option("Tịnh tiến (mm)", "move"), new Option("Quay (độ)", "rotate"), new Option("Đứng yên", "none"));
+    const axis = el("select");
+    ["x", "y", "z"].forEach((a) => axis.append(new Option(a.toUpperCase(), a)));
+    const value = el("input");
+    value.type = "number";
+    value.step = "any";
+    const clear = el("button", "back-button", "✕");
+    clear.type = "button";
+    clear.title = "Bỏ liên kết";
+    clear.onclick = () => { delete state.links[r.key]; changed(); };
+    row.append(title, attach, edit("type", type), edit("axis", axis), edit("value", value), clear);
+    box.append(row);
+  });
+}
+
+function renderChecks() {
+  const box = $("ms-checks");
+  box.textContent = "";
+  if (!state.records.length) return;
+  const list = M.checks(state.records, state.links, state.nodes);
+  if (!list.length) box.append(el("p", "ms-ok", "✓ Mọi công đoạn đã gắn cụm, không trùng điều khiển, các cụm về đúng vị trí đầu."));
+  list.forEach((c) => box.append(el("p", "ms-" + c.level, c.text)));
+  box.append(el("p", "ms-hint", "Chưa kiểm tra va chạm, giới hạn hành trình và tốc độ cơ cấu."));
+}
+
+function renderAll() { renderTree(); renderSelected(); renderOps(); renderChecks(); applyPose(state.t); showTime(); }
+function changed() { save(); renderSelected(); renderOps(); renderChecks(); applyPose(state.t); showTime(); }
+function say(text, bad) { const m = $("ms-message"); m.textContent = text; m.classList.toggle("ms-error", !!bad); }
+
+/* ---------- save / load ---------- */
+const config = () => ({ format: "h871-motion-1", model: state.modelName, unit: state.unit, records: state.records, links: state.links, carriedBy: state.carriedBy, pivots: state.pivots });
+const storeKey = () => "h871-motion:" + state.modelName;
+function save() { try { localStorage.setItem(storeKey(), JSON.stringify(config())); } catch { /* storage full or blocked */ } }
+function load(data) {
+  if (data?.format !== "h871-motion-1") throw new Error("Không phải file cấu hình Motion Simulator.");
+  state.records = data.records || []; state.links = data.links || {}; state.carriedBy = data.carriedBy || {}; state.pivots = data.pivots || {};
+  state.unit = data.unit || state.unit;
+  $("ms-unit").value = String(state.unit);
+}
+function restore() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storeKey()) || "null");
+    if (!saved) return;
+    // A chart the user has just chosen wins over the one stored with the model.
+    const current = state.records;
+    load(saved);
+    if (current.length) state.records = current;
+  } catch { /* ignore broken saved data */ }
+}
+$("ms-export").addEventListener("click", () => {
+  const a = el("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(config(), null, 1)], { type: "application/json" }));
+  a.download = (state.modelName.replace(/\.[^.]+$/, "") || "motion") + ".motion.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$("ms-import").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try { load(JSON.parse(await file.text())); save(); renderAll(); say("Đã nạp cấu hình " + file.name + "."); }
+  catch (err) { say(err.message, true); }
+  e.target.value = "";
+});
+
+function setRecords(records, label) {
+  if (!records.length) { say("Không đọc được công đoạn nào (cần Start và Duration).", true); return; }
+  state.records = records;
+  state.t = 0;
+  changed();
+  say("Đã nạp " + records.length + " công đoạn từ " + label + ".");
+}
+$("ms-paste-use").addEventListener("click", () => setRecords(M.recordsFromText($("ms-paste").value), "nội dung dán"));
+
+async function listCharts() {
+  const cfg = window.H871_SUPABASE_CONFIG, pick = $("ms-chart");
+  if (!cfg?.url || !window.supabase?.createClient) return;
+  const client = window.supabase.createClient(cfg.url, cfg.anonKey);
+  const { data: session } = await client.auth.getSession();
+  if (!session?.session) { pick.options[0].text = "Đăng nhập H871 để chọn Time Chart đã lưu"; return; }
+  const { data, error } = await client.from("project_cycle_time_charts").select("id,title").order("updated_at", { ascending: false });
+  if (error) { pick.options[0].text = "Không tải được danh sách Time Chart"; return; }
+  pick.options[0].text = data.length ? "— chọn Time Chart đã lưu —" : "Chưa có Time Chart nào";
+  data.forEach((c) => pick.append(new Option(c.title, c.id)));
+  pick.disabled = !data.length;
+  pick.addEventListener("change", async () => {
+    if (!pick.value) return;
+    const res = await client.from("project_cycle_time_charts").select("title,chart_data").eq("id", pick.value).maybeSingle();
+    if (res.error || !res.data) { say("Không mở được Time Chart này.", true); return; }
+    setRecords(M.recordsFromChart(res.data.chart_data), res.data.title);
+  });
+}
+
+/* ---------- demo cell: door cylinder, pusher, rotary arm ---------- */
+function demo() {
+  const root = new THREE.Group();
+  const box = (name, size, at, color, parent = root) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshStandardMaterial({ color, metalness: 0.3, roughness: 0.6 }));
+    mesh.name = name;
+    mesh.position.set(...at);
+    parent.add(mesh);
+    return mesh;
+  };
+  const group = (name) => { const g = new THREE.Group(); g.name = name; root.add(g); return g; };
+  box("Base", [600, 20, 360], [0, -10, 0], 0x475569);
+  const pusher = group("Pusher");
+  box("Pusher_body", [120, 50, 60], [-220, 35, 0], 0x94a3b8, pusher);
+  const rod = box("Pusher_rod", [130, 16, 16], [-135, 35, 0], 0xe2e8f0, pusher);
+  box("Pusher_plate", [12, 50, 70], [71, 0, 0], 0x22d3ee, rod);
+  const door = group("Door");
+  box("Door_panel", [16, 160, 150], [90, 90, -90], 0xf59e0b, door);
+  const rotary = group("Rotary");
+  box("Rotary_base", [70, 60, 70], [190, 30, 60], 0x94a3b8, rotary);
+  const arm = box("Rotary_arm", [150, 16, 30], [135, 70, 60], 0xa78bfa, rotary);
+  box("Gripper", [30, 40, 40], [-70, -10, 0], 0x34d399, arm);
+  state.records = [];
+  setModel(root, "demo");
+  state.records = M.recordsFromText("Door\tOpen\t0\t1\nPusher\tForward\t1\t1.5\nRotary\tSwing to chute\t2.5\t1.2\nPusher\tBack\t2.6\t1\nRotary\tReturn\t4\t1.2\nDoor\tClose\t5.2\t1");
+  const set = (i, node, type, axis, value) => { state.links[state.records[i].key] = { node, type, axis, value }; };
+  state.links = {}; state.carriedBy = {}; state.pivots = { "Rotary/Rotary_arm": [55, 0, 0] };
+  set(0, "Door/Door_panel", "move", "y", 150);
+  set(1, "Pusher/Pusher_rod", "move", "x", 90);
+  set(2, "Rotary/Rotary_arm", "rotate", "y", -90);
+  set(3, "Pusher/Pusher_rod", "move", "x", -90);
+  set(4, "Rotary/Rotary_arm", "rotate", "y", 90);
+  set(5, "Door/Door_panel", "move", "y", -150);
+  state.t = 0;
+  renderAll();
+  setPlaying(true);
+  say("Đang chạy cụm mẫu: cửa, xylanh đẩy, tay quay.");
+}
+$("ms-demo").addEventListener("click", demo);
+
+demo();
+listCharts().catch(() => { $("ms-chart").options[0].text = "Không kết nối được để tải Time Chart"; });
