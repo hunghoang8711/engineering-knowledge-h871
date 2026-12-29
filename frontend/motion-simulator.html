@@ -42,7 +42,7 @@
   <div class="bs-layout">
     <div class="ms-grid">
       <section class="bs-panel"><h2>1. File 3D và Time Chart</h2>
-        <label class="ms-line">File GLB / glTF (không tải lên mạng)<input type="file" id="ms-glb" accept=".glb,.gltf"></label>
+        <label class="ms-line">File GLB, hoặc glTF chọn cùng file .bin và ảnh (không tải lên mạng)<input type="file" id="ms-glb" multiple accept=".glb,.gltf,.bin,.png,.jpg,.jpeg,.webp"></label>
         <label class="ms-line">Đơn vị của file<select id="ms-unit"><option value="1">mm</option><option value="0.001">mét</option></select></label>
         <label class="ms-line">Time Chart đã lưu<select id="ms-chart" disabled><option value="">Đang tải…</option></select></label>
         <details><summary class="ms-line">Hoặc dán từ Excel</summary>
@@ -97,7 +97,7 @@
 <script src="./supabase-config.js?v=20261229-motion1"></script>
 <script src="./tools/motion-core.js?v=20261229-motion2"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="./tools/motion-page.js?v=20261229-motion2"></script>
+<script type="module" src="./tools/motion-page.js?v=20261230-gltf1"></script>
 <script type="module" src="./tools/motion-ai.js?v=20261229-motion3"></script>
 </body>
 </html>
