@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="./styles.css?v=20261229-motion1">
 <link rel="stylesheet" href="./tools/ball-screw.css?v=20261229-motion1">
-<style>.ms-grid{display:grid;gap:12px;min-width:0}.ms-line{display:grid;gap:4px;font-size:12px;color:#b8c8d9;margin-top:8px}.ms-grid input,.ms-grid select,.ms-grid textarea,.bs-player select{background:#0b1526;border:1px solid #31445e;border-radius:7px;color:#f1f5f9;padding:6px 8px;font:inherit;font-size:13px;min-width:0;max-width:100%}.ms-grid button:disabled{opacity:.45}#ms-tree{max-height:240px;overflow:auto;margin-top:8px}#ms-tree button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;color:#cbd5e1;padding:4px 8px;font:inherit;font-size:12.5px;cursor:pointer}#ms-tree button.on{background:#164e63;color:#fff}#ms-selected strong{display:block;margin-bottom:6px;overflow-wrap:anywhere}.ms-op{display:grid;grid-template-columns:minmax(140px,1.4fr) minmax(130px,1fr) 140px 62px 90px 40px;gap:8px;align-items:center;padding:8px 6px;border-top:1px solid var(--line)}.ms-op.now{background:#0f2b45}.ms-op-title{display:grid;min-width:0;font-size:13px}.ms-op-title small{color:#94a3b8}.ms-op button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ms-hint{color:#94a3b8;font-size:12.5px}.ms-ok{color:#4ade80;font-size:13px}.ms-warn{color:#fbbf24;font-size:13px}.ms-error{color:#f87171;font-size:13px}#ms-ops-panel{margin-top:16px}@media(max-width:760px){.ms-op{grid-template-columns:1fr 1fr 1fr}.ms-op-title{grid-column:1/-1}}</style>
+<style>.ms-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}.ms-line{display:grid;gap:4px;font-size:12px;color:#b8c8d9;margin-top:8px}.ms-grid input,.ms-grid select,.ms-grid textarea,.bs-player select{background:#0b1526;border:1px solid #31445e;border-radius:7px;color:#f1f5f9;padding:6px 8px;font:inherit;font-size:13px;min-width:0;max-width:100%}.ms-grid button:disabled{opacity:.45}#ms-tree{max-height:240px;overflow:auto;margin-top:8px}#ms-tree button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;color:#cbd5e1;padding:4px 8px;font:inherit;font-size:12.5px;cursor:pointer}#ms-tree button.on{background:#164e63;color:#fff}#ms-selected strong{display:block;margin-bottom:6px;overflow-wrap:anywhere}.ms-op{display:grid;grid-template-columns:minmax(140px,1.4fr) minmax(130px,1fr) 140px 62px 90px 40px;gap:8px;align-items:center;padding:8px 6px;border-top:1px solid var(--line)}.ms-op.now{background:#0f2b45}.ms-op-title{display:grid;min-width:0;font-size:13px}.ms-op-title small{color:#94a3b8}.ms-op button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ms-hint{color:#94a3b8;font-size:12.5px}.ms-ok{color:#4ade80;font-size:13px}.ms-warn{color:#fbbf24;font-size:13px}.ms-error{color:#f87171;font-size:13px}#ms-ops-panel{margin-top:16px}@media(max-width:760px){.ms-op{grid-template-columns:1fr 1fr 1fr}.ms-op-title{grid-column:1/-1}}.ms-msg{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.ms-msg.user{background:#164e63;justify-self:end;max-width:85%}.ms-msg ol{margin:4px 0;padding-left:20px}.ms-msg button{margin:6px 6px 0 0}#ms-log{display:grid;gap:8px;max-height:420px;overflow:auto}.ms-change{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;margin-top:6px;font-size:12.5px;white-space:normal}label.ms-change{justify-content:flex-start}.ms-change.low span{color:#fbbf24}.ms-grid .ms-change input{width:auto;margin-top:2px}.ms-grid button.ms-hit{display:block;width:100%;text-align:left;margin-top:6px}#ms-lessons{max-height:220px;overflow:auto;font-size:12.5px}</style>
 <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg?v=20261110-crop1" sizes="any">
 <link rel="apple-touch-icon" href="./assets/brand/logo.png?v=20261109-logo2">
 </head>
@@ -33,7 +33,7 @@
   <header class="topbar"><div>
     <p class="eyebrow">ENGINEERING SIMULATION</p>
     <h1>Motion Simulator</h1>
-    <p class="subtitle">Mở file 3D (GLB), gắn từng công đoạn trong Time Chart với một cụm rồi cho chạy.</p>
+    <p class="subtitle">Mở file 3D (GLB), để trợ lý AI đề xuất cụm cho từng công đoạn trong Time Chart, bạn duyệt rồi cho chạy.</p>
   </div><div class="bs-head-actions">
     <a class="back-button" href="./knowledge.html">← Knowledge Library</a>
     <button type="button" class="back-button" id="ms-demo">Cụm mẫu</button>
@@ -69,21 +69,35 @@
           <select id="ms-speed" aria-label="Tốc độ phát"><option value="0.25">×0.25</option><option value="0.5">×0.5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select>
         </div>
       </section>
-      <section class="bs-panel ms-grid"><h2>Kiểm tra tổng thể</h2><div id="ms-checks"></div></section>
+      <section class="bs-panel ms-grid"><h2>Trợ lý AI</h2>
+        <div id="ms-log" aria-live="polite"></div>
+        <label class="ms-line">Concept (PDF tối đa 4 MB, hoặc .txt / .md)<input type="file" id="ms-concept" accept=".pdf,.txt,.md"></label>
+        <label class="ms-change"><input type="checkbox" id="ms-consent"><span>Tôi đồng ý gửi tên cụm, Time Chart, concept và ảnh lên Gemini (gói free có thể dùng dữ liệu để cải thiện sản phẩm). Không gửi tài liệu mật.</span></label>
+        <label class="ms-change"><input type="checkbox" id="ms-images" checked><span>Gửi kèm ảnh mô hình để AI nhận cụm tốt hơn</span></label>
+        <textarea id="ms-input" rows="3" maxlength="2000" placeholder="Ví dụ: Cửa mở lên 300 mm. Tay quay phải quay ngược lại."></textarea>
+        <div class="bs-head-actions"><button type="button" class="back-button" id="ms-send">Gửi</button><button type="button" class="back-button" id="ms-propose">Đề xuất liên kết</button></div>
+      </section>
+      <section class="bs-panel ms-grid"><h2>Kiểm tra tổng thể</h2><div id="ms-checks"></div>
+        <div class="bs-head-actions"><button type="button" class="back-button" id="ms-collide">Rà va chạm</button></div><div id="ms-hits"></div></section>
     </div>
   </div>
 
   <div class="bs-panel ms-grid" id="ms-ops-panel"><h2>3. Gắn công đoạn với cụm</h2>
     <p class="ms-hint">Chọn cụm trên mô hình, bấm “Gắn cụm đang chọn”, rồi nhập kiểu chuyển động, trục (theo ba trục màu: X đỏ, Y xanh lá, Z xanh dương) và hành trình. Công đoạn về ngược lại thì nhập số âm.</p>
     <div id="ms-ops"></div>
-    <div class="bs-head-actions"><button type="button" class="back-button" id="ms-export">Lưu cấu hình ra file</button><label class="ms-line">Nạp cấu hình đã lưu<input type="file" id="ms-import" accept=".json"></label></div>
+    <div class="bs-head-actions"><button type="button" class="back-button" id="ms-export">Lưu cấu hình ra file</button><label class="ms-line">Nạp cấu hình đã lưu<input type="file" id="ms-import" accept=".json"></label>
+      <button type="button" class="back-button" id="ms-save-cloud">Lưu trên H871</button><label class="ms-line">Mở cấu hình trên H871<select id="ms-setups"><option value="">— chọn —</option></select></label></div>
   </div>
+<div class="bs-panel ms-grid" id="ms-lessons-panel" style="margin-top:16px"><h2>Kinh nghiệm đã lưu</h2>
+    <p class="ms-hint">AI đọc các mục này trước khi đề xuất. Chỉ lưu khi bạn đã kiểm tra chuyển động đúng.</p>
+    <div class="bs-head-actions"><button type="button" class="back-button" id="ms-learn">Xác nhận cấu hình đúng và ghi nhớ</button></div><div id="ms-lessons"></div></div>
 </main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="./supabase-config.js?v=20261229-motion1"></script>
-<script src="./tools/motion-core.js?v=20261229-motion1"></script>
+<script src="./tools/motion-core.js?v=20261229-motion2"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="./tools/motion-page.js?v=20261229-motion1"></script>
+<script type="module" src="./tools/motion-page.js?v=20261229-motion2"></script>
+<script type="module" src="./tools/motion-ai.js?v=20261229-motion3"></script>
 </body>
 </html>

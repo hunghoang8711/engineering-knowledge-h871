@@ -48,6 +48,9 @@ function fit() {
 }
 
 /* ---------- model ---------- */
+const resetHooks = [];
+const reset = () => resetHooks.forEach((f) => f());
+
 function setModel(object, name) {
   if (state.model) {
     scene.remove(state.model);
@@ -80,6 +83,7 @@ function setModel(object, name) {
   $("ms-unit").value = String(state.unit);
   state.links = {}; state.carriedBy = {}; state.pivots = {}; state.touched = []; state.selected = "";
   restore();
+  reset();
   fit();
   renderAll();
 }
@@ -354,6 +358,7 @@ function setRecords(records, label) {
   if (!records.length) { say("Không đọc được công đoạn nào (cần Start và Duration).", true); return; }
   state.records = records;
   state.t = 0;
+  reset();
   changed();
   say("Đã nạp " + records.length + " công đoạn từ " + label + ".");
 }
@@ -418,5 +423,6 @@ function demo() {
 }
 $("ms-demo").addEventListener("click", demo);
 
+window.H871MotionPage = { state, M, applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f) };
 demo();
 listCharts().catch(() => { $("ms-chart").options[0].text = "Không kết nối được để tải Time Chart"; });

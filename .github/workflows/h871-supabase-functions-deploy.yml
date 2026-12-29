@@ -10,6 +10,7 @@ on:
         options:
           - ai-gateway
           - ai-suggest-flow
+          - ai-motion
           - both
           - enqueue-analysis
           - process-analysis-queue
@@ -70,7 +71,7 @@ jobs:
               supabase functions deploy enqueue-analysis --project-ref "${PROJECT_REF}" --yes
               supabase functions deploy process-analysis-queue --project-ref "${PROJECT_REF}" --yes
               ;;
-            enqueue-analysis|process-analysis-queue|ai-suggest-flow)
+            enqueue-analysis|process-analysis-queue|ai-suggest-flow|ai-motion)
               supabase functions deploy "${DEPLOY_TARGET}" --project-ref "${PROJECT_REF}" --yes
               ;;
             analyze-document-disabled)
