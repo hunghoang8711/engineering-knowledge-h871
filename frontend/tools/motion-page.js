@@ -113,7 +113,7 @@ $("ms-fit").addEventListener("click", () => { if (state.model) fit(); });
 const resetHooks = [];
 const reset = () => resetHooks.forEach((f) => f());
 
-function setModel(object, name) {
+function setModel(object, name, unit) {
   if (state.model) {
     scene.remove(state.model);
     state.model.traverse((o) => { o.geometry?.dispose(); [].concat(o.material || []).forEach((m) => m.dispose()); });
@@ -144,7 +144,7 @@ function setModel(object, name) {
   walk(object, "");
   const size = new THREE.Box3().setFromObject(object).getSize(new THREE.Vector3());
   // glTF is in metres by convention, but many CAD exports keep millimetres.
-  state.unit = Math.max(size.x, size.y, size.z) > 50 ? 1 : 0.001;
+  state.unit = unit || (Math.max(size.x, size.y, size.z) > 50 ? 1 : 0.001);
   $("ms-unit").value = String(state.unit);
   state.links = {}; state.carriedBy = {}; state.pivots = {}; state.touched = []; state.selected = "";
   restore();
@@ -167,11 +167,61 @@ manager.setURLModifier((url) => {
 });
 const loader = new GLTFLoader(manager).setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder);
 
+/* STEP keeps the CAD assembly names; it is converted in a worker so the page stays responsive. */
+function readStep(buffer) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL("./motion-step-worker.js?v=20261230-step1", import.meta.url));
+    const finish = (fn, value) => { worker.terminate(); fn(value); };
+    worker.onmessage = (e) => (e.data.error ? finish(reject, new Error(e.data.error)) : finish(resolve, e.data));
+    worker.onerror = (e) => finish(reject, new Error(e.message || "không tải được bộ đọc STEP"));
+    worker.postMessage(buffer, [buffer]);
+  });
+}
+
+function buildStep({ root, meshes }) {
+  const materials = new Map();
+  const material = (color) => {
+    const key = color ? color.join(",") : "";
+    if (!materials.has(key)) {
+      const m = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.2, roughness: 0.65, side: THREE.DoubleSide });
+      if (color) m.color.setRGB(color[0], color[1], color[2], THREE.SRGBColorSpace);
+      materials.set(key, m);
+    }
+    return materials.get(key);
+  };
+  const mesh = (data, name) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(data.attributes.position.array, 3));
+    if (data.attributes.normal) g.setAttribute("normal", new THREE.Float32BufferAttribute(data.attributes.normal.array, 3));
+    g.setIndex(data.index.array);
+    if (!data.attributes.normal) g.computeVertexNormals();
+    const out = new THREE.Mesh(g, material(data.color));
+    out.name = name;
+    return out;
+  };
+  const node = (source) => {
+    const name = source.name || "";
+    const own = source.meshes.map((i) => meshes[i]);
+    if (own.length === 1 && !source.children.length) return mesh(own[0], name || own[0].name || "Part");
+    const group = new THREE.Group();
+    group.name = name || "Assembly";
+    own.forEach((data, i) => group.add(mesh(data, data.name || (name || "Part") + "_" + (i + 1))));
+    source.children.forEach((child) => group.add(node(child)));
+    return group;
+  };
+  const top = node(root);
+  // The scene root is not listed in the tree, so keep a named top assembly as a child of it.
+  const scene = new THREE.Group();
+  if (!root.name && !root.meshes.length) scene.add(...top.children);
+  else scene.add(top);
+  return scene;
+}
+
 $("ms-glb").addEventListener("change", async (e) => {
   const files = [...e.target.files];
   if (!files.length) return;
-  const main = files.filter((f) => /\.(glb|gltf)$/i.test(f.name));
-  if (main.length !== 1) { say("Chọn đúng một file .glb hoặc .gltf (kèm các file .bin, ảnh của nó nếu có).", true); e.target.value = ""; return; }
+  const main = files.filter((f) => /\.(glb|gltf|stp|step)$/i.test(f.name));
+  if (main.length !== 1) { say("Chọn đúng một file .step, .glb hoặc .gltf (glTF kèm các file .bin, ảnh nếu có).", true); e.target.value = ""; return; }
   const file = main[0];
   say("Đang đọc " + file.name + "…");
   companions = new Map(files.filter((f) => f !== file).map((f) => [f.name.toLowerCase(), URL.createObjectURL(f)]));
@@ -183,11 +233,13 @@ $("ms-glb").addEventListener("change", async (e) => {
       const lost = (json.buffers || []).map((b) => b.uri).filter((u) => u && !u.startsWith("data:") && !companions.has(baseName(u)));
       if (lost.length) throw new Error("thiếu file " + lost.map(baseName).join(", ") + ". Hãy chọn cùng lúc file .gltf và các file này.");
     }
-    const gltf = await loader.parseAsync(data, "");
+    const isStep = /\.(stp|step)$/i.test(file.name);
+    if (isStep) say("Đang đọc " + file.name + "… file lớn có thể mất vài phút.");
+    const object = isStep ? buildStep(await readStep(data)) : (await loader.parseAsync(data, "")).scene;
     setPlaying(false);
     state.t = 0;
     if (state.modelName === "demo") state.records = []; // demo operations never carry over to a real model
-    setModel(gltf.scene, file.name);
+    setModel(object, file.name, isStep ? 1 : 0);
     say("Đã mở " + file.name + " · " + state.nodes.size + " cụm và chi tiết." + (missing.length ? " Thiếu ảnh: " + [...new Set(missing)].join(", ") + "." : ""));
   } catch (err) {
     say("Không mở được file: " + err.message, true);
