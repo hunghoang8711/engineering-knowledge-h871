@@ -11,6 +11,7 @@
   };
   const ease = (x) => x * x * (3 - 2 * x);
 
+  const SUMMARY = /^(kết thúc( vòng| chu kỳ| chu trình)?|hết (vòng|chu kỳ|chu trình)|tổng( thời gian| cộng)?|total( time)?|cycle (time|end)|end( of)? cycle)\s*[:.]?$/iu;
   // Keys survive row moves: mechanism + operation + how many times that pair appeared before.
   function withKeys(rows) {
     const seen = new Map(), out = [];
@@ -20,6 +21,9 @@
       const end = num(r.end);
       if (duration === null && start !== null && end !== null) duration = end - start;
       if (start === null || duration === null || duration < 0) return;
+      // Summary rows of the sheet ("Kết thúc vòng", "Total") are not operations.
+      const cells = [r.mechanism, r.operation].map((v) => String(v ?? "").trim().normalize("NFC")).filter(Boolean);
+      if (cells.length === 1 && SUMMARY.test(cells[0])) return;
       const mechanism = String(r.mechanism ?? "").trim() || "Unassigned";
       const operation = String(r.operation ?? "").trim() || "Operation " + (i + 1);
       const base = mechanism + "|" + operation, n = seen.get(base) || 0;
@@ -152,6 +156,12 @@
     ["advance", "retract"], ["advance", "return"], ["in", "out"], ["on", "off"], ["lower", "raise"], ["lower", "lift"], ["grip", "release"], ["push", "pull"], ["load", "unload"],
     ["tiến", "lùi"], ["mở", "đóng"], ["xuống", "lên"], ["kẹp", "nhả"], ["vào", "ra"], ["đẩy", "rút"], ["đi", "về"], ["hạ", "nâng"]];
   const RETURNS = new Set(["return", "home", "về"]);
+  // Words that may follow a return word and still mean "back to the start", not "to somewhere".
+  const HOMEWARD = new Set(["gốc", "home", "vị", "trí", "ban", "đầu", "chờ", "cũ", "0", "to", "the", "origin", "original", "initial", "start", "wait", "waiting", "standby", "position", "pos"]);
+  function isReturn(operation) {
+    const w = words(operation);
+    return w.some((x, i) => RETURNS.has(x) && w.slice(i + 1).every((y) => HOMEWARD.has(y)));
+  }
   const words = (s) => s.normalize("NFC").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const opposite = (a, b) => OPPOSITES.some(([x, y]) => (a === x && b === y) || (a === y && b === x));
   // Same words except one, and that one is an opposite ("Door open" / "Door close").
@@ -169,7 +179,7 @@
       waiting.set(r.mechanism, list);
       let i = list.findLastIndex((w) => mirrored(w.operation, r.operation));
       // A bare "Return" / "Về" closes the latest operation still away from home.
-      if (i < 0 && words(r.operation).some((w) => RETURNS.has(w))) i = list.length - 1;
+      if (i < 0 && isReturn(r.operation)) i = list.length - 1;
       if (i >= 0) pairs.push([list.splice(i, 1)[0].key, r.key]);
       else list.push(r);
     });

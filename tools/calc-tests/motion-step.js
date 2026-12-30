@@ -16,3 +16,8 @@ assert.deepStrictEqual(arm.children[0].children.map((c) => c.meshes), [[0], [1]]
 assert.deepStrictEqual(arm.children[1].meshes, [2]);
 assert.strictEqual(T.parseTree("#1=PRODUCT('x','\\X2\\00E9\\X0\\','',(#2));").length, 0);
 console.log("motion-step: all checks passed");
+const enc = T.parseTree(String.raw`#1=PRODUCT('a','P\S\J p\S\b \PB\\S\c','',(#2));
+#3=PRODUCT_DEFINITION_FORMATION('','',#1);#4=PRODUCT_DEFINITION('d','',#3,#2);#5=PRODUCT('t','T','',(#2));#6=PRODUCT_DEFINITION_FORMATION('','',#5);#7=PRODUCT_DEFINITION('d','',#6,#2);
+#8=NEXT_ASSEMBLY_USAGE_OCCURRENCE('1','a','',#7,#4,$);`);
+assert.strictEqual(enc[0].children[0].name, "PÊ pâ ă");
+console.log("motion-step: encoding checks passed");

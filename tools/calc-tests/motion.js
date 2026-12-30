@@ -52,3 +52,8 @@ assert.deepStrictEqual([mp.links["Pusher|Forward|0"].value, mp.filled], [90, ["P
 assert.strictEqual(M.mirrorPartners(p, g, new Set(["Pusher|Back|0", "Pusher|Forward|0"])).filled.length, 0);
 assert.strictEqual(M.mirrorPartners(p, g, new Set(["Pusher|Forward|0"]), true).filled.length, 0);
 console.log("motion-core: review checks passed");
+// Field fixes: "về" as a destination is not a return; summary rows are not operations
+const vn = M.recordsFromText("Kep\tRút SP ra khỏi mâm cặp\t0\t1\nKep\tXoay hạ, đưa SP về máng\t1\t1\nKep\tXoay về vị trí ban đầu\t2\t1\n\tKết thúc vòng\t3\t0\nKết thúc vòng\t\t3\t0\nEnd effector\tEnd\t3\t1");
+assert.deepStrictEqual(vn.map((r) => r.mechanism), ["Kep", "Kep", "Kep", "End effector"]);
+assert.deepStrictEqual(M.pairOperations(vn), [[vn[1].key, vn[2].key]]);
+console.log("motion-core: field checks passed");

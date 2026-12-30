@@ -2,7 +2,7 @@
 const BASE = "https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist/";
 self.onmessage = async (e) => {
   try {
-    importScripts(BASE + "occt-import-js.js", "./motion-step-tree.js?v=20261230-tree2");
+    importScripts(BASE + "occt-import-js.js", "./motion-step-tree.js?v=20261231-fix1");
     const occt = await self.occtimportjs({ locateFile: (file) => BASE + file });
     const bytes = new Uint8Array(e.data);
     let tops = [];
