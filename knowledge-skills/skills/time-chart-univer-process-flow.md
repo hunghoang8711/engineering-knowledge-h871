@@ -157,3 +157,4 @@ Build and maintain an editable cycle-time tool where spreadsheet data is the sou
 - After an XLSX import the AI answer is applied only when no mapping existed, none was edited meanwhile and there are no warnings; otherwise the user confirms.
 - Imported formulas keep Excel's cached result; a formula string without a value is never read as a number.
 - Deploy: workflow "H871 deploy Supabase Edge Functions", target `ai-suggest-flow`. Verified only with a stubbed Univer/AI browser test.
+- Multi-sheet import (2026-12-30): all sheets keep their Excel names so cross-sheet formulas resolve. `chartSheetId` (saved in `chart_data`) is the sheet the Time Chart reads; never assume `sheetOrder[0]`. Process Flow links follow formulas through other sheets. Named ranges and external-workbook links are not imported. Not yet verified against the real Univer engine.

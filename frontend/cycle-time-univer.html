@@ -143,10 +143,13 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
 <div class="import-dialog-backdrop" id="import-dialog" hidden>
   <section class="import-dialog-card" role="dialog" aria-modal="true" aria-labelledby="import-dialog-title">
     <div class="uv-head"><div><h2 id="import-dialog-title">Select Excel data regions</h2><p class="uv-note">Select one or more Excel cell ranges. Imported cells retain their original row and column positions.</p></div><button class="uv-btn" id="cancel-import">Close</button></div>
-    <label class="import-label" for="import-sheet">Worksheet</label><select id="import-sheet" class="import-control"></select>
+    <label class="import-label" id="import-all-label"><input type="checkbox" id="import-all-sheets"> Import tất cả sheet (giữ công thức liên kết giữa các sheet)</label>
+    <label class="import-label" for="import-sheet" id="import-sheet-label">Worksheet</label><select id="import-sheet" class="import-control"></select>
+    <div id="import-range-block">
     <label class="import-label" for="import-range-input">Excel cell ranges</label>
     <input id="import-range-input" class="import-control" placeholder="A1:C7; D7:E10" aria-describedby="import-range-help">
     <p class="uv-note" id="import-range-help">Enter rectangular ranges separated by semicolons. Imported cells keep their original row and column positions; ranges may have different sizes or overlap.</p>
+    </div>
     <p id="import-preview" class="uv-status">Enter ranges such as A1:C7; D7:E10, then import.</p>
     <div class="import-dialog-actions"><button class="uv-btn" id="cancel-import-bottom">Cancel</button><button class="uv-btn primary" id="confirm-import-ranges" disabled>Import selected regions</button></div>
   </section>
@@ -168,6 +171,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
 </section>
 <section class="uv-panel" id="data-range-panel">
 <div class="uv-head"><div><h2>Data Range Configuration</h2><p class="uv-note">Specify the source cell range for each field. Each range is read from top to bottom and matched by row position.</p></div></div>
+<div class="tc-map-field"><label for="chart-sheet">Sheet dùng cho Time Chart</label><select id="chart-sheet" class="import-control"></select></div>
 <div class="tc-mapping-grid">
 <div class="tc-map-field"><label for="range-cluster">Cluster / Mechanism</label><input id="range-cluster" placeholder="A2:A15"><small>Required for grouping; blank values become Unassigned.</small></div>
 <div class="tc-map-field"><label for="range-operation">Operation / Description</label><input id="range-operation" placeholder="B2:B15"><small>Optional operation description.</small></div>
@@ -401,6 +405,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
         const snapshot = JSON.parse(String(reader.result || ''));
         if (!snapshot || typeof snapshot !== 'object' || !snapshot.sheets) throw new Error('Unsupported Univer workbook snapshot.');
         workbook = univerAPI.createWorkbook(snapshot);
+        chartSheetId = null; renderChartSheetSelect();
         statusEl.textContent = 'Workbook JSON loaded into Univer. Check the active sheet selector if multiple workbooks are open.';
       } catch (error) {
         statusEl.textContent = 'Could not load workbook JSON: ' + error.message;
@@ -411,8 +416,17 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     reader.readAsText(file);
   }
 
+  // The Time Chart reads one sheet; formulas may still pull values from any other sheet.
+  let chartSheetId=null;
+  function chartSheetIdOf(snapshot){return snapshot.sheets?.[chartSheetId]?chartSheetId:(snapshot.sheetOrder?.[0]||Object.keys(snapshot.sheets||{})[0]);}
+  function renderChartSheetSelect(){
+    const select=document.getElementById('chart-sheet');if(!workbook)return;
+    const snapshot=workbook.save();
+    select.replaceChildren(...(snapshot.sheetOrder||Object.keys(snapshot.sheets||{})).map(id=>new Option(snapshot.sheets[id].name||id,id)));
+    select.value=chartSheetIdOf(snapshot);
+  }
   function snapshotToRows(snapshot) {
-    const sheetId = snapshot.sheetOrder?.[0] || Object.keys(snapshot.sheets || {})[0];
+    const sheetId = chartSheetIdOf(snapshot);
     const sheet = snapshot.sheets?.[sheetId];
     const cells = sheet?.cellData || {};
     const rowIndexes = Object.keys(cells).map(Number).filter(Number.isFinite);
@@ -477,6 +491,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
       makeWorkbook([['Mechanism','Operation','Start (s)','Duration (s)','End (s)','Remark']],currentChartTitle);
       const activeSheet=workbook.getActiveSheet();
       activeSheet.getRange('E2:E101').setValues(Array.from({length:100},(_,i)=>['=IF(OR(C'+(i+2)+'="",D'+(i+2)+'=""),"",C'+(i+2)+'+D'+(i+2)+')']));
+      renderChartSheetSelect();
       setStatus('New project Time Chart. Enter data, then Save to project.');
       return;
     }
@@ -487,6 +502,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     chartId=data.id; currentChartTitle=data.title||'Cycle Time Chart';
     document.getElementById('chart-title').value=currentChartTitle;
     const payload=data.chart_data||{};
+    chartSheetId=payload.chartSheetId||null;
     setRangeInputs(payload.dataRangeConfig||{});
     clusterColors=payload.clusterColors&&typeof payload.clusterColors==='object'?{...payload.clusterColors}:{};
     cycleLogic=normalizeCycleLogic(payload.cycleLogic);
@@ -495,6 +511,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     resetFlowHistory();
     if(payload.univerSnapshot && payload.engine==='univer') workbook=univerAPI.createWorkbook(payload.univerSnapshot);
     else makeWorkbook(legacyToMatrix(payload),currentChartTitle);
+    renderChartSheetSelect();
     document.getElementById('project-context').textContent='Project: '+projectName+' · '+currentChartTitle;
     setStatus('Loaded saved Time Chart: '+currentChartTitle+'. Changes are not saved until you click Save to project.');
     // A saved worksheet may not yet have a range mapping. Loading the spreadsheet
@@ -525,7 +542,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     if(saveRanges.start&&(saveRanges.duration||saveRanges.end))readWorksheetRecords();
     const snapshot=workbook.save();
     const compat=makeLegacyCompatibility(snapshot);
-    const payload={version:10,engine:'univer',engineVersion:'1.4.0',chartId,chartTitle:currentChartTitle,projectName,projectDescription:'Univer-powered project Time Chart',univerSnapshot:snapshot,dataRangeConfig:getRangeConfigFromInputs(),clusterColors:{...clusterColors},operationIdentity:normalizeOperationIdentity(operationIdentityState),workflowReferencesByOperationId:serializeStableWorkflowReferences(),cycleLogic:normalizeCycleLogic(cycleLogic),...compat,univerUpdatedAt:new Date().toISOString()};
+    const payload={version:10,engine:'univer',engineVersion:'1.4.0',chartId,chartTitle:currentChartTitle,projectName,projectDescription:'Univer-powered project Time Chart',univerSnapshot:snapshot,chartSheetId:chartSheetIdOf(snapshot),dataRangeConfig:getRangeConfigFromInputs(),clusterColors:{...clusterColors},operationIdentity:normalizeOperationIdentity(operationIdentityState),workflowReferencesByOperationId:serializeStableWorkflowReferences(),cycleLogic:normalizeCycleLogic(cycleLogic),...compat,univerUpdatedAt:new Date().toISOString()};
     const record={title:currentChartTitle||projectName+' · Time Chart',chart_data:payload};
     let result;
     if(chartId) result=await supa.from('project_cycle_time_charts').update(record).eq('id',chartId).eq('project_id',projectId);
@@ -551,13 +568,13 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     return {address:text,startRow:r1,startCol:c1,endRow:r2,endCol:c2,width:c2-c1+1,height:r2-r1+1};
   }
   function shiftFormulaReferences(formula,rowDelta,colDelta) {
-    return String(formula).replace(/(^|[^A-Z0-9_!])(\$?)([A-Z]{1,3})(\$?)(\d+)/g,(all,prefix,absCol,col,absRow,rowText)=>{
+    return String(formula).split(/('(?:[^']|'')*'|"[^"]*")/).map((part,i)=>i%2?part:part.replace(/(^|[^A-Z0-9_])(\$?)([A-Z]{1,3})(\$?)(\d+)(?![A-Za-z0-9_(!])/g,(all,prefix,absCol,col,absRow,rowText)=>{
       const colNum=col.split('').reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0)+(absCol?0:colDelta);
       const rowNum=Number(rowText)+(absRow?0:rowDelta);
       if(colNum<1||rowNum<1)return all;
       let x=colNum,out='';while(x){const rem=(x-1)%26;out=String.fromCharCode(65+rem)+out;x=Math.floor((x-1)/26);}
       return prefix+absCol+out+absRow+rowNum;
-    });
+    })).join('');
   }
   function cellToImportValue(cell, sourceSheet) {
     const v=cell.value;
@@ -586,7 +603,11 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     const select=document.getElementById('import-sheet');select.innerHTML='';
     wb.worksheets.forEach((sheet,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=sheet.name;select.appendChild(option);});
     select.value='0';pendingExcelSheet=wb.worksheets[0];
-    fillUsedRange();
+    const all=document.getElementById('import-all-sheets');
+    all.checked=wb.worksheets.length>1;
+    document.getElementById('import-all-label').hidden=wb.worksheets.length<2;
+    if(all.checked)select.value=String(suggestChartSheet(wb));
+    toggleImportMode();
     document.getElementById('import-dialog').hidden=false;
     document.getElementById('import-range-input').focus();
   }
@@ -594,6 +615,51 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     const sheet=pendingExcelSheet,input=document.getElementById('import-range-input');
     input.value=sheet&&sheet.rowCount&&sheet.columnCount?'A1:'+columnName(Math.min(sheet.columnCount,100)-1)+Math.min(sheet.rowCount,2000):'';
     previewImportRanges();
+  }
+  // The sheet whose header looks most like a time chart; hidden sheets come last.
+  function suggestChartSheet(wb) {
+    let best=0,bestScore=-1;
+    wb.worksheets.forEach((sheet,i)=>{
+      const head=Array.from({length:Math.min(sheet.rowCount||0,30)},(_,r)=>Array.from({length:Math.min(sheet.columnCount||0,52)},(_,c)=>{const v=cellToImportValue(sheet.getCell(r+1,c+1),sheet);return v&&typeof v==='object'?v.v??null:v;}));
+      // Headers in other languages do not match, so the amount of numeric data breaks the tie.
+      const numbers=head.flat().filter(v=>typeof v==='number').length;
+      const score=sheet.state&&sheet.state!=='visible'?-1:(H871ColumnDetect.byHeader(head)?.score||0)*10000+numbers;
+      if(score>bestScore){best=i;bestScore=score;}
+    });
+    return best;
+  }
+  function toggleImportMode() {
+    const all=document.getElementById('import-all-sheets').checked,wb=pendingExcelWorkbook;
+    document.getElementById('import-range-block').hidden=all;
+    document.getElementById('import-sheet-label').textContent=all?'Sheet dùng cho Time Chart':'Worksheet';
+    pendingExcelSheet=wb?.worksheets[Number(document.getElementById('import-sheet').value)]||null;
+    if(!all){fillUsedRange();return;}
+    document.getElementById('import-preview').textContent=wb.worksheets.length+' sheet sẽ được import: '+wb.worksheets.map(sheet=>sheet.name).join(', ');
+    document.getElementById('confirm-import-ranges').disabled=false;
+  }
+  function excelSheetCells(sheet) {
+    const cellData={},rows=sheet.rowCount||0,cols=sheet.columnCount||0;
+    if(rows>5000||cols>200) throw new Error('Sheet "'+sheet.name+'" quá lớn ('+rows+' dòng × '+cols+' cột, tối đa 5000 × 200). Hãy xoá vùng thừa trong Excel.');
+    for(let r=1;r<=rows;r++) for(let c=1;c<=cols;c++) {
+      const cell=sheet.getCell(r,c);
+      let value=cellToImportValue(cell,sheet);
+      // Merged slaves repeat labels only; repeating numbers or formulas would double-count.
+      if(cell.isMerged&&cell.master&&cell.master!==cell&&typeof value!=='string') value=null;
+      if(value instanceof Date) value=(value.getTime()-Date.UTC(1899,11,30))/86400000;
+      if(value===null||value===undefined) continue;
+      (cellData[r-1]??={})[c-1]=typeof value==='object'?value:typeof value==='string'&&value.startsWith('=')?{f:value}:{v:value};
+    }
+    return {cellData,rows,cols};
+  }
+  // All sheets go into one workbook under their Excel names, so cross-sheet formulas keep working.
+  function buildWorkbookSnapshot(wb,title) {
+    const stamp=Date.now(),sheetOrder=[],sheets={};
+    wb.worksheets.forEach((sheet,i)=>{
+      const id='sheet-'+stamp+'-'+i,{cellData,rows,cols}=excelSheetCells(sheet);
+      sheetOrder.push(id);
+      sheets[id]={id,name:sheet.name,rowCount:Math.max(120,rows+20),columnCount:Math.max(16,cols),cellData,hidden:sheet.state&&sheet.state!=='visible'?1:0};
+    });
+    return {id:'h871-time-chart-'+stamp,name:title,sheetOrder,sheets};
   }
   function getImportRanges() {
     if(!pendingExcelSheet) throw new Error('Choose an Excel worksheet first.');
@@ -620,9 +686,11 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     }
   }
   function importSelectedRanges() {
-    const ranges=getImportRanges();
-    const maxRow=Math.max(...ranges.map(range=>range.endRow));
-    const maxCol=Math.max(...ranges.map(range=>range.endCol));
+    const allSheets=document.getElementById('import-all-sheets').checked;
+    const chartIndex=Number(document.getElementById('import-sheet').value);
+    const ranges=allSheets?[]:getImportRanges();
+    const maxRow=Math.max(0,...ranges.map(range=>range.endRow));
+    const maxCol=Math.max(0,...ranges.map(range=>range.endCol));
     const matrix=Array.from({length:maxRow},()=>Array(maxCol).fill(null));
     ranges.forEach(range=>{
       for(let r=range.startRow;r<=range.endRow;r++) {
@@ -631,14 +699,17 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
         }
       }
     });
-    if(!matrix.some(row=>row.some(value=>value!==null&&value!==undefined))) throw new Error('The selected ranges contain no data.');
+    if(!allSheets&&!matrix.some(row=>row.some(value=>value!==null&&value!==undefined))) throw new Error('The selected ranges contain no data.');
     const importedCount=ranges.length, sheetName=pendingExcelSheet.name;
     const title=pendingExcelFileName.replace(/\.(xlsx|xls)$/i,'')||'Imported Time Chart';
+    const snapshot=allSheets?buildWorkbookSnapshot(pendingExcelWorkbook,title):null;
     const savedRangeConfig=getRangeConfigFromInputs();
     const hasSavedRangeConfig=Object.values(savedRangeConfig).some(value=>!!value);
     const savedClusterColors={...clusterColors};
     currentChartTitle=title;document.getElementById('chart-title').value=title;
-    makeWorkbook(matrix,title);
+    if(snapshot){workbook=univerAPI.createWorkbook(snapshot);chartSheetId=snapshot.sheetOrder[chartIndex]||snapshot.sheetOrder[0];}
+    else{chartSheetId=null;makeWorkbook(matrix,title);}
+    renderChartSheetSelect();
     setRangeInputs(savedRangeConfig);
     clusterColors=savedClusterColors;
     document.getElementById('ai-columns-panel').hidden=true;
@@ -649,7 +720,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
       document.getElementById('range-status').textContent=error.message;
     }
     document.getElementById('import-dialog').hidden=true;
-    setStatus('Imported '+importedCount+' region(s) from "'+sheetName+'". Original Excel row/column positions were preserved. Review and Save to project.');
+    setStatus(snapshot?'Imported '+snapshot.sheetOrder.length+' sheet(s); the Time Chart reads "'+sheetName+'". Review and Save to project.':'Imported '+importedCount+' region(s) from "'+sheetName+'". Original Excel row/column positions were preserved. Review and Save to project.');
     pendingExcelWorkbook=null;pendingExcelSheet=null;
     aiDetectColumns(!hasSavedRangeConfig);
   }
@@ -772,22 +843,41 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
   }
   function columnLettersToIndex(letters){return String(letters||'').toUpperCase().split('').reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0)-1;}
   function parseFormulaCellReferences(formula){
-    const refs=[];const text=String(formula||'').replace(/^=/,'');
-    const re=/(?:(?:'((?:[^']|'')+)'|([A-Za-z_][A-Za-z0-9_. ]*))!)?\$?([A-Z]{1,3})\$?(\d+)/g;
-    let match;while((match=re.exec(text))!==null){refs.push({sheet:match[1]?(match[1].replace(/''/g,"'").trim()):(match[2]||'').trim(),col:columnLettersToIndex(match[3]),row:Number(match[4])-1});}
+    const refs=[];const text=String(formula||'').replace(/^=/,'').replace(/"[^"]*"/g,'""');
+    // Sheet names may be quoted or contain non-ASCII letters; "Sheet!A1:B2" covers both ends.
+    const re=/(?:(?:'((?:[^']|'')+)'|([^\s'!"+\-*\/^&=<>(),:;{}]+))!)?\$?(?<![A-Za-z_])([A-Z]{1,3})\$?(\d+)(?![A-Za-z0-9_(!])(?::\$?([A-Z]{1,3})\$?(\d+))?/g;
+    let match;while((match=re.exec(text))!==null){
+      const sheet=match[1]?match[1].replace(/''/g,"'").trim():(match[2]||'').trim();
+      refs.push({sheet,col:columnLettersToIndex(match[3]),row:Number(match[4])-1});
+      if(match[5])refs.push({sheet,col:columnLettersToIndex(match[5]),row:Number(match[6])-1});
+    }
     return refs;
   }
   function buildFormulaDependencies(records,snapshot,parsed){
-    const sheetId=snapshot.sheetOrder?.[0]||Object.keys(snapshot.sheets||{})[0],sheet=snapshot.sheets?.[sheetId],cells=sheet?.cellData||{};
+    const chartId_=chartSheetIdOf(snapshot),sheets=snapshot.sheets||{},cells=sheets[chartId_]?.cellData||{};
+    const idByName=new Map(Object.entries(sheets).map(([id,sheet])=>[String(sheet.name||'').toLowerCase(),id]));
     const endCellMap=new Map(records.filter(r=>r.endCell).map(r=>[r.endCell.row+':'+r.endCell.col,r]));
     const edges=[],seen=new Set();
+    // Operations whose End Time feeds a formula, also through cells on other sheets.
+    function sourcesOf(formula,sheetId,visited,depth){
+      const found=[];
+      parseFormulaCellReferences(formula).forEach(ref=>{
+        const target=ref.sheet?idByName.get(ref.sheet.toLowerCase()):sheetId;
+        if(!target)return;
+        const source=target===chartId_?endCellMap.get(ref.row+':'+ref.col):null;
+        if(source){found.push({source,ref});return;}
+        const key=target+':'+ref.row+':'+ref.col,next=sheets[target]?.cellData?.[ref.row]?.[ref.col]?.f;
+        if(target===chartId_||!next||depth>=20||visited.has(key))return;
+        visited.add(key);
+        sourcesOf(next,target,visited,depth+1).forEach(x=>found.push({source:x.source,ref}));
+      });
+      return found;
+    }
     records.forEach(target=>{
       const startCell=cells[target.startCell.row]?.[target.startCell.col]||{},endCell=target.endCell?(cells[target.endCell.row]?.[target.endCell.col]||{}):{};
       const formulas=[{formula:startCell.f,kind:'start-formula',address:target.startCell.address},...(target.endCell?[{formula:endCell.f,kind:'end-formula',address:target.endCell.address}]:[])].filter(x=>x.formula);
-      formulas.forEach(item=>parseFormulaCellReferences(item.formula).forEach(ref=>{
-        if(ref.sheet&&sheet?.name&&ref.sheet!==sheet.name)return;
-        const source=endCellMap.get(ref.row+':'+ref.col);
-        if(!source||source.operationId===target.operationId)return;
+      formulas.forEach(item=>sourcesOf(item.formula,chartId_,new Set(),0).forEach(({source,ref})=>{
+        if(source.operationId===target.operationId)return;
         const key=source.operationId+'>'+target.operationId;
         if(seen.has(key))return;seen.add(key);
         edges.push({from:source.sourceRow,to:target.sourceRow,fromOperationId:source.operationId,toOperationId:target.operationId,delay:0,fromPort:'right',toPort:'left',type:'formula',formula:item.formula,formulaCell:item.address,sourceCell:ref});
@@ -1710,7 +1800,20 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
   });
   document.getElementById('import-range-input').addEventListener('input',previewImportRanges);
   document.getElementById('import-range-input').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();if(!document.getElementById('confirm-import-ranges').disabled)document.getElementById('confirm-import-ranges').click();}});
-  document.getElementById('import-sheet').addEventListener('change',event=>{pendingExcelSheet=pendingExcelWorkbook?.worksheets[Number(event.target.value)]||null;fillUsedRange();});
+  document.getElementById('import-sheet').addEventListener('change',toggleImportMode);
+  document.getElementById('import-all-sheets').addEventListener('change',toggleImportMode);
+  // Sheets added or renamed in the editor appear when the list is opened.
+  document.getElementById('chart-sheet').addEventListener('focus',renderChartSheetSelect);
+  document.getElementById('chart-sheet').addEventListener('change',event=>{
+    chartSheetId=event.target.value;simulationResult=null;renderCycleSimulation(null);
+    document.getElementById('ai-columns-panel').hidden=true;
+    try{detectDataRanges();renderTimeChart();setStatus('Time Chart now reads the selected sheet. Check the Process Flow links, then Save to project.');}
+    catch(error){
+      setRangeInputs({});lastBaselineRecords=[];
+      document.getElementById('time-chart-output').innerHTML='<div class="tc-empty">Chọn vùng ô cho sheet này, hoặc bấm “AI xác định cột”.</div>';
+      document.getElementById('range-status').textContent=error.message;
+    }
+  });
   const closeImportDialog=()=>{document.getElementById('import-dialog').hidden=true;pendingExcelWorkbook=null;pendingExcelSheet=null;selectedImportRanges=[];};
   document.getElementById('cancel-import').addEventListener('click',closeImportDialog);
   document.getElementById('cancel-import-bottom').addEventListener('click',closeImportDialog);
