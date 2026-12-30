@@ -9,7 +9,7 @@ const M = window.H871Motion;
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
-const state = { modelName: "", model: null, nodes: new Map(), pathOf: new Map(), unit: 1, records: [], links: {}, carriedBy: {}, pivots: {}, selected: "", t: 0, playing: false, touched: [] };
+const state = { modelName: "", model: null, nodes: new Map(), pathOf: new Map(), unit: 1, records: [], links: {}, carriedBy: {}, pivots: {}, selected: "", orient: [0, 0, 0, 1], t: 0, playing: false, touched: [] };
 
 /* ---------- 3D scene ---------- */
 const host = $("bs-3d");
@@ -19,6 +19,29 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 host.appendChild(renderer.domElement);
 const controls = new OrbitControls(camera, renderer.domElement);
+// Eased, bounded wheel zoom: the model can never end up behind the near or past the far plane.
+let goal = null, lastZoom = 0;
+host.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  const unit = e.deltaMode === 1 ? 30 : e.ctrlKey ? 10 : 1;
+  const delta = Math.max(-240, Math.min(240, e.deltaY * unit));
+  const from = goal ?? camera.position.distanceTo(controls.target);
+  goal = Math.max(controls.minDistance, Math.min(controls.maxDistance, from * Math.exp(delta * 0.0012)));
+}, { capture: true, passive: false });
+renderer.domElement.addEventListener("pointerdown", () => (goal = null));
+renderer.domElement.addEventListener("dblclick", () => { if (state.model) fit(); });
+// A lost WebGL context can then be restored without reloading the page.
+renderer.domElement.addEventListener("webglcontextlost", (e) => e.preventDefault());
+function easeZoom(now) {
+  const dt = Math.min(0.05, (now - lastZoom) / 1000);
+  lastZoom = now;
+  if (goal === null) return;
+  const offset = camera.position.clone().sub(controls.target), d = offset.length();
+  const next = d + (goal - d) * (1 - Math.exp(-dt * 10));
+  camera.position.copy(controls.target).add(offset.setLength(next));
+  if (Math.abs(goal - next) < goal / 500) goal = null;
+}
 scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 2.2));
 const sun = new THREE.DirectionalLight(0xffffff, 1.6);
 sun.position.set(1, 2, 1.5);
@@ -28,26 +51,65 @@ scene.add(axes);
 const marker = new THREE.Box3Helper(new THREE.Box3(), 0x22d3ee);
 marker.visible = false;
 scene.add(marker);
-new ResizeObserver(() => {
+const resize = () => {
   const w = host.clientWidth, h = host.clientHeight;
+  if (!w || !h) return; // a zero size would leave the camera with an invalid aspect
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); // browser zoom changes it
   renderer.setSize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-}).observe(host);
+};
+new ResizeObserver(resize).observe(host);
+addEventListener("resize", resize);
 
 function fit() {
   const box = new THREE.Box3().setFromObject(state.model), size = box.getSize(new THREE.Vector3()).length() || 1, c = box.getCenter(new THREE.Vector3());
   camera.near = size / 1000;
   camera.far = size * 20;
+  controls.minDistance = size * 0.08;
+  controls.maxDistance = size * 5;
+  goal = null;
   camera.updateProjectionMatrix();
   camera.position.copy(c).add(new THREE.Vector3(0.6, 0.45, 0.75).multiplyScalar(size));
   controls.target.copy(c);
   controls.update();
+  axes.visible = true;
   axes.scale.setScalar(size * 0.15);
   axes.position.copy(box.min);
 }
 
 /* ---------- model ---------- */
+function rememberHome() {
+  state.model.updateMatrixWorld(true);
+  state.nodes.forEach((node) => { node.userData.homeWorld = node.matrixWorld.clone(); delete node.userData.center; });
+}
+// Turn the whole model; motion axes stay the world X, Y, Z shown in the view.
+function applyOrient() {
+  state.touched.forEach((node) => { node.matrix.copy(node.userData.home); node.matrix.decompose(node.position, node.quaternion, node.scale); });
+  state.touched = [];
+  state.model.quaternion.fromArray(state.orient).multiply(state.model.userData.baseQuat);
+  rememberHome();
+}
+function setOrient(next, about) {
+  if (!state.model) return;
+  if (about) ({ links: state.links, pivots: state.pivots } = M.turnSetup(state.links, state.pivots, about));
+  state.orient = next;
+  applyOrient();
+  fit();
+  $("ms-hits").textContent = "";
+  changed();
+}
+["x", "y", "z"].forEach((a, i) => $("ms-turn-" + a).addEventListener("click", () => {
+  const axis = new THREE.Vector3().setComponent(i, 1);
+  setOrient(new THREE.Quaternion().setFromAxisAngle(axis, Math.PI / 2).multiply(new THREE.Quaternion().fromArray(state.orient)).normalize().toArray(), a);
+}));
+$("ms-turn-reset").addEventListener("click", () => {
+  // Arbitrary turns are not replayed back onto the links, so warn when there are any.
+  if (Object.keys(state.links).length && !confirm("Về hướng gốc của file? Trục X, Y, Z của các liên kết đã nhập giữ nguyên, hãy kiểm tra lại chuyển động.")) return;
+  setOrient([0, 0, 0, 1]);
+});
+$("ms-fit").addEventListener("click", () => { if (state.model) fit(); });
+
 const resetHooks = [];
 const reset = () => resetHooks.forEach((f) => f());
 
@@ -58,6 +120,8 @@ function setModel(object, name) {
   }
   state.model = object;
   state.modelName = name;
+  state.orient = [0, 0, 0, 1];
+  object.userData.baseQuat = object.quaternion.clone();
   state.nodes = new Map();
   state.pathOf = new Map();
   scene.add(object);
@@ -71,6 +135,7 @@ function setModel(object, name) {
       const p = (path ? path + "/" : "") + base + (n > 1 ? "#" + n : "");
       child.userData.home = child.matrix.clone();
       child.userData.homeWorld = child.matrixWorld.clone();
+      delete child.userData.center;
       state.nodes.set(p, child);
       state.pathOf.set(child, p);
       walk(child, p);
@@ -200,6 +265,7 @@ renderer.setAnimationLoop((now) => {
     applyPose(state.t);
     showTime();
   }
+  easeZoom(now);
   controls.update();
   renderer.render(scene, camera);
 });
@@ -346,7 +412,7 @@ function changed() { save(); renderSelected(); renderOps(); renderChecks(); appl
 function say(text, bad) { const m = $("ms-message"); m.textContent = text; m.classList.toggle("ms-error", !!bad); }
 
 /* ---------- save / load ---------- */
-const config = () => ({ format: "h871-motion-1", model: state.modelName, unit: state.unit, records: state.records, links: state.links, carriedBy: state.carriedBy, pivots: state.pivots });
+const config = () => ({ format: "h871-motion-1", model: state.modelName, unit: state.unit, records: state.records, links: state.links, carriedBy: state.carriedBy, pivots: state.pivots, orient: state.orient });
 const storeKey = () => "h871-motion:" + state.modelName;
 function save() { try { localStorage.setItem(storeKey(), JSON.stringify(config())); } catch { /* storage full or blocked */ } }
 function load(data) {
@@ -354,6 +420,8 @@ function load(data) {
   state.records = data.records || []; state.links = data.links || {}; state.carriedBy = data.carriedBy || {}; state.pivots = data.pivots || {};
   state.unit = data.unit || state.unit;
   $("ms-unit").value = String(state.unit);
+  state.orient = Array.isArray(data.orient) && data.orient.length === 4 && data.orient.every(Number.isFinite) ? data.orient : [0, 0, 0, 1];
+  if (state.model) applyOrient();
 }
 function restore() {
   try {
@@ -375,7 +443,7 @@ $("ms-export").addEventListener("click", () => {
 $("ms-import").addEventListener("change", async (e) => {
   const file = e.target.files[0];
   if (!file) return;
-  try { load(JSON.parse(await file.text())); save(); renderAll(); say("Đã nạp cấu hình " + file.name + "."); }
+  try { load(JSON.parse(await file.text())); fit(); save(); renderAll(); say("Đã nạp cấu hình " + file.name + "."); }
   catch (err) { say(err.message, true); }
   e.target.value = "";
 });
@@ -449,6 +517,6 @@ function demo() {
 }
 $("ms-demo").addEventListener("click", demo);
 
-window.H871MotionPage = { state, M, applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f) };
+window.H871MotionPage = { state, M, fit, applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f) };
 demo();
 listCharts().catch(() => { $("ms-chart").options[0].text = "Không kết nối được để tải Time Chart"; });

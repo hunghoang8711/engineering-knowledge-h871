@@ -126,7 +126,26 @@
     }
   }
 
-  const api = { recordsFromChart, recordsFromText, withKeys, cycleTime, poseAt, checks, carryChain };
+  // The model is turned +90° about a world axis: keep every link and pivot moving the same way on the model.
+  function turnVector(v, about) {
+    const [x, y, z] = v;
+    return about === "x" ? [x, -z, y] : about === "y" ? [z, y, -x] : [-y, x, z];
+  }
+  function turnSetup(links, pivots, about) {
+    const nextLinks = {}, nextPivots = {};
+    Object.entries(links).forEach(([key, link]) => {
+      const i = AXES.indexOf(link.axis);
+      if (i < 0) { nextLinks[key] = link; return; }
+      const v = [0, 0, 0];
+      v[i] = 1;
+      const turned = turnVector(v, about), j = turned.findIndex((n) => n !== 0);
+      nextLinks[key] = { ...link, axis: AXES[j], value: (num(link.value) || 0) * turned[j] };
+    });
+    Object.entries(pivots).forEach(([node, v]) => { nextPivots[node] = turnVector(v, about).map((n) => n || 0); });
+    return { links: nextLinks, pivots: nextPivots };
+  }
+
+  const api = { turnSetup, recordsFromChart, recordsFromText, withKeys, cycleTime, poseAt, checks, carryChain };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.H871Motion = api;
 })(typeof window !== "undefined" ? window : globalThis);

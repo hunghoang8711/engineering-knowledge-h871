@@ -107,7 +107,7 @@ async function ask(message) {
     const shots = $("ms-images").checked ? snapshots(picked, id) : { images: [], legend: "" };
     const current = state.records.map((r, op) => ({ op, link: state.links[r.key] })).filter((x) => x.link && id.has(x.link.node))
       .map((x) => ({ op: x.op, part: id.get(x.link.node), type: x.link.type, axis: x.link.axis, value: x.link.value }));
-    const records = state.records, model = state.modelName;
+    const records = state.records, model = state.modelName, orient = String(state.orient);
     const { data, error } = await client.functions.invoke("ai-motion", {
       body: {
         modelName: model, message, parts, current, history, conceptText: concept.text, pdfBase64: concept.pdf, ...shots,
@@ -121,7 +121,7 @@ async function ask(message) {
       throw new Error(detail || "Không gọi được hàm ai-motion (có thể chưa được deploy).");
     }
     wait.remove();
-    if (records !== state.records || model !== state.modelName) return bubble("ai", "Dữ liệu đã đổi trong lúc chờ, hãy hỏi lại.");
+    if (records !== state.records || model !== state.modelName || orient !== String(state.orient)) return bubble("ai", "Dữ liệu đã đổi trong lúc chờ, hãy hỏi lại.");
     history.push({ role: "user", text: message || "Đề xuất liên kết" }, { role: "ai", text: [data.reply, ...data.questions].join("\n") });
     history = history.slice(-8);
     showAnswer(data, picked, records);
@@ -135,6 +135,7 @@ async function ask(message) {
 
 const BASIS = { document: "theo tài liệu", lesson: "theo kinh nghiệm", name: "theo tên cụm", guess: "suy đoán" };
 function showAnswer(data, picked, records) {
+  const orient = String(state.orient);
   const box = bubble("ai", data.reply || "Đã xem xong.");
   if (data.questions.length) {
     const list = el("ol");
@@ -154,6 +155,7 @@ function showAnswer(data, picked, records) {
       return { check, c, r, path };
     });
     box.append(button("Áp dụng mục đã chọn", () => {
+      if (orient !== String(state.orient)) return bubble("ai", "Mô hình đã được xoay, hãy hỏi lại để có đề xuất đúng trục.");
       if (records !== state.records) return bubble("ai", "Time Chart đã đổi, đề xuất này không còn dùng được.");
       undo = JSON.stringify([state.links, state.carriedBy]);
       rows.filter((x) => x.check.checked).forEach(({ c, r, path }) => {
@@ -261,7 +263,7 @@ $("ms-setups").addEventListener("change", async (e) => {
   e.target.value = "";
   if (error || !data) return bubble("ai", "Không mở được cấu hình.");
   if (data.model_name !== state.modelName) return bubble("ai", "Cấu hình này của file " + data.model_name + ". Hãy mở đúng file 3D trước.");
-  try { page.load(data.data); page.changed(); } catch (err) { bubble("ai", err.message); }
+  try { page.load(data.data); page.fit(); page.changed(); } catch (err) { bubble("ai", err.message); }
 });
 
 /* ---------- interference ---------- */
@@ -271,11 +273,11 @@ $("ms-collide").addEventListener("click", async () => {
   state.playing = false;
   $("bs-play").textContent = "Play (chạy)";
   out.textContent = "Đang rà…";
-  const snapshot = JSON.stringify([state.modelName, state.links, state.carriedBy, state.pivots, state.unit]);
+  const snapshot = JSON.stringify([state.modelName, state.links, state.carriedBy, state.pivots, state.unit, state.orient]);
   try {
     const { hits, skipped } = await findInterference(page, { onProgress: (p) => { out.textContent = "Đang rà… " + Math.round(p * 100) + "%"; } });
     out.textContent = "";
-    if (snapshot !== JSON.stringify([state.modelName, state.links, state.carriedBy, state.pivots, state.unit])) { out.textContent = "Cấu hình đã đổi, hãy rà lại."; return; }
+    if (snapshot !== JSON.stringify([state.modelName, state.links, state.carriedBy, state.pivots, state.unit, state.orient])) { out.textContent = "Cấu hình đã đổi, hãy rà lại."; return; }
     findings = hits.map((h) => "Nghi va chạm: " + leaf(h.a) + " với " + leaf(h.b) + " tại " + h.t.toFixed(2) + " s");
     if (!hits.length) out.append(el("p", "ms-ok", "Không thấy bề mặt nào bắt đầu giao nhau ở các mốc đã lấy mẫu."));
     hits.forEach((h, i) => {

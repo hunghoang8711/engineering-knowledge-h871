@@ -19,3 +19,13 @@ const fromSheet = M.recordsFromChart({ univerSnapshot: snap, dataRangeConfig: { 
 assert.deepStrictEqual([fromSheet.length, fromSheet[0].end], [1, 3]);
 assert.strictEqual(M.recordsFromChart({ rows: [{ cluster: "M", activity: "Op", start: "0", duration: "", end: "2" }] })[0].duration, 2);
 console.log("motion-core: all checks passed");
+// Turning the model four times about one axis restores the setup; one turn maps the axes.
+let s = { links: { k: { node: "n", type: "move", axis: "y", value: 5 } }, pivots: { n: [1, 2, 3] } };
+const once = M.turnSetup(s.links, s.pivots, "x");
+assert.deepStrictEqual([once.links.k.axis, once.links.k.value, once.pivots.n], ["z", 5, [1, -3, 2]]);
+for (const about of ["x", "y", "z"]) {
+  let r4 = s;
+  for (let i = 0; i < 4; i++) r4 = M.turnSetup(r4.links, r4.pivots, about);
+  assert.deepStrictEqual(r4, s);
+}
+console.log("motion-core: turn checks passed");
