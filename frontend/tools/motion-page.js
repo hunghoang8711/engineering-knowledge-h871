@@ -142,6 +142,14 @@ function setModel(object, name, unit) {
     });
   };
   walk(object, "");
+  open = state.nodes.size <= 80 ? branches() : new Set();
+  if (!open.size) {
+    let paths = [...state.nodes.keys()].filter((p) => !p.includes("/"));
+    while (paths.length === 1) {
+      open.add(paths[0]);
+      paths = [...state.nodes.keys()].filter((p) => parentOf(p) === paths[0]);
+    }
+  }
   const size = new THREE.Box3().setFromObject(object).getSize(new THREE.Vector3());
   // glTF is in metres by convention, but many CAD exports keep millimetres.
   state.unit = unit || (Math.max(size.x, size.y, size.z) > 50 ? 1 : 0.001);
@@ -170,7 +178,7 @@ const loader = new GLTFLoader(manager).setDRACOLoader(draco).setMeshoptDecoder(M
 /* STEP keeps the CAD assembly names; it is converted in a worker so the page stays responsive. */
 function readStep(buffer) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL("./motion-step-worker.js?v=20261230-step1", import.meta.url));
+    const worker = new Worker(new URL("./motion-step-worker.js?v=20261230-tree2", import.meta.url));
     const finish = (fn, value) => { worker.terminate(); fn(value); };
     worker.onmessage = (e) => (e.data.error ? finish(reject, new Error(e.data.error)) : finish(resolve, e.data));
     worker.onerror = (e) => finish(reject, new Error(e.message || "không tải được bộ đọc STEP"));
@@ -344,7 +352,13 @@ function select(path) {
   state.selected = path;
   showSelection();
   renderSelected();
-  document.querySelectorAll("#ms-tree button").forEach((b) => b.classList.toggle("on", b.dataset.path === path));
+  if (path) reveal(path);
+  renderTree();
+  const row = $("ms-tree").querySelector("button.on");
+  if (row) {
+    const box = $("ms-tree").getBoundingClientRect(), at = row.getBoundingClientRect();
+    if (at.top < box.top || at.bottom > box.bottom) $("ms-tree").scrollTop += at.top - box.top - box.height / 2;
+  }
 }
 
 let down = null;
@@ -391,22 +405,41 @@ function renderSelected() {
   }
 }
 
+// Collapsible tree with every assembly level; only the branches that are open get drawn.
+let open = new Set();
+const parentOf = (path) => path.split("/").slice(0, -1).join("/");
+const reveal = (path) => { for (let p = parentOf(path); p; p = parentOf(p)) open.add(p); };
+const branches = () => new Set([...state.nodes.keys()].map(parentOf).filter(Boolean));
+
 function renderTree() {
-  const box = $("ms-tree"), query = $("ms-search").value.trim().toLowerCase();
+  const box = $("ms-tree"), query = $("ms-search").value.trim().toLowerCase(), top = box.scrollTop;
+  const hasChildren = branches();
   box.textContent = "";
   let shown = 0;
-  for (const [path] of state.nodes) {
+  for (const [path] of state.nodes) { // insertion order is depth-first
     const parts = path.split("/");
-    if (query ? !parts.at(-1).toLowerCase().includes(query) : parts.length > 3) continue;
-    if (++shown > 400) { box.append(el("p", "ms-hint", "Còn nữa: gõ tên để tìm.")); break; }
-    const b = el("button", path === state.selected ? "on" : "", parts.at(-1));
-    b.type = "button";
-    b.dataset.path = path;
-    b.style.paddingLeft = 8 + (parts.length - 1) * 14 + "px";
-    b.onclick = () => select(path);
-    box.append(b);
+    if (query) { if (!parts.at(-1).toLowerCase().includes(query)) continue; }
+    else if (parts.some((_, i) => i && !open.has(parts.slice(0, i).join("/")))) continue;
+    if (++shown > 1500) { box.append(el("p", "ms-hint", "Còn nữa: thu gọn bớt hoặc gõ tên để tìm.")); break; }
+    const row = el("div", "ms-row");
+    row.style.paddingLeft = (query ? 0 : (parts.length - 1) * 14) + "px";
+    const toggle = el("button", "ms-toggle", !query && hasChildren.has(path) ? (open.has(path) ? "▾" : "▸") : "");
+    toggle.type = "button";
+    toggle.disabled = !toggle.textContent;
+    toggle.setAttribute("aria-label", "Mở hoặc thu gọn " + parts.at(-1));
+    toggle.onclick = () => { if (!open.delete(path)) open.add(path); renderTree(); };
+    const name = el("button", path === state.selected ? "on" : "", parts.at(-1));
+    name.type = "button";
+    name.dataset.path = path;
+    name.title = parts.join(" › ");
+    name.onclick = () => select(path);
+    row.append(toggle, name);
+    box.append(row);
   }
+  box.scrollTop = top;
 }
+$("ms-expand").addEventListener("click", () => { open = branches(); renderTree(); });
+$("ms-collapse").addEventListener("click", () => { open = new Set(); renderTree(); });
 $("ms-search").addEventListener("input", renderTree);
 
 /* ---------- operation links ---------- */

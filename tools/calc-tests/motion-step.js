@@ -1,0 +1,18 @@
+const assert = require("assert");
+const T = require("../../frontend/tools/motion-step-tree.js");
+const lines = [];
+const product = (n, name) => lines.push(`#${n}0=PRODUCT('${name}','${name}','',(#1));`, `#${n}1=PRODUCT_DEFINITION_FORMATION('','',#${n}0);`, `#${n}=PRODUCT_DEFINITION('design','',#${n}1,#2);`);
+const use = (p, c) => lines.push(`#${900 + lines.length}=NEXT_ASSEMBLY_USAGE_OCCURRENCE('1','a;b','',#${p},#${c},$);`);
+["TOP", "UNIT", "ARM", "GRIP", "Finger", "Bar"].forEach((n, i) => product(i + 3, n));
+use(3, 4); use(4, 5); use(5, 6); use(6, 7); use(6, 7); use(5, 8);
+const tops = T.parseTree(lines.join("\n"));
+assert.strictEqual(tops[0].children[0].children[0].children[0].name, "GRIP");
+const meshes = [{ name: "Finger" }, { name: "Finger" }, { name: "Bar" }, { name: "odd body" }];
+const flat = { name: "", meshes: [], children: [{ name: "TOP", meshes: [], children: [{ name: "UNIT", meshes: [0, 1, 2, 3], children: [] }] }] };
+const unit = T.restore(flat, meshes, tops).children[0].children[0];
+assert.deepStrictEqual(unit.meshes, [3], "unknown bodies are kept");
+const arm = unit.children[0];
+assert.deepStrictEqual(arm.children[0].children.map((c) => c.meshes), [[0], [1]]);
+assert.deepStrictEqual(arm.children[1].meshes, [2]);
+assert.strictEqual(T.parseTree("#1=PRODUCT('x','\\X2\\00E9\\X0\\','',(#2));").length, 0);
+console.log("motion-step: all checks passed");
