@@ -40,3 +40,15 @@ assert.strictEqual(done.links["Pusher|Forward|0"].value, 40, "a locked return dr
 done = M.completePairs(p, { "Pusher|Forward|0": go, "Pusher|Back|0": go }, new Set(["Pusher|Forward|0", "Pusher|Back|0"]));
 assert.strictEqual(done.filled.length, 0);
 console.log("motion-core: pairing checks passed");
+// Group corrections
+let g = { "Pusher|Forward|0": go, "Pusher|Back|0": { ...go, value: -90, confirmed: true } };
+const grp = M.groupsOf(p, g);
+assert.deepStrictEqual([grp.length, grp[0].keys.length, grp[0].stroke, grp[0].axis], [1, 2, 90, "x"]);
+assert.deepStrictEqual(Object.values(M.reverse(g, grp[0].keys)).map((l) => [l.value, l.confirmed]), [[-90, undefined], [90, undefined]]);
+assert.deepStrictEqual(Object.values(M.setStroke(g, grp[0].keys, 40)).map((l) => [l.value, l.estimated]), [[40, false], [-40, false]]);
+assert.strictEqual(M.setAxis(g, grp[0].keys, "z")["Pusher|Back|0"].axis, "z");
+const mp = M.mirrorPartners(p, g, new Set(["Pusher|Back|0"]));
+assert.deepStrictEqual([mp.links["Pusher|Forward|0"].value, mp.filled], [90, ["Pusher|Forward|0"]]);
+assert.strictEqual(M.mirrorPartners(p, g, new Set(["Pusher|Back|0", "Pusher|Forward|0"])).filled.length, 0);
+assert.strictEqual(M.mirrorPartners(p, g, new Set(["Pusher|Forward|0"]), true).filled.length, 0);
+console.log("motion-core: review checks passed");

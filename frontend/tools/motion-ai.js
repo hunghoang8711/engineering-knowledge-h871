@@ -1,6 +1,6 @@
 /* Motion Simulator assistant: chat, proposals the user confirms, saved experience and setups. */
 import * as THREE from "three";
-import { findInterference } from "./motion-check.js?v=20261229-motion2";
+import { findInterference } from "./motion-check.js?v=20261230-review1";
 
 const page = window.H871MotionPage;
 const { state, M } = page;
@@ -94,15 +94,17 @@ function snapshots(picked, id) {
 /* ---------- ask ---------- */
 const AUTO = "Chạy thử tự động: đề xuất cụm, kiểu chuyển động, trục và hành trình cho TẤT CẢ công đoạn có chuyển động cơ khí, kể cả khi phải ước lượng. Công đoạn đi và về dùng cùng cụm, cùng trục, value ngược dấu.";
 
-async function ask(message, auto = false) {
-  if (busy) return;
+// mode: "" proposals to tick, "auto" trial run, "fix" apply the correction straight away.
+async function ask(message, mode = "", mechanism = "") {
+  if (busy) return bubble("ai", "AI đang xử lý yêu cầu trước, đợi một chút.");
   if (!client || !userId) return bubble("ai", "Hãy đăng nhập H871 (quyền editor hoặc admin) để dùng trợ lý AI.");
   if (!$("ms-consent").checked) return bubble("ai", "Hãy tích ô đồng ý gửi dữ liệu lên Gemini trước.");
   if (!state.records.length || !state.model) return bubble("ai", "Cần có file 3D và Time Chart trước.");
   if (state.records.length > 150) return bubble("ai", "Time Chart có hơn 150 công đoạn. Hãy dùng phần nhỏ hơn.");
   busy = true;
-  $("ms-send").disabled = $("ms-propose").disabled = $("ms-auto").disabled = true;
-  if (message) bubble("user", auto ? "Chạy thử tự động" : message);
+  setBusy(true);
+  if (message) bubble("user", mode === "auto" ? "Chạy thử tự động" : (mechanism ? "[" + mechanism + "] " : "") + message);
+  const sent = mechanism ? "Sửa cơ cấu " + JSON.stringify(mechanism) + ", chỉ thay đổi công đoạn của cơ cấu này. " + message : message;
   const wait = bubble("ai", "Đang xử lý… có thể mất vài chục giây.");
   try {
     const { picked, id, parts } = collectParts();
@@ -112,7 +114,7 @@ async function ask(message, auto = false) {
     const records = state.records, model = state.modelName, orient = page.layoutKey();
     const { data, error } = await client.functions.invoke("ai-motion", {
       body: {
-        modelName: model, message, parts, current, history, conceptText: concept.text, pdfBase64: concept.pdf, ...shots,
+        modelName: model, message: sent, parts, current, history, conceptText: concept.text, pdfBase64: concept.pdf, ...shots,
         findings: [...M.checks(records, state.links, state.nodes).map((c) => c.text), ...findings],
         operations: records.map((r, i) => ({ id: i, mechanism: r.mechanism, operation: r.operation, start: r.start, duration: r.duration }))
       }
@@ -124,15 +126,16 @@ async function ask(message, auto = false) {
     }
     wait.remove();
     if (records !== state.records || model !== state.modelName || orient !== page.layoutKey()) return bubble("ai", "Dữ liệu đã đổi trong lúc chờ, hãy hỏi lại.");
-    history.push({ role: "user", text: message || "Đề xuất liên kết" }, { role: "ai", text: [data.reply, ...data.questions].join("\n") });
+    history.push({ role: "user", text: sent || "Đề xuất liên kết" }, { role: "ai", text: [data.reply, ...data.questions].join("\n") });
     history = history.slice(-8);
-    if (auto) runAuto(data, picked, records);
+    if (mode === "auto") runAuto(data, picked, records);
+    else if (mode === "fix") runFix(data, picked, records, mechanism);
     else showAnswer(data, picked, records);
   } catch (err) {
     wait.textContent = err.message;
   } finally {
     busy = false;
-    $("ms-send").disabled = $("ms-propose").disabled = $("ms-auto").disabled = false;
+    setBusy(false);
   }
 }
 
@@ -182,6 +185,42 @@ function runAuto(data, picked, records) {
 }
 
 const BASIS = { document: "theo tài liệu", lesson: "theo kinh nghiệm", name: "theo tên cụm", guess: "suy đoán" };
+const setBusy = (on) => { busy = on; ["ms-send", "ms-propose", "ms-auto", "ms-fix"].forEach((id) => { $(id).disabled = on; }); };
+
+// Applies the AI's correction at once; the user can undo it.
+function runFix(data, picked, records, mechanism) {
+  undo = JSON.stringify([state.links, state.carriedBy]);
+  const changed = new Set(), done = [];
+  let kept = 0;
+  data.changes.forEach((c) => {
+    const r = records[c.op], path = picked[c.part].path;
+    // A card's comment only touches that mechanism; a general one leaves confirmed operations alone.
+    if (mechanism && r.mechanism !== mechanism) return;
+    if (!mechanism && state.links[r.key]?.confirmed) { kept++; return; }
+    state.links[r.key] = { node: path, type: c.type, axis: c.axis, value: c.value, ...(c.basis === "guess" && c.type !== "none" ? { estimated: true } : {}) };
+    if (c.carriedBy !== null) state.carriedBy[path] = picked[c.carriedBy].path;
+    changed.add(r.key);
+    done.push(r.operation + " → " + leaf(path) + (c.type === "none" ? ": đứng yên" : ": " + (c.type === "move" ? "tịnh tiến " : "quay ") + c.axis.toUpperCase() + " " + c.value + (c.type === "move" ? " mm" : "°")));
+  });
+  const mirrored = M.mirrorPartners(records, state.links, changed, !mechanism);
+  state.links = mirrored.links;
+  if (changed.size) {
+    page.changed();
+    if (mechanism) { page.setSolo(mechanism); page.renderMechanisms(); }
+    page.setPlaying(true);
+  }
+  const box = bubble("ai", (data.reply ? data.reply + "\n\n" : "") + (changed.size
+    ? "Đã sửa " + changed.size + " công đoạn" + (mirrored.filled.length ? " và " + mirrored.filled.length + " công đoạn đi/về tương ứng" : "") + ":\n• " + done.join("\n• ")
+    : "Không có thay đổi nào được áp dụng.") + (kept ? "\nGiữ nguyên " + kept + " công đoạn đã xác nhận (nhắn ở thẻ cơ cấu nếu muốn sửa)." : ""));
+  if (data.questions.length) {
+    const list = el("ol");
+    data.questions.forEach((q) => list.append(el("li", "", q)));
+    box.append(el("strong", "", "Cần bạn trả lời:"), list);
+  }
+  if (changed.size) undoButton(box);
+  lessonButtons(box, data, picked, records);
+}
+
 function showAnswer(data, picked, records) {
   const orient = page.layoutKey();
   const box = bubble("ai", data.reply || "Đã xem xong.");
@@ -214,6 +253,10 @@ function showAnswer(data, picked, records) {
       undoButton(bubble("ai", "Đã áp dụng. Bấm Play để xem, hoặc Hoàn tác nếu chưa đúng."));
     }));
   }
+  lessonButtons(box, data, picked, records);
+}
+
+function lessonButtons(box, data, picked, records) {
   data.lessons.forEach((l) => {
     const line = el("div", "ms-change");
     line.append(el("span", "", "Ghi nhớ: " + l.note));
@@ -233,7 +276,18 @@ $("ms-send").addEventListener("click", () => {
   ask(text);
 });
 $("ms-propose").addEventListener("click", () => ask(""));
-$("ms-auto").addEventListener("click", () => ask(AUTO, true));
+$("ms-auto").addEventListener("click", () => ask(AUTO, "auto"));
+$("ms-fix").addEventListener("click", () => {
+  const text = $("ms-input").value.trim();
+  if (!text) return bubble("ai", "Hãy nhập nhận xét cần sửa vào ô phía trên.");
+  if (busy) return ask(text);
+  $("ms-input").value = "";
+  ask(text, "fix");
+});
+page.aiFix = (text, mechanism) => {
+  $("ms-log").scrollIntoView({ block: "nearest" });
+  ask(text, "fix", mechanism);
+};
 $("ms-concept").addEventListener("change", async (e) => {
   const file = e.target.files[0];
   concept = { text: "", pdf: "", name: "" };

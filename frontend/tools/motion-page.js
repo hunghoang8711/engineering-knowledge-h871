@@ -9,7 +9,7 @@ const M = window.H871Motion;
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
-const state = { modelName: "", model: null, nodes: new Map(), pathOf: new Map(), unit: 1, records: [], links: {}, carriedBy: {}, pivots: {}, selected: "", orient: [0, 0, 0, 1], moves: [], t: 0, playing: false, touched: [] };
+const state = { modelName: "", model: null, nodes: new Map(), pathOf: new Map(), unit: 1, records: [], links: {}, carriedBy: {}, pivots: {}, selected: "", orient: [0, 0, 0, 1], moves: [], solo: "", t: 0, playing: false, touched: [] };
 
 /* ---------- 3D scene ---------- */
 const host = $("bs-3d");
@@ -116,7 +116,7 @@ $("ms-turn-reset").addEventListener("click", () => {
 $("ms-fit").addEventListener("click", () => { if (state.model) fit(); });
 
 const resetHooks = [];
-const reset = () => resetHooks.forEach((f) => f());
+const reset = () => { state.solo = ""; drafts.clear(); resetHooks.forEach((f) => f()); };
 
 let original = [];
 // Paths (names from the top) identify parts in links and saved setups.
@@ -413,12 +413,25 @@ function motionMatrix(path, pose) {
   return out.premultiply(new THREE.Matrix4().makeTranslation(...p.move.map((v) => v * state.unit)));
 }
 
+const active = () => (state.solo ? state.records.filter((r) => r.mechanism === state.solo) : state.records);
+function range() {
+  const list = active();
+  if (!list.length) return [0, 0];
+  return [state.solo ? Math.min(...list.map((r) => r.start)) : 0, M.cycleTime(list)];
+}
+function setSolo(mechanism) {
+  state.solo = mechanism;
+  state.t = range()[0];
+  applyPose(state.t);
+  showTime();
+}
+
 function applyPose(t) {
   if (!state.model) return;
   // Return everything moved last frame to its home pose.
   state.touched.forEach((node) => { node.matrix.copy(node.userData.home); node.matrix.decompose(node.position, node.quaternion, node.scale); });
   state.model.updateMatrixWorld(true);
-  const pose = M.poseAt(state.records, state.links, t);
+  const pose = M.poseAt(active(), state.links, t);
   const moved = new Set([...Object.keys(pose), ...Object.keys(state.carriedBy)].filter((p) => state.nodes.has(p)));
   const list = [...moved].map((path) => ({ path, chain: M.carryChain(path, state.carriedBy, moved).filter((p) => state.nodes.has(p)) }))
     .sort((a, b) => a.path.split("/").length - b.path.split("/").length);
@@ -446,8 +459,8 @@ renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (state.playing) {
-    const total = M.cycleTime(state.records);
-    state.t = total ? (state.t + dt * Number($("ms-speed").value)) % total : 0;
+    const [from, to] = range();
+    state.t = to > from ? from + ((Math.max(from, state.t) - from + dt * Number($("ms-speed").value)) % (to - from)) : from;
     applyPose(state.t);
     showTime();
   }
@@ -457,10 +470,10 @@ renderer.setAnimationLoop((now) => {
 });
 
 function showTime() {
-  const total = M.cycleTime(state.records);
-  $("bs-time").value = total ? Math.round((state.t / total) * 1000) : 0;
-  $("ms-clock").textContent = state.t.toFixed(2) + " / " + total.toFixed(2) + " s";
-  const now = state.records.filter((r) => state.t >= r.start && state.t < r.end);
+  const [from, to] = range();
+  $("bs-time").value = to > from ? Math.round(((state.t - from) / (to - from)) * 1000) : 0;
+  $("ms-clock").textContent = state.t.toFixed(2) + " / " + to.toFixed(2) + " s" + (state.solo ? " · chỉ " + state.solo : "");
+  const now = active().filter((r) => state.t >= r.start && state.t < r.end);
   $("bs-hud").textContent = now.map((r) => r.mechanism + " · " + r.operation).join("  |  ");
   document.querySelectorAll("#ms-ops .ms-op").forEach((row) => row.classList.toggle("now", now.some((r) => r.key === row.dataset.key)));
 }
@@ -470,7 +483,7 @@ function setPlaying(on) {
   $("bs-play").textContent = state.playing ? "Pause (tạm dừng)" : "Play (chạy)";
 }
 $("bs-play").addEventListener("click", () => setPlaying(!state.playing));
-$("bs-time").addEventListener("input", (e) => { setPlaying(false); state.t = (e.target.value / 1000) * M.cycleTime(state.records); applyPose(state.t); showTime(); });
+$("bs-time").addEventListener("input", (e) => { setPlaying(false); const [from, to] = range(); state.t = from + (e.target.value / 1000) * (to - from); applyPose(state.t); showTime(); });
 $("ms-unit").addEventListener("change", (e) => { state.unit = Number(e.target.value); changed(); });
 
 /* ---------- selection ---------- */
@@ -598,13 +611,13 @@ function renderOps() {
     attach.type = "button";
     attach.title = link.node ? "Bấm để đổi sang cụm đang chọn, hoặc xem cụm đã gắn" : "Chọn cụm trên mô hình trước";
     attach.onclick = () => {
-      if (state.selected && state.selected !== link.node) { const next = { ...link, node: state.selected }; delete next.estimated; state.links[r.key] = next; changed(); }
+      if (state.selected && state.selected !== link.node) { const next = { ...link, node: state.selected }; delete next.estimated; delete next.confirmed; state.links[r.key] = next; changed(); }
       else if (link.node) select(link.node);
       else say("Hãy chọn một cụm trên mô hình trước.", true);
     };
     const edit = (field, control) => {
       control.value = link[field];
-      control.onchange = () => { const next = { ...link, [field]: field === "value" ? Number(control.value) || 0 : control.value }; delete next.estimated; state.links[r.key] = next; changed(); };
+      control.onchange = () => { const next = { ...link, [field]: field === "value" ? Number(control.value) || 0 : control.value }; delete next.estimated; delete next.confirmed; state.links[r.key] = next; changed(); };
       return control;
     };
     const type = el("select");
@@ -632,6 +645,81 @@ $("ms-pair").addEventListener("click", () => {
   say(filled.length ? "Đã điền " + filled.length + " công đoạn về từ công đoạn đi." : "Không có công đoạn về nào cần điền.");
 });
 
+const drafts = new Map(); // comments typed but not sent survive redraws
+function renderMechanisms() {
+  const box = $("ms-mechs");
+  box.textContent = "";
+  const names = [...new Set(state.records.map((r) => r.mechanism))];
+  if (state.solo && !names.includes(state.solo)) state.solo = "";
+  $("ms-play-all").disabled = !state.solo;
+  if (!names.length) { box.append(el("p", "ms-hint", "Chưa có Time Chart.")); return; }
+  const groups = M.groupsOf(state.records, state.links);
+  const act = (text, run) => { const b = el("button", "back-button", text); b.type = "button"; b.onclick = run; return b; };
+  const apply = (links) => { state.links = links; changed(); };
+  names.forEach((name) => {
+    const ops = state.records.filter((r) => r.mechanism === name), keys = ops.map((r) => r.key);
+    const linked = keys.filter((k) => state.links[k]?.node || state.links[k]?.type === "none").length;
+    const guessed = keys.filter((k) => state.links[k]?.estimated).length;
+    const confirmed = keys.every((k) => state.links[k]?.confirmed);
+    const card = el("div", "ms-mech" + (state.solo === name ? " solo" : ""));
+    const head = el("div", "ms-mech-head");
+    head.append(el("strong", "", name), el("small", confirmed ? "ms-ok" : guessed || linked < keys.length ? "ms-warn" : "ms-hint",
+      confirmed ? "✓ đã xác nhận" : linked + "/" + keys.length + " công đoạn đã gắn" + (guessed ? " · " + guessed + " ước lượng" : "")));
+    head.append(act("▶ Chạy riêng", () => { setSolo(name); renderMechanisms(); setPlaying(true); }));
+    const ok = act("✓ Đúng rồi", () => {
+      const next = { ...state.links };
+      keys.forEach((k) => { if (next[k]) { next[k] = { ...next[k], confirmed: true }; delete next[k].estimated; } });
+      apply(next);
+      say("Đã xác nhận " + name + ".");
+    });
+    ok.disabled = confirmed || linked < keys.length;
+    head.append(ok);
+    card.append(head);
+    groups.filter((g) => g.mechanism === name).forEach((g) => {
+      const line = el("div", "ms-group");
+      const part = act(g.node.split("/").pop(), () => select(g.node));
+      part.title = "Chọn cụm này trên mô hình";
+      const flip = act("⇄ Đảo chiều", () => apply(M.reverse(state.links, g.keys)));
+      const axis = el("select");
+      if (!g.axis) axis.append(new Option("nhiều trục", ""));
+      ["x", "y", "z"].forEach((a) => axis.append(new Option("Trục " + a.toUpperCase(), a)));
+      axis.value = g.axis;
+      axis.onchange = () => { if (axis.value) apply(M.setAxis(state.links, g.keys, axis.value)); };
+      const stroke = el("input");
+      stroke.type = "number";
+      stroke.min = 0;
+      stroke.step = "any";
+      stroke.value = g.stroke ?? "";
+      stroke.placeholder = "nhiều mức";
+      stroke.disabled = g.stroke === null;
+      stroke.setAttribute("aria-label", (g.type === "move" ? "Hành trình (mm) " : "Góc (độ) ") + name);
+      stroke.onchange = () => { if (stroke.value !== "") apply(M.setStroke(state.links, g.keys, Number(stroke.value))); };
+      line.append(part, flip, axis, stroke, el("span", "ms-hint", g.type === "move" ? "mm" : "độ"));
+      card.append(line);
+    });
+    const ask = el("div", "ms-ask");
+    const input = el("input");
+    input.type = "text";
+    input.maxLength = 1500;
+    input.placeholder = "Nhắn AI sửa cơ cấu này, ví dụ: ty đẩy phải đi theo cả tấm đẩy";
+    input.setAttribute("aria-label", "Nhận xét cho " + name);
+    input.value = drafts.get(name) || "";
+    input.oninput = () => drafts.set(name, input.value);
+    const send = () => {
+      const text = input.value.trim();
+      if (!text) return;
+      drafts.delete(name);
+      input.value = "";
+      window.H871MotionPage.aiFix?.(text, name);
+    };
+    input.onkeydown = (e) => { if (e.key === "Enter") send(); };
+    ask.append(input, act("AI sửa", send));
+    card.append(ask);
+    box.append(card);
+  });
+}
+$("ms-play-all").addEventListener("click", () => { setSolo(""); renderMechanisms(); setPlaying(true); });
+
 function renderChecks() {
   const box = $("ms-checks");
   box.textContent = "";
@@ -642,8 +730,8 @@ function renderChecks() {
   box.append(el("p", "ms-hint", "Chưa kiểm tra va chạm, giới hạn hành trình và tốc độ cơ cấu."));
 }
 
-function renderAll() { renderTree(); renderSelected(); renderOps(); renderChecks(); applyPose(state.t); showTime(); }
-function changed() { save(); renderSelected(); renderOps(); renderChecks(); applyPose(state.t); showTime(); }
+function renderAll() { renderTree(); renderSelected(); renderOps(); renderMechanisms(); renderChecks(); applyPose(state.t); showTime(); }
+function changed() { save(); renderSelected(); renderOps(); renderMechanisms(); renderChecks(); applyPose(state.t); showTime(); }
 function say(text, bad) { const m = $("ms-message"); m.textContent = text; m.classList.toggle("ms-error", !!bad); }
 
 /* ---------- save / load ---------- */
@@ -755,6 +843,6 @@ function demo() {
 }
 $("ms-demo").addEventListener("click", demo);
 
-window.H871MotionPage = { state, M, fit, setPlaying, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f) };
+window.H871MotionPage = { state, M, fit, setPlaying, setSolo, renderMechanisms, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f) };
 demo();
 listCharts().catch(() => { $("ms-chart").options[0].text = "Không kết nối được để tải Time Chart"; });

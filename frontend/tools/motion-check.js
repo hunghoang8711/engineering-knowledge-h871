@@ -6,6 +6,7 @@ import { MeshBVH } from "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.8/build
 export async function findInterference(page, { step = 0.1, maxSamples = 200, onProgress } = {}) {
   const { state, M } = page;
   if (!state.model || !state.records.length) return { hits: [], skipped: 0 };
+  page.setSolo(""); // the whole machine is checked, not the mechanism being reviewed
   const total = M.cycleTime(state.records), n = Math.min(maxSamples, Math.max(2, Math.ceil(total / step)));
   const meshes = [];
   let triangles = 0, skipped = 0;
