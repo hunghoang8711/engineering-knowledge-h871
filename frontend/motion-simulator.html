@@ -33,7 +33,7 @@
   <header class="topbar"><div>
     <p class="eyebrow">ENGINEERING SIMULATION</p>
     <h1>Motion Simulator</h1>
-    <p class="subtitle">Mở file 3D (GLB), để trợ lý AI đề xuất cụm cho từng công đoạn trong Time Chart, bạn duyệt rồi cho chạy.</p>
+    <p class="subtitle">Mở file 3D (STEP, GLB, glTF), để trợ lý AI đề xuất cụm cho từng công đoạn trong Time Chart, bạn duyệt rồi cho chạy.</p>
   </div><div class="bs-head-actions">
     <a class="back-button" href="./knowledge.html">← Knowledge Library</a>
     <button type="button" class="back-button" id="ms-demo">Cụm mẫu</button>
@@ -42,7 +42,7 @@
   <div class="bs-layout">
     <div class="ms-grid">
       <section class="bs-panel"><h2>1. File 3D và Time Chart</h2>
-        <label class="ms-line">File GLB, hoặc glTF chọn cùng file .bin và ảnh (không tải lên mạng)<input type="file" id="ms-glb" multiple accept=".glb,.gltf,.bin,.png,.jpg,.jpeg,.webp"></label>
+        <label class="ms-line">File STEP (giữ tên cụm), GLB, hoặc glTF chọn cùng .bin và ảnh (không tải lên mạng)<input type="file" id="ms-glb" multiple accept=".step,.stp,.glb,.gltf,.bin,.png,.jpg,.jpeg,.webp"></label>
         <label class="ms-line">Đơn vị của file<select id="ms-unit"><option value="1">mm</option><option value="0.001">mét</option></select></label>
         <div class="ms-line">Xoay mô hình (mỗi lần 90°)<div class="bs-head-actions"><button type="button" class="back-button" id="ms-turn-x">Quanh X</button><button type="button" class="back-button" id="ms-turn-y">Quanh Y</button><button type="button" class="back-button" id="ms-turn-z">Quanh Z</button><button type="button" class="back-button" id="ms-turn-reset">Hướng gốc</button></div></div>
         <label class="ms-line">Time Chart đã lưu<select id="ms-chart" disabled><option value="">Đang tải…</option></select></label>
@@ -99,7 +99,7 @@
 <script src="./supabase-config.js?v=20261229-motion1"></script>
 <script src="./tools/motion-core.js?v=20261230-view1"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="./tools/motion-page.js?v=20261230-view1"></script>
+<script type="module" src="./tools/motion-page.js?v=20261230-step1"></script>
 <script type="module" src="./tools/motion-ai.js?v=20261230-view1"></script>
 </body>
 </html>
