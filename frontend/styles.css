@@ -725,6 +725,7 @@ html{scrollbar-gutter:stable}
 .sheet-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 16px;padding:10px 14px;border:1px solid rgba(148,163,184,.25);border-radius:12px;background:rgba(15,23,42,.6);font-size:14px}
 .sheet-bar .sheet-project,.sheet-title{color:#7dd3fc;text-decoration:none;font-weight:600}
 .sheet-state{color:#86efac}.sheet-state.changed{color:#fcd34d}
+.sheet-bar select{max-width:100%;min-width:0;flex:1 1 180px}.sheet-bar [hidden]{display:none}
 .sheet-note{color:#94a3b8;flex-basis:100%}.sheet-note.error{color:#fca5a5}
 .sheet-btn{display:inline-block;padding:7px 12px;border-radius:8px;border:1px solid rgba(148,163,184,.35);background:transparent;color:#e2e8f0;font:inherit;font-size:13px;text-decoration:none;cursor:pointer}
 .sheet-btn.primary{background:#0369a1;border-color:#0369a1;color:#fff}.sheet-btn.danger{color:#fca5a5}.sheet-btn:disabled{opacity:.5}
