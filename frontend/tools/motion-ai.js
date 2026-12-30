@@ -344,32 +344,6 @@ async function loadLessons() {
   });
 }
 
-/* ---------- cloud setups ---------- */
-async function loadSetups() {
-  const pick = $("ms-setups");
-  pick.length = 1;
-  if (!client || !userId) return;
-  const { data, error } = await client.from("motion_configs").select("id,title,model_name").order("created_at", { ascending: false }).limit(50);
-  if (error) { pick.options[0].text = "Chưa dùng được lưu trên H871"; return; }
-  data.forEach((c) => pick.append(new Option(c.title + " · " + c.model_name, c.id)));
-}
-$("ms-save-cloud").addEventListener("click", async () => {
-  if (!client || !userId) return bubble("ai", "Hãy đăng nhập để lưu trên H871.");
-  const title = prompt("Tên cấu hình", state.modelName);
-  if (!title?.trim()) return;
-  const { error } = await client.from("motion_configs").insert({ title: title.trim().slice(0, 160), model_name: state.modelName, data: page.config(), created_by: userId });
-  bubble("ai", error ? "Chưa lưu được: " + error.message : "Đã lưu cấu hình trên H871. File 3D không được tải lên.");
-  loadSetups();
-});
-$("ms-setups").addEventListener("change", async (e) => {
-  if (!e.target.value) return;
-  const { data, error } = await client.from("motion_configs").select("model_name,data").eq("id", e.target.value).maybeSingle();
-  e.target.value = "";
-  if (error || !data) return bubble("ai", "Không mở được cấu hình.");
-  if (data.model_name !== state.modelName) return bubble("ai", "Cấu hình này của file " + data.model_name + ". Hãy mở đúng file 3D trước.");
-  try { page.load(data.data); page.fit(); page.changed(); } catch (err) { bubble("ai", err.message); }
-});
-
 /* ---------- interference ---------- */
 $("ms-collide").addEventListener("click", async () => {
   const out = $("ms-hits"), btn = $("ms-collide");
@@ -403,5 +377,4 @@ page.onReset(() => { history = []; findings = []; undo = null; $("ms-hits").text
 (async () => {
   if (client) userId = (await client.auth.getSession()).data?.session?.user?.id || "";
   loadLessons();
-  loadSetups();
 })();

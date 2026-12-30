@@ -282,9 +282,30 @@ function setModel(object, name, unit) {
   $("ms-unit").value = String(state.unit);
   state.links = {}; state.carriedBy = {}; state.pivots = {}; state.touched = []; state.selected = "";
   restore();
+  // A setup opened from the project bar waits for its 3D file.
+  if (pending && name !== "demo") {
+    const { data, accept } = pending;
+    pending = null;
+    if (accept(name)) load(data);
+  }
   reset();
   fit();
   renderAll();
+  window.dispatchEvent(new Event("h871-model"));
+}
+
+let pending = null;
+// Shows a saved setup now when its file is open (true), otherwise when a file is opened.
+function openSaved(data, accept) {
+  if (data?.format !== "h871-motion-1") throw new Error("Không phải cấu hình Motion Simulator.");
+  if (data.model !== state.modelName) { pending = { data, accept }; return false; }
+  pending = null;
+  load(data);
+  reset();
+  save();
+  fit();
+  renderAll();
+  return true;
 }
 
 const draco = new DRACOLoader().setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/");
@@ -372,7 +393,7 @@ $("ms-glb").addEventListener("change", async (e) => {
     const object = isStep ? buildStep(await readStep(data)) : (await loader.parseAsync(data, "")).scene;
     setPlaying(false);
     state.t = 0;
-    if (state.modelName === "demo") state.records = []; // demo operations never carry over to a real model
+    if (state.modelName === "demo" && !state.ownChart) state.records = []; // demo operations never carry over, a chosen chart does
     setModel(object, file.name, isStep ? 1 : 0);
     say("Đã mở " + file.name + " · " + state.nodes.size + " cụm và chi tiết." + (missing.length ? " Thiếu ảnh: " + [...new Set(missing)].join(", ") + "." : ""));
   } catch (err) {
@@ -870,6 +891,7 @@ $("ms-import").addEventListener("change", async (e) => {
 function setRecords(records, label) {
   if (!records.length) { say("Không đọc được công đoạn nào (cần Start và Duration).", true); return; }
   state.records = records;
+  state.ownChart = true;
   state.t = 0;
   reset();
   changed();
@@ -883,11 +905,12 @@ async function listCharts() {
   const client = window.supabase.createClient(cfg.url, cfg.anonKey);
   const { data: session } = await client.auth.getSession();
   if (!session?.session) { pick.options[0].text = "Đăng nhập H871 để chọn Time Chart đã lưu"; return; }
-  const { data, error } = await client.from("project_cycle_time_charts").select("id,title").order("updated_at", { ascending: false });
+  const { data, error } = await client.from("project_cycle_time_charts").select("id,title,project_id").order("updated_at", { ascending: false });
   if (error) { pick.options[0].text = "Không tải được danh sách Time Chart"; return; }
   pick.options[0].text = data.length ? "— chọn Time Chart đã lưu —" : "Chưa có Time Chart nào";
-  data.forEach((c) => pick.append(new Option(c.title, c.id)));
+  data.forEach((c) => { const option = new Option(c.title, c.id); option.dataset.project = c.project_id || ""; pick.append(option); });
   pick.disabled = !data.length;
+  window.dispatchEvent(new Event("h871-charts"));
   pick.addEventListener("change", async () => {
     if (!pick.value) return;
     const res = await client.from("project_cycle_time_charts").select("title,chart_data").eq("id", pick.value).maybeSingle();
@@ -898,6 +921,7 @@ async function listCharts() {
 
 /* ---------- demo cell: door cylinder, pusher, rotary arm ---------- */
 function demo() {
+  state.ownChart = false;
   const root = new THREE.Group();
   const box = (name, size, at, color, parent = root) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshStandardMaterial({ color, metalness: 0.3, roughness: 0.6 }));
@@ -936,6 +960,6 @@ function demo() {
 }
 $("ms-demo").addEventListener("click", demo);
 
-window.H871MotionPage = { state, M, recognise, applyPartCodes, fit, setPlaying, setSolo, renderMechanisms, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f) };
+window.H871MotionPage = { state, M, openSaved, recognise, applyPartCodes, fit, setPlaying, setSolo, renderMechanisms, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f) };
 demo();
 listCharts().catch(() => { $("ms-chart").options[0].text = "Không kết nối được để tải Time Chart"; });
