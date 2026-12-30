@@ -9,7 +9,7 @@ const M = window.H871Motion;
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
-const state = { modelName: "", model: null, nodes: new Map(), pathOf: new Map(), unit: 1, records: [], links: {}, carriedBy: {}, pivots: {}, selected: "", orient: [0, 0, 0, 1], t: 0, playing: false, touched: [] };
+const state = { modelName: "", model: null, nodes: new Map(), pathOf: new Map(), unit: 1, records: [], links: {}, carriedBy: {}, pivots: {}, selected: "", orient: [0, 0, 0, 1], moves: [], t: 0, playing: false, touched: [] };
 
 /* ---------- 3D scene ---------- */
 const host = $("bs-3d");
@@ -62,20 +62,25 @@ const resize = () => {
 new ResizeObserver(resize).observe(host);
 addEventListener("resize", resize);
 
+const HIDDEN = 1; // a layer the camera does not draw; unlike .visible it does not hide children
 function fit() {
-  const box = new THREE.Box3().setFromObject(state.model), size = box.getSize(new THREE.Vector3()).length() || 1, c = box.getCenter(new THREE.Vector3());
-  camera.near = size / 1000;
-  camera.far = size * 20;
-  controls.minDistance = size * 0.08;
-  controls.maxDistance = size * 5;
+  state.model.updateMatrixWorld(true);
+  const all = new THREE.Box3().setFromObject(state.model), seen = new THREE.Box3();
+  state.model.traverse((o) => { if (o.isMesh && o.layers.isEnabled(0)) { o.geometry.computeBoundingBox(); seen.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)); } });
+  const box = seen.isEmpty() ? all : seen;
+  const full = all.getSize(new THREE.Vector3()).length() || 1, size = box.getSize(new THREE.Vector3()).length() || 1, c = box.getCenter(new THREE.Vector3());
+  camera.near = full / 2000;
+  camera.far = full * 20;
+  controls.minDistance = Math.min(full * 0.08, size * 0.5);
+  controls.maxDistance = full * 5;
   goal = null;
   camera.updateProjectionMatrix();
   camera.position.copy(c).add(new THREE.Vector3(0.6, 0.45, 0.75).multiplyScalar(size));
   controls.target.copy(c);
   controls.update();
   axes.visible = true;
-  axes.scale.setScalar(size * 0.15);
-  axes.position.copy(box.min);
+  axes.scale.setScalar(full * 0.15);
+  axes.position.copy(all.min);
 }
 
 /* ---------- model ---------- */
@@ -113,19 +118,12 @@ $("ms-fit").addEventListener("click", () => { if (state.model) fit(); });
 const resetHooks = [];
 const reset = () => resetHooks.forEach((f) => f());
 
-function setModel(object, name, unit) {
-  if (state.model) {
-    scene.remove(state.model);
-    state.model.traverse((o) => { o.geometry?.dispose(); [].concat(o.material || []).forEach((m) => m.dispose()); });
-  }
-  state.model = object;
-  state.modelName = name;
-  state.orient = [0, 0, 0, 1];
-  object.userData.baseQuat = object.quaternion.clone();
+let original = [];
+// Paths (names from the top) identify parts in links and saved setups.
+function index() {
   state.nodes = new Map();
   state.pathOf = new Map();
-  scene.add(object);
-  object.updateMatrixWorld(true);
+  state.model.updateMatrixWorld(true);
   const walk = (node, path) => {
     const used = new Map();
     node.children.forEach((child) => {
@@ -141,7 +139,135 @@ function setModel(object, name, unit) {
       walk(child, p);
     });
   };
-  walk(object, "");
+  walk(state.model, "");
+}
+function resetPose() {
+  state.touched.forEach((node) => { node.matrix.copy(node.userData.home); node.matrix.decompose(node.position, node.quaternion, node.scale); });
+  state.touched = [];
+}
+
+/* ---------- moving parts between assemblies ---------- */
+// Puts one part under another assembly ("" = top) without changing where it sits in space.
+function relocate(from, to) {
+  const node = state.nodes.get(from), target = to ? state.nodes.get(to) : state.model;
+  if (!node || !target || node.parent === target) return false;
+  for (let o = target; o; o = o.parent) if (o === node) return false;
+  state.model.updateMatrixWorld(true);
+  target.attach(node);
+  index();
+  return true;
+}
+function rebuild(moves) {
+  resetPose();
+  original.forEach(({ node, children }) => children.forEach((child) => node.add(child)));
+  original.forEach(({ node, matrix }) => { if (node !== state.model) { node.matrix.copy(matrix); matrix.decompose(node.position, node.quaternion, node.scale); } });
+  index();
+  state.moves = moves.filter((m) => relocate(m.node, m.to));
+}
+// Links, pivots and open branches follow their parts to the new paths.
+function keepPaths(change) {
+  const nodeAt = new Map(state.nodes);
+  const result = change();
+  const next = (path) => state.pathOf.get(nodeAt.get(path)) || path;
+  const rekey = (object, value = (v) => v) => Object.fromEntries(Object.entries(object).map(([k, v]) => [next(k), value(v)]));
+  Object.values(state.links).forEach((link) => { if (link.node) link.node = next(link.node); });
+  state.carriedBy = rekey(state.carriedBy, next);
+  state.pivots = rekey(state.pivots);
+  state.selected = state.selected ? next(state.selected) : "";
+  open = new Set([...open].map(next));
+  return result;
+}
+function afterMove(text) {
+  if (state.selected) reveal(state.selected);
+  $("ms-hits").textContent = "";
+  renderTree();
+  changed();
+  say(text);
+}
+function movePart(from, to) {
+  const name = from.split("/").pop();
+  resetPose();
+  const done = keepPaths(() => { const ok = relocate(from, to); if (ok) state.moves.push({ node: from, to }); return ok; });
+  if (!done) { say("Không chuyển được vào vị trí này.", true); return; }
+  if (to) open.add(state.pathOf.get(state.nodes.get(to)) || to);
+  afterMove("Đã chuyển " + name + " vào " + (to ? to.split("/").pop() : "cấp trên cùng") + ".");
+}
+$("ms-undo-move").addEventListener("click", () => {
+  if (!state.moves.length) { say("Chưa có lần chuyển nào để hoàn tác."); return; }
+  keepPaths(() => rebuild(state.moves.slice(0, -1)));
+  afterMove("Đã hoàn tác lần chuyển cuối.");
+});
+
+/* ---------- show / hide ---------- */
+function meshesOf(path) {
+  const out = [];
+  (path ? state.nodes.get(path) : state.model)?.traverse((o) => { if (o.isMesh) out.push(o); });
+  return out;
+}
+const show = (meshes, on) => meshes.forEach((o) => o.layers.set(on ? 0 : HIDDEN));
+function setVisible(path, on) { show(meshesOf(path), on); renderTree(); showSelection(); }
+function isolate(path) { show(meshesOf(""), false); setVisible(path, true); fit(); }
+$("ms-show-all").addEventListener("click", () => { if (state.model) { setVisible("", true); fit(); } });
+$("ms-hide-all").addEventListener("click", () => { if (state.model) setVisible("", false); });
+
+/* ---------- right-click menu of the tree ---------- */
+let cut = "";
+const menu = $("ms-menu");
+const closeMenu = () => { menu.hidden = true; };
+function openMenu(path, x, y) {
+  const name = path.split("/").pop();
+  menu.textContent = "";
+  const item = (text, run, disabled) => {
+    const b = el("button", "", text);
+    b.type = "button";
+    b.disabled = !!disabled;
+    b.onclick = () => { closeMenu(); run(); };
+    menu.append(b);
+  };
+  menu.append(el("strong", "", name));
+  item("Chỉ hiện chi tiết này", () => isolate(path));
+  item("Hiện thêm chi tiết này", () => setVisible(path, true));
+  item("Ẩn chi tiết này", () => setVisible(path, false));
+  item("Hiện tất cả", () => $("ms-show-all").click());
+  item("Ẩn tất cả", () => $("ms-hide-all").click());
+  item("Cắt để chuyển cụm", () => { cut = path; say("Đã cắt " + name + ". Chuột phải vào cụm đích và chọn Dán."); });
+  item("Dán vào cụm này", () => { const from = cut; cut = ""; movePart(from, path); }, !cut || !state.nodes.has(cut));
+  item("Chuyển ra cấp trên cùng", () => movePart(path, ""), !path.includes("/"));
+  menu.hidden = false;
+  menu.style.left = Math.max(8, Math.min(x, innerWidth - menu.offsetWidth - 8)) + "px";
+  menu.style.top = Math.max(8, Math.min(y, innerHeight - menu.offsetHeight - 8)) + "px";
+  menu.querySelector("button")?.focus();
+}
+addEventListener("pointerdown", (e) => { if (!menu.contains(e.target)) closeMenu(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+addEventListener("scroll", closeMenu, true);
+
+/* ---------- drag and drop in the tree ---------- */
+let dragged = "";
+function dropTarget(element, path) {
+  const allowed = () => dragged && dragged !== path && !(path + "/").startsWith(dragged + "/") && parentOf(dragged) !== path;
+  element.addEventListener("dragover", (e) => { if (!allowed()) return; e.preventDefault(); e.stopPropagation(); element.classList.add("drop"); });
+  element.addEventListener("dragleave", () => element.classList.remove("drop"));
+  element.addEventListener("drop", (e) => { e.preventDefault(); e.stopPropagation(); element.classList.remove("drop"); if (!allowed()) return; const from = dragged; dragged = ""; movePart(from, path); });
+}
+dropTarget($("ms-drop-top"), "");
+
+function setModel(object, name, unit) {
+  if (state.model) {
+    scene.remove(state.model);
+    state.model.traverse((o) => { o.geometry?.dispose(); [].concat(o.material || []).forEach((m) => m.dispose()); });
+  }
+  state.model = object;
+  state.modelName = name;
+  state.orient = [0, 0, 0, 1];
+  object.userData.baseQuat = object.quaternion.clone();
+  state.moves = [];
+  scene.add(object);
+  object.updateMatrixWorld(true);
+  // Remembered so that moves made in the tree can be undone.
+  original = [];
+  object.traverse((o) => original.push({ node: o, children: [...o.children], matrix: o.matrix.clone() }));
+  index();
   open = state.nodes.size <= 80 ? branches() : new Set();
   if (!open.size) {
     let paths = [...state.nodes.keys()].filter((p) => !p.includes("/"));
@@ -433,7 +559,21 @@ function renderTree() {
     name.dataset.path = path;
     name.title = parts.join(" › ");
     name.onclick = () => select(path);
-    row.append(toggle, name);
+    const eye = el("input");
+    eye.type = "checkbox";
+    const meshes = meshesOf(path), visible = meshes.filter((o) => o.layers.isEnabled(0)).length;
+    eye.checked = !meshes.length || visible === meshes.length;
+    eye.indeterminate = visible > 0 && visible < meshes.length;
+    eye.disabled = !meshes.length;
+    eye.title = "Hiện / ẩn";
+    eye.setAttribute("aria-label", "Hiện hoặc ẩn " + parts.at(-1));
+    eye.onchange = () => setVisible(path, eye.checked);
+    name.draggable = true;
+    name.addEventListener("dragstart", (e) => { dragged = path; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", parts.at(-1)); });
+    name.addEventListener("dragend", () => { dragged = ""; });
+    dropTarget(name, path);
+    row.addEventListener("contextmenu", (e) => { e.preventDefault(); openMenu(path, e.clientX || row.getBoundingClientRect().left, e.clientY || row.getBoundingClientRect().bottom); });
+    row.append(toggle, eye, name);
     box.append(row);
   }
   box.scrollTop = top;
@@ -497,7 +637,7 @@ function changed() { save(); renderSelected(); renderOps(); renderChecks(); appl
 function say(text, bad) { const m = $("ms-message"); m.textContent = text; m.classList.toggle("ms-error", !!bad); }
 
 /* ---------- save / load ---------- */
-const config = () => ({ format: "h871-motion-1", model: state.modelName, unit: state.unit, records: state.records, links: state.links, carriedBy: state.carriedBy, pivots: state.pivots, orient: state.orient });
+const config = () => ({ format: "h871-motion-1", model: state.modelName, unit: state.unit, records: state.records, links: state.links, carriedBy: state.carriedBy, pivots: state.pivots, orient: state.orient, moves: state.moves });
 const storeKey = () => "h871-motion:" + state.modelName;
 function save() { try { localStorage.setItem(storeKey(), JSON.stringify(config())); } catch { /* storage full or blocked */ } }
 function load(data) {
@@ -506,7 +646,10 @@ function load(data) {
   state.unit = data.unit || state.unit;
   $("ms-unit").value = String(state.unit);
   state.orient = Array.isArray(data.orient) && data.orient.length === 4 && data.orient.every(Number.isFinite) ? data.orient : [0, 0, 0, 1];
-  if (state.model) applyOrient();
+  if (state.model) {
+    rebuild(Array.isArray(data.moves) ? data.moves.filter((m) => m && typeof m.node === "string" && typeof m.to === "string") : []);
+    applyOrient();
+  }
 }
 function restore() {
   try {
@@ -602,6 +745,6 @@ function demo() {
 }
 $("ms-demo").addEventListener("click", demo);
 
-window.H871MotionPage = { state, M, fit, applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f) };
+window.H871MotionPage = { state, M, fit, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f) };
 demo();
 listCharts().catch(() => { $("ms-chart").options[0].text = "Không kết nối được để tải Time Chart"; });
