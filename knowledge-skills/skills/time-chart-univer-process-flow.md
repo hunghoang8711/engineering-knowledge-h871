@@ -151,3 +151,9 @@ Build and maintain an editable cycle-time tool where spreadsheet data is the sou
 - The Process Flow editor's own AND-gate behavior is a separate feature and remains part of the existing flow editor. Do not remove or conflate it with the rejected Time Chart overlay experiment.
 - Browser visual QA is mandatory; JavaScript syntax checks alone are insufficient. Record the exact workbook case, screenshots, expected route, actual route and commit.
 
+
+## AI column detection (2026-12-30)
+- `frontend/tools/column-detect.js` holds header matching and the AI client; `ai-suggest-flow` task `columns` (`columns.ts`) reads at most 40 rows.
+- After an XLSX import the AI answer is applied only when no mapping existed, none was edited meanwhile and there are no warnings; otherwise the user confirms.
+- Imported formulas keep Excel's cached result; a formula string without a value is never read as a number.
+- Deploy: workflow "H871 deploy Supabase Edge Functions", target `ai-suggest-flow`. Verified only with a stubbed Univer/AI browser test.

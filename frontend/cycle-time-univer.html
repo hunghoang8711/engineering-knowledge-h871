@@ -12,6 +12,7 @@
 <script src="./tools/time-chart-view.js?v=20261228-route1"></script>
 <script src="./tools/flow-layout.js?v=20261228-route1"></script>
 <script src="./tools/flow-ai.js?v=20261228-cat1"></script>
+<script src="./tools/column-detect.js?v=20261230-ai1"></script>
 <style>
 html,body{min-height:100%;} .uv-page{display:grid;gap:16px;min-width:0}.uv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}.uv-actions{display:flex;gap:8px;flex-wrap:wrap}.uv-btn{border:1px solid #38516b;border-radius:8px;background:#16283d;color:#dceafa;padding:9px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.uv-btn.primary{background:#0e5368;border-color:#16758b;color:#e5fbff}.uv-panel{padding:16px;border:1px solid #293f56;border-radius:13px;background:#101d2e;min-width:0}.uv-panel h2{font-size:15px;margin:0 0 8px;color:#edf6ff}.uv-note{font-size:11px;color:#9fb3c9;line-height:1.6;margin:6px 0}.uv-status{font-size:12px;color:#9fb3c9;min-height:20px}.uv-status.error{color:#fca5a5}.uv-editor-shell{height:680px;min-height:520px;overflow:hidden;border:1px solid #38516b;border-radius:10px;background:#fff}.uv-editor-shell #app{height:100%;width:100%}.uv-checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.uv-check{padding:12px;border:1px solid #2c4259;border-radius:9px;background:#0c1929}.uv-check strong{display:block;color:#e7f4ff;font-size:12px}.uv-check span{display:block;color:#9fb3c9;font-size:11px;margin-top:5px;line-height:1.5}.uv-callout{border-left:3px solid #d49a42;padding:8px 12px;background:#292315;border-radius:5px;color:#f4d9a4;font-size:11px;line-height:1.6}.tc-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.tc-summary{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.tc-stat{padding:9px 12px;border:1px solid #2c4259;border-radius:8px;background:#0c1929;color:#dceafa;font-size:12px}.tc-stat strong{display:block;font-size:16px;color:#fff;margin-bottom:2px}.tc-chart{display:grid;gap:8px;overflow-x:auto}.tc-axis,.tc-row{display:grid;grid-template-columns:minmax(150px,220px) minmax(280px,1fr) 90px;gap:10px;align-items:center;min-width:560px}.tc-axis{font-size:10px;color:#9fb3c9;padding-bottom:5px;border-bottom:1px solid #38516b}.tc-axis-track{display:flex;justify-content:space-between}.tc-label{min-width:0}.tc-label strong{display:block;color:#e7f4ff;font-size:12px;overflow-wrap:anywhere}.tc-label span{display:block;color:#91a8c1;font-size:10px;margin-top:3px;overflow-wrap:anywhere}.tc-track{height:26px;position:relative;border-radius:5px;background:repeating-linear-gradient(90deg,#1b2b40 0,#1b2b40 calc(10% - 1px),#30435b calc(10% - 1px),#30435b 10%);overflow:hidden}.tc-bar{position:absolute;top:3px;height:20px;min-width:3px;border-radius:4px;display:flex;align-items:center;justify-content:center;padding:0 5px;box-sizing:border-box;color:#07111e;font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden}.tc-duration{text-align:right;color:#cbd5e1;font-size:11px;font-variant-numeric:tabular-nums}.tc-cluster-colors{border-top:1px solid #293f56;margin-top:18px;padding-top:14px;display:grid;gap:10px}.tc-cluster-colors h3,.tc-cluster-filters h3{font-size:13px;color:#edf6ff;margin:0}.tc-color-grid{display:flex;gap:9px;flex-wrap:wrap}.tc-color-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #2c4259;border-radius:8px;background:#0c1929;color:#dceafa;font-size:11px}.tc-color-item input[type=color]{width:30px;height:26px;padding:1px;border:1px solid #52677e;border-radius:5px;background:transparent;cursor:pointer}.tc-cluster-filters{border:1px solid #293f56;border-radius:9px;margin:12px 0;padding:12px;display:grid;gap:10px;background:#0c1929}.tc-filter-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.tc-filter-actions{display:flex;gap:6px;flex-wrap:wrap}.tc-filter-actions button{border:1px solid #38516b;border-radius:6px;background:#16283d;color:#cfe1f3;padding:5px 9px;font:inherit;font-size:10px;cursor:pointer}.tc-filter-grid{display:flex;gap:8px;flex-wrap:wrap}.tc-filter-item{display:flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #2c4259;border-radius:7px;background:#101d2e;color:#dceafa;font-size:11px;cursor:pointer}.tc-filter-item input{accent-color:#38bdf8;margin:0}.tc-empty{padding:18px;border:1px dashed #38516b;border-radius:9px;color:#9fb3c9;font-size:12px;line-height:1.6}.tc-mapping-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.tc-map-field{display:grid;gap:6px;min-width:0}.tc-map-field label{font-size:11px;color:#cbd5e1;font-weight:700}.tc-map-field input{width:100%;box-sizing:border-box;background:#091321;border:1px solid #38516b;border-radius:7px;padding:9px 10px;color:#e5edf7;font:12px inherit}.tc-map-field small{font-size:10px;color:#91a8c1}.tc-map-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}@media(max-width:760px){.tc-mapping-grid{grid-template-columns:1fr 1fr}}
 .tc-label{position:relative;padding-right:22px}.tc-cycle-menu-wrap{position:absolute;top:-3px;right:-2px;z-index:12}.tc-cycle-menu-toggle{width:20px;height:22px;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:5px;background:transparent;color:#9fb3c9;font-size:17px;line-height:1;cursor:pointer}.tc-cycle-menu-toggle{transition:background .14s ease,border-color .14s ease,color .14s ease,box-shadow .14s ease}.tc-cycle-menu-toggle[aria-expanded="true"]{background:#20344b;border-color:#52677e;color:#f1f5f9;box-shadow:0 0 0 2px rgba(148,163,184,.12);outline:none}.tc-cycle-menu{position:absolute;top:24px;right:0;min-width:158px;padding:4px;border:1px solid #52677e;border-radius:7px;background:#101d2e;box-shadow:0 8px 22px rgba(0,0,0,.35);z-index:20}.tc-cycle-menu[hidden]{display:none}.tc-cycle-menu button{display:block;width:100%;padding:7px 9px;border:0;border-radius:4px;background:transparent;color:#dceafa;text-align:left;font:inherit;font-size:10px;white-space:nowrap;cursor:pointer}.tc-cycle-menu button:hover:not(:disabled){background:#263b52}.tc-cycle-menu button:disabled{color:#64748b;cursor:not-allowed}.tc-row{position:relative}.tc-row.cycle-range-highlight-row:before{content:'';position:absolute;left:0;top:1px;bottom:1px;width:var(--cycle-bridge-width,0px);background:rgba(203,213,225,.10);border-top:1px solid rgba(203,213,225,.22);border-bottom:1px solid rgba(203,213,225,.22);pointer-events:none;z-index:0}.tc-row.cycle-range-highlight-row>*{position:relative;z-index:1}.tc-cycle-l-vertical{position:absolute;width:1px;background:rgba(203,213,225,.72);box-shadow:0 0 0 1px rgba(203,213,225,.08);pointer-events:none;z-index:4}.tc-row.cycle-end-row .tc-label{border-right:1px solid rgba(203,213,225,.2)}
@@ -175,7 +176,8 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
 <div class="tc-map-field"><label for="range-end">End Time</label><input id="range-end" placeholder="E2:E15"><small>Calculated from Start + Duration if blank.</small></div>
 <div class="tc-map-field"><label for="range-remark">Remark (Optional)</label><input id="range-remark" placeholder="F2:F15"><small>Reserved for optional notes.</small></div>
 </div>
-<div class="tc-map-actions"><button class="uv-btn" id="auto-detect-ranges">Auto-detect headers</button><button class="uv-btn primary" id="apply-data-ranges">Apply ranges &amp; build chart</button></div>
+<div class="tc-ai-panel" id="ai-columns-panel" hidden></div>
+<div class="tc-map-actions"><button class="uv-btn" id="ai-detect-columns">✨ AI xác định cột</button><button class="uv-btn" id="auto-detect-ranges">Auto-detect headers</button><button class="uv-btn primary" id="apply-data-ranges">Apply ranges &amp; build chart</button></div>
 <p class="uv-status" id="range-status" role="status" aria-live="polite">Enter ranges such as A2:A15. Ranges are stored with this chart when you save the project.</p>
 </section>
 <section class="uv-panel" id="time-chart-panel">
@@ -568,7 +570,11 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
       if(masterFormula) formula=shiftFormulaReferences(masterFormula,cell.row-master.row,cell.col-master.col);
     }
     if(!formula && v.arrayFormula) formula=typeof v.arrayFormula==='string'?v.arrayFormula:String(v.arrayFormula.formula||'');
-    if(formula) return '='+String(formula).replace(/^=/,'');
+    if(formula) {
+      const cached={f:'='+String(formula).replace(/^=/,'')};
+      if(['number','string','boolean'].includes(typeof v.result)) cached.v=v.result;
+      return cached;
+    }
     if(v.result!==undefined) return v.result;
     if(v.text!==undefined) return v.text;
     if(v.richText) return v.richText.map(part=>part.text||'').join('');
@@ -580,11 +586,14 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     const select=document.getElementById('import-sheet');select.innerHTML='';
     wb.worksheets.forEach((sheet,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=sheet.name;select.appendChild(option);});
     select.value='0';pendingExcelSheet=wb.worksheets[0];
-    document.getElementById('import-range-input').value='';
-    document.getElementById('import-preview').textContent='Enter ranges such as A1:C7; D7:E10, then import.';
-    document.getElementById('confirm-import-ranges').disabled=true;
+    fillUsedRange();
     document.getElementById('import-dialog').hidden=false;
     document.getElementById('import-range-input').focus();
+  }
+  function fillUsedRange() {
+    const sheet=pendingExcelSheet,input=document.getElementById('import-range-input');
+    input.value=sheet&&sheet.rowCount&&sheet.columnCount?'A1:'+columnName(Math.min(sheet.columnCount,100)-1)+Math.min(sheet.rowCount,2000):'';
+    previewImportRanges();
   }
   function getImportRanges() {
     if(!pendingExcelSheet) throw new Error('Choose an Excel worksheet first.');
@@ -632,6 +641,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     makeWorkbook(matrix,title);
     setRangeInputs(savedRangeConfig);
     clusterColors=savedClusterColors;
+    document.getElementById('ai-columns-panel').hidden=true;
     if(!hasSavedRangeConfig) { try{detectDataRanges();}catch(_){} }
     try{renderTimeChart();}catch(error){
       document.getElementById('time-chart-output').innerHTML='<div class="tc-empty">Spreadsheet imported. Review the preserved source ranges below, then apply them to rebuild the chart.</div>';
@@ -641,6 +651,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     document.getElementById('import-dialog').hidden=true;
     setStatus('Imported '+importedCount+' region(s) from "'+sheetName+'". Original Excel row/column positions were preserved. Review and Save to project.');
     pendingExcelWorkbook=null;pendingExcelSheet=null;
+    aiDetectColumns(!hasSavedRangeConfig);
   }
   async function importXlsx(file) {
     if(!window.ExcelJS) throw new Error('ExcelJS did not load.');
@@ -677,7 +688,10 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
   function numericCell(value) {
     if (value === null || value === undefined || value === '') return null;
     if (typeof value === 'number' && Number.isFinite(value)) return value;
-    const n = Number.parseFloat(String(value).trim().replace(',', '.').replace(/[^0-9.+-]/g,''));
+    let text = String(value).trim();
+    if (text.startsWith('=')) return null;
+    if (/\d\.\d{3},\d/.test(text)) text = text.replace(/\./g,'');
+    const n = Number.parseFloat(text.replace(',', '.').replace(/[^0-9.+-]/g,''));
     return Number.isFinite(n) ? n : null;
   }
   const rangeFieldIds = {cluster:'range-cluster',operation:'range-operation',start:'range-start',duration:'range-duration',end:'range-end',remark:'range-remark'};
@@ -718,29 +732,48 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
   function detectDataRanges() {
     if(!workbook) throw new Error('Worksheet is not ready.');
     const matrix=snapshotToRows(workbook.save());
-    if(!matrix.length) throw new Error('The worksheet is empty.');
-    const norm=v=>String(v??'').trim().toLowerCase().replace(/[\s_()-]+/g,'');
-    const headers=matrix[0].map(norm);
-    const find=(patterns)=>headers.findIndex(h=>patterns.some(p=>p.test(h)));
-    const cols={
-      cluster:find([/^(mechanism|cluster|equipment|actuator|device|resource|station|cơcấu|cụm|thiếtbị)$/]),
-      operation:find([/^(operation|activity|description|process|step|task|hoạtđộng|côngđoạn|môtả)$/]),
-      start:find([/^(start|starttime|begin|begintime|startsec|startseconds|starts|starttimes|thờigianbắtđầu|bắtđầu)$/]),
-      duration:find([/^(duration|durations|time|cycletime|operationtime|durationsec|durationseconds|thờigianhoạtđộng)$/]),
-      end:find([/^(end|endtime|finish|finishtime|endsec|endseconds|ends|endtimes|thờigiankếtthúc|kếtthúc)$/]),
-      remark:find([/^(remark|note|comment|ghichu)$/])
-    };
-    const last=Math.max(2,matrix.length);
-    const make=(col)=>col>=0&&col<matrix[0].length?columnName(col)+'2:'+columnName(col)+last:'';
-    const config={};Object.entries(cols).forEach(([key,col])=>config[key]=make(col));
+    const found=H871ColumnDetect.byHeader(matrix);
+    if(!found) throw new Error('Không nhận ra tiêu đề cột. Hãy dùng “AI xác định cột” hoặc nhập vùng ô thủ công.');
+    const config=H871ColumnDetect.toRanges(matrix,found.columns,found.headerRow+1,numericCell);
     setRangeInputs(config);
-    document.getElementById('range-status').textContent='Suggested ranges detected from the header row. Review them before building the chart.';
+    document.getElementById('range-status').textContent='Suggested ranges detected from header row '+(found.headerRow+1)+'. Review them before building the chart.';
     return config;
+  }
+  // Only the newest request may write its answer; a new import or reload cancels older ones.
+  let aiColumnsRun=0;
+  async function aiDetectColumns(autoApply) {
+    const panel=document.getElementById('ai-columns-panel'),button=document.getElementById('ai-detect-columns');
+    const run=++aiColumnsRun,source=workbook;
+    const message=text=>{panel.hidden=false;panel.replaceChildren(Object.assign(document.createElement('p'),{className:'tc-logic-help',textContent:text}));};
+    if(!source) return message('Spreadsheet chưa sẵn sàng.');
+    if(!supa) return message('Chưa kết nối Supabase hoặc chưa đăng nhập.');
+    const before=JSON.stringify(getRangeConfigFromInputs());
+    button.disabled=true;message('AI đang xác định các cột…');
+    try {
+      const result=await H871ColumnDetect.askAi(supa,snapshotToRows(source.save()),numericCell);
+      if(run!==aiColumnsRun||source!==workbook) return;
+      const summary=H871ColumnDetect.FIELDS.map(f=>H871ColumnDetect.LABELS[f]+': '+(result.ranges[f]||'không có')).join(' · ')+'.';
+      const apply=()=>{
+        setRangeInputs(result.ranges);
+        const lines=['AI đã điền các cột. '+summary,result.note,...result.warnings,'Hãy kiểm tra rồi bấm Save to project.'];
+        try{simulationResult=null;renderCycleSimulation(null);renderTimeChart();}
+        catch(error){lines.push('Chưa dựng được Time Chart: '+error.message);}
+        message(lines.filter(Boolean).join(' '));
+      };
+      // Never replace a mapping silently: ask when one existed or was edited meanwhile.
+      if(autoApply&&!result.warnings.length&&JSON.stringify(getRangeConfigFromInputs())===before) return apply();
+      message(['AI đề xuất: '+summary,result.note,...result.warnings].filter(Boolean).join(' '));
+      const ok=Object.assign(document.createElement('button'),{type:'button',className:'uv-btn primary',textContent:'Áp dụng đề xuất'});
+      ok.addEventListener('click',()=>{if(source===workbook)apply();else message('Worksheet đã thay đổi, hãy chạy lại AI.');});
+      panel.append(ok);
+    } catch(error) {
+      if(run===aiColumnsRun) message('AI chưa xác định được cột: '+error.message+' Bạn vẫn có thể dùng Auto-detect headers hoặc nhập tay.');
+    } finally { if(run===aiColumnsRun) button.disabled=false; }
   }
   function columnLettersToIndex(letters){return String(letters||'').toUpperCase().split('').reduce((n,ch)=>n*26+ch.charCodeAt(0)-64,0)-1;}
   function parseFormulaCellReferences(formula){
     const refs=[];const text=String(formula||'').replace(/^=/,'');
-    const re=/(?:'((?:[^']|'')+)'|([A-Za-z_][A-Za-z0-9_. ]*))?!?\$?([A-Z]{1,3})\$?(\d+)/g;
+    const re=/(?:(?:'((?:[^']|'')+)'|([A-Za-z_][A-Za-z0-9_. ]*))!)?\$?([A-Z]{1,3})\$?(\d+)/g;
     let match;while((match=re.exec(text))!==null){refs.push({sheet:match[1]?(match[1].replace(/''/g,"'").trim()):(match[2]||'').trim(),col:columnLettersToIndex(match[3]),row:Number(match[4])-1});}
     return refs;
   }
@@ -1515,6 +1548,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
     bindWorksheetAutoRefresh();
   }
   document.getElementById('auto-detect-ranges').addEventListener('click',()=>{if(!workbook){setStatus('Spreadsheet is not ready. Resolve the Univer initialization error first.',true);return;}try{detectDataRanges();}catch(error){document.getElementById('range-status').textContent=error.message;setStatus('Could not detect ranges: '+error.message,true);}});
+  document.getElementById('ai-detect-columns').addEventListener('click',()=>aiDetectColumns(false));
   document.getElementById('apply-data-ranges').addEventListener('click',()=>{if(!workbook){setStatus('Spreadsheet is not ready. Resolve the Univer initialization error first.',true);return;}try{dataRangeConfig=getRangeConfigFromInputs();simulationResult=null;renderCycleSimulation(null);renderTimeChart();}catch(error){document.getElementById('range-status').textContent=error.message;setStatus('Could not build Time Chart: '+error.message,true);}});
   const chartOutput=document.getElementById('time-chart-output');
   chartOutput.addEventListener('click',event=>{
@@ -1676,7 +1710,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
   });
   document.getElementById('import-range-input').addEventListener('input',previewImportRanges);
   document.getElementById('import-range-input').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();if(!document.getElementById('confirm-import-ranges').disabled)document.getElementById('confirm-import-ranges').click();}});
-  document.getElementById('import-sheet').addEventListener('change',event=>{pendingExcelSheet=pendingExcelWorkbook?.worksheets[Number(event.target.value)]||null;previewImportRanges();});
+  document.getElementById('import-sheet').addEventListener('change',event=>{pendingExcelSheet=pendingExcelWorkbook?.worksheets[Number(event.target.value)]||null;fillUsedRange();});
   const closeImportDialog=()=>{document.getElementById('import-dialog').hidden=true;pendingExcelWorkbook=null;pendingExcelSheet=null;selectedImportRanges=[];};
   document.getElementById('cancel-import').addEventListener('click',closeImportDialog);
   document.getElementById('cancel-import-bottom').addEventListener('click',closeImportDialog);
