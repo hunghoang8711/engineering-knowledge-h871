@@ -61,7 +61,7 @@ function snapshots(picked, id) {
     return chain.reduce((o, i) => o.children[i], model);
   };
   const grey = new THREE.MeshStandardMaterial({ color: 0x9ca3af });
-  model.traverse((o) => { if (o.isMesh) o.material = grey; });
+  model.traverse((o) => { o.layers.set(0); if (o.isMesh) o.material = grey; });
   // Shallow first, so a child colour overrides its parent.
   chosen.map((p, i) => [p, i]).sort((a, b) => a[0].depth - b[0].depth).forEach(([p, i]) => {
     const mat = new THREE.MeshStandardMaterial({ color: COLORS[i][1] });
@@ -107,7 +107,7 @@ async function ask(message) {
     const shots = $("ms-images").checked ? snapshots(picked, id) : { images: [], legend: "" };
     const current = state.records.map((r, op) => ({ op, link: state.links[r.key] })).filter((x) => x.link && id.has(x.link.node))
       .map((x) => ({ op: x.op, part: id.get(x.link.node), type: x.link.type, axis: x.link.axis, value: x.link.value }));
-    const records = state.records, model = state.modelName, orient = String(state.orient);
+    const records = state.records, model = state.modelName, orient = page.layoutKey();
     const { data, error } = await client.functions.invoke("ai-motion", {
       body: {
         modelName: model, message, parts, current, history, conceptText: concept.text, pdfBase64: concept.pdf, ...shots,
@@ -121,7 +121,7 @@ async function ask(message) {
       throw new Error(detail || "Không gọi được hàm ai-motion (có thể chưa được deploy).");
     }
     wait.remove();
-    if (records !== state.records || model !== state.modelName || orient !== String(state.orient)) return bubble("ai", "Dữ liệu đã đổi trong lúc chờ, hãy hỏi lại.");
+    if (records !== state.records || model !== state.modelName || orient !== page.layoutKey()) return bubble("ai", "Dữ liệu đã đổi trong lúc chờ, hãy hỏi lại.");
     history.push({ role: "user", text: message || "Đề xuất liên kết" }, { role: "ai", text: [data.reply, ...data.questions].join("\n") });
     history = history.slice(-8);
     showAnswer(data, picked, records);
@@ -135,7 +135,7 @@ async function ask(message) {
 
 const BASIS = { document: "theo tài liệu", lesson: "theo kinh nghiệm", name: "theo tên cụm", guess: "suy đoán" };
 function showAnswer(data, picked, records) {
-  const orient = String(state.orient);
+  const orient = page.layoutKey();
   const box = bubble("ai", data.reply || "Đã xem xong.");
   if (data.questions.length) {
     const list = el("ol");
@@ -155,7 +155,7 @@ function showAnswer(data, picked, records) {
       return { check, c, r, path };
     });
     box.append(button("Áp dụng mục đã chọn", () => {
-      if (orient !== String(state.orient)) return bubble("ai", "Mô hình đã được xoay, hãy hỏi lại để có đề xuất đúng trục.");
+      if (orient !== page.layoutKey()) return bubble("ai", "Mô hình đã được xoay hoặc đổi cụm, hãy hỏi lại.");
       if (records !== state.records) return bubble("ai", "Time Chart đã đổi, đề xuất này không còn dùng được.");
       undo = JSON.stringify([state.links, state.carriedBy]);
       rows.filter((x) => x.check.checked).forEach(({ c, r, path }) => {
@@ -273,11 +273,11 @@ $("ms-collide").addEventListener("click", async () => {
   state.playing = false;
   $("bs-play").textContent = "Play (chạy)";
   out.textContent = "Đang rà…";
-  const snapshot = JSON.stringify([state.modelName, state.links, state.carriedBy, state.pivots, state.unit, state.orient]);
+  const snapshot = JSON.stringify([state.modelName, state.links, state.carriedBy, state.pivots, state.unit, state.orient, state.moves]);
   try {
     const { hits, skipped } = await findInterference(page, { onProgress: (p) => { out.textContent = "Đang rà… " + Math.round(p * 100) + "%"; } });
     out.textContent = "";
-    if (snapshot !== JSON.stringify([state.modelName, state.links, state.carriedBy, state.pivots, state.unit, state.orient])) { out.textContent = "Cấu hình đã đổi, hãy rà lại."; return; }
+    if (snapshot !== JSON.stringify([state.modelName, state.links, state.carriedBy, state.pivots, state.unit, state.orient, state.moves])) { out.textContent = "Cấu hình đã đổi, hãy rà lại."; return; }
     findings = hits.map((h) => "Nghi va chạm: " + leaf(h.a) + " với " + leaf(h.b) + " tại " + h.t.toFixed(2) + " s");
     if (!hits.length) out.append(el("p", "ms-ok", "Không thấy bề mặt nào bắt đầu giao nhau ở các mốc đã lấy mẫu."));
     hits.forEach((h, i) => {
