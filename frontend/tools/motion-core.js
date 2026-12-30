@@ -191,7 +191,49 @@
     return { links: out, filled };
   }
 
-  const api = { pairOperations, completePairs, turnSetup, recordsFromChart, recordsFromText, withKeys, cycleTime, poseAt, checks, carryChain };
+  // One group per moving part of a mechanism, so it can be corrected in one go.
+  function groupsOf(records, links) {
+    const map = new Map();
+    records.forEach((r) => {
+      const link = links[r.key];
+      if (!moving(link)) return;
+      const id = r.mechanism + "|" + link.node + "|" + link.type;
+      if (!map.has(id)) map.set(id, { mechanism: r.mechanism, node: link.node, type: link.type, keys: [] });
+      map.get(id).keys.push(r.key);
+    });
+    return [...map.values()].map((g) => {
+      const axes = new Set(g.keys.map((k) => links[k].axis)), sizes = new Set(g.keys.map((k) => Math.abs(num(links[k].value) || 0)));
+      return { ...g, axis: axes.size === 1 ? [...axes][0] : "", stroke: sizes.size === 1 ? [...sizes][0] : null };
+    });
+  }
+  // A manual correction: the value is no longer an estimate and needs confirming again.
+  function correct(links, keys, change) {
+    const out = { ...links };
+    keys.forEach((k) => {
+      const next = { ...out[k], ...change(out[k]) };
+      delete next.confirmed;
+      out[k] = next;
+    });
+    return out;
+  }
+  const reverse = (links, keys) => correct(links, keys, (l) => ({ value: -(num(l.value) || 0) }));
+  const setAxis = (links, keys, axis) => correct(links, keys, () => ({ axis }));
+  const setStroke = (links, keys, size) => correct(links, keys, (l) => ({ value: (num(l.value) < 0 ? -1 : 1) * Math.abs(size), estimated: false }));
+  // After some operations changed, bring their partner (go or return) in line with them.
+  function mirrorPartners(records, links, changed, keepConfirmed) {
+    const out = { ...links }, filled = [];
+    pairOperations(records).forEach(([go, back]) => {
+      if (changed.has(go) === changed.has(back)) return;
+      const from = changed.has(go) ? go : back, to = from === go ? back : go;
+      if (!moving(out[from]) || (keepConfirmed && out[to]?.confirmed)) return;
+      out[to] = { ...out[from], value: -(num(out[from].value) || 0) };
+      delete out[to].confirmed;
+      filled.push(to);
+    });
+    return { links: out, filled };
+  }
+
+  const api = { groupsOf, reverse, setAxis, setStroke, mirrorPartners, pairOperations, completePairs, turnSetup, recordsFromChart, recordsFromText, withKeys, cycleTime, poseAt, checks, carryChain };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.H871Motion = api;
 })(typeof window !== "undefined" ? window : globalThis);
