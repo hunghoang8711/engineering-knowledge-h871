@@ -26,3 +26,9 @@ assert.strictEqual(P.match("Carriage", box([195, 0, 0], [260, 40, 40]), "move", 
 assert.strictEqual(P.match("Flap", box([4, 0, 0], [80, 5, 5]), "rotate", parts)[0].path, "Hinge_shaft");
 assert.strictEqual(P.match("Far", box([900, 900, 900], [901, 901, 901]), "move", parts).length, 0);
 console.log("motion-parts: all checks passed");
+assert.deepStrictEqual(read("ACE20X15SB"), ["cylinder", 20, 15]);
+assert.deepStrictEqual(["HRQ50", "HFZ32", "MHZ2-16D"].map((n) => [P.readName(n).kind, P.readName(n).size]), [["rotary", 50], ["gripper", 32], ["gripper", 16]]);
+assert.strictEqual(P.readName("TRUC-DO"), null);
+assert.strictEqual(P.readName("Trục dẫn hướng").kind, "guide");
+assert.strictEqual(P.readName("TRUC").kind, "shaft");
+console.log("motion-parts: field checks passed");

@@ -4,7 +4,16 @@
   "use strict";
   const WANTED = /#(\d+)\s*=\s*(PRODUCT_DEFINITION_FORMATION_WITH_SPECIFIED_SOURCE|PRODUCT_DEFINITION_FORMATION|PRODUCT_DEFINITION|PRODUCT|NEXT_ASSEMBLY_USAGE_OCCURRENCE)\s*\(((?:[^';]|'(?:[^']|'')*')*)\)\s*;/g;
   const chars = (hex, size) => (hex.match(new RegExp(".{" + size + "}", "g")) || []).map((h) => String.fromCodePoint(parseInt(h, 16))).join("");
-  const decode = (s) => s.replace(/''/g, "'")
+  // \S\x is the character 128 above x in the ISO 8859 page chosen by \PA\ … \PI\ (Latin-1 by default).
+  function upper(s) {
+    let page = 1;
+    return s.replace(/\\P([A-I])\\|\\S\\(.)/g, (_, p, ch) => {
+      if (p) { page = p.charCodeAt(0) - 64; return ""; }
+      const code = ch.charCodeAt(0) + 128;
+      return page === 1 ? String.fromCharCode(code) : new TextDecoder("iso-8859-" + page).decode(new Uint8Array([code]));
+    });
+  }
+  const decode = (s) => upper(s.replace(/''/g, "'"))
     .replace(/\\X2\\([0-9A-F]+)\\X0\\/gi, (_, h) => chars(h, 4))
     .replace(/\\X4\\([0-9A-F]+)\\X0\\/gi, (_, h) => chars(h, 8))
     .replace(/\\X\\([0-9A-F]{2})/gi, (_, h) => chars(h, 2));

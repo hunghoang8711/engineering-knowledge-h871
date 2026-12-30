@@ -304,7 +304,7 @@ const loader = new GLTFLoader(manager).setDRACOLoader(draco).setMeshoptDecoder(M
 /* STEP keeps the CAD assembly names; it is converted in a worker so the page stays responsive. */
 function readStep(buffer) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL("./motion-step-worker.js?v=20261230-tree2", import.meta.url));
+    const worker = new Worker(new URL("./motion-step-worker.js?v=20261231-fix1", import.meta.url));
     const finish = (fn, value) => { worker.terminate(); fn(value); };
     worker.onmessage = (e) => (e.data.error ? finish(reject, new Error(e.data.error)) : finish(resolve, e.data));
     worker.onerror = (e) => finish(reject, new Error(e.message || "không tải được bộ đọc STEP"));
@@ -664,7 +664,7 @@ function recognise() {
     const info = P.readName(path.split("/").pop()), box = info && boxOf(node);
     if (!box) continue;
     const children = node.children.map((c) => ({ name: c.name, box: boxOf(c) })).filter((c) => c.box);
-    out.push({ ...info, path, box, drive: !!info.bore || info.kind === "rotary", dir: P.axisOf(info, box, children) });
+    out.push({ ...info, path, box, drive: !!(info.bore || info.size), dir: P.axisOf(info, box, children) });
   }
   return out;
 }
@@ -785,7 +785,7 @@ function renderMechanisms() {
         const hint = el("div", "ms-suggest");
         const name = act(s.part.path.split("/").pop(), () => select(s.part.path));
         name.title = "Chọn linh kiện này trên mô hình";
-        hint.append(el("span", "ms-hint", P.describe(s.part) + (s.part.rank === 2 ? " · nằm kề cụm" : "") + (s.change.length ? "" : " · ✓ khớp")), name);
+        hint.append(el("span", "ms-hint", P.describe(s.part) + (s.part.rank === 2 ? " · nằm kề cụm" : "") + (!s.change.length && (s.part.stroke || s.part.dir || g.type === "rotate") ? " · ✓ khớp" : "")), name);
         if (s.change.length) hint.append(act("Áp dụng " + s.change.join(", "), () => { applySuggestion(g, s); changed(); say("Đã lấy " + s.change.join(", ") + " theo " + s.part.code + "."); }));
         card.append(hint);
       });
