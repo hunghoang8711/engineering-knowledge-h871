@@ -29,3 +29,14 @@ for (const about of ["x", "y", "z"]) {
   assert.deepStrictEqual(r4, s);
 }
 console.log("motion-core: turn checks passed");
+// Go/return pairing
+const p = M.recordsFromText("Door\tOpen\t0\t1\nPusher\tForward\t1\t1\nArm\tSwing to chute\t2\t1\nPusher\tBack\t3\t1\nArm\tReturn\t4\t1\nDoor\tClose\t5\t1\nXL\tĐi xuống\t0\t1\nXL\tĐi lên\t1\t1\nXL\tSpin\t2\t1");
+assert.deepStrictEqual(M.pairOperations(p).map((x) => x.join(">")).sort(), ["Arm|Swing to chute|0>Arm|Return|0", "Door|Open|0>Door|Close|0", "Pusher|Forward|0>Pusher|Back|0", "XL|Đi xuống|0>XL|Đi lên|0"].sort());
+const go = { node: "n", type: "move", axis: "x", value: 90, estimated: true };
+let done = M.completePairs(p, { "Pusher|Forward|0": go });
+assert.deepStrictEqual([done.links["Pusher|Back|0"].value, done.links["Pusher|Back|0"].estimated, done.filled], [-90, true, ["Pusher|Back|0"]]);
+done = M.completePairs(p, { "Pusher|Forward|0": go, "Pusher|Back|0": { ...go, value: -40 } }, new Set(["Pusher|Back|0"]));
+assert.strictEqual(done.links["Pusher|Forward|0"].value, 40, "a locked return drives the go");
+done = M.completePairs(p, { "Pusher|Forward|0": go, "Pusher|Back|0": go }, new Set(["Pusher|Forward|0", "Pusher|Back|0"]));
+assert.strictEqual(done.filled.length, 0);
+console.log("motion-core: pairing checks passed");

@@ -81,7 +81,7 @@
         <label class="ms-change"><input type="checkbox" id="ms-consent"><span>Tôi đồng ý gửi tên cụm, Time Chart, concept và ảnh lên Gemini (gói free có thể dùng dữ liệu để cải thiện sản phẩm). Không gửi tài liệu mật.</span></label>
         <label class="ms-change"><input type="checkbox" id="ms-images" checked><span>Gửi kèm ảnh mô hình để AI nhận cụm tốt hơn</span></label>
         <textarea id="ms-input" rows="3" maxlength="2000" placeholder="Ví dụ: Cửa mở lên 300 mm. Tay quay phải quay ngược lại."></textarea>
-        <div class="bs-head-actions"><button type="button" class="back-button" id="ms-send">Gửi</button><button type="button" class="back-button" id="ms-propose">Đề xuất liên kết</button></div>
+        <div class="bs-head-actions"><button type="button" class="back-button" id="ms-auto">▶ Chạy thử tự động</button><button type="button" class="back-button" id="ms-send">Gửi</button><button type="button" class="back-button" id="ms-propose">Đề xuất liên kết</button></div>
       </section>
       <section class="bs-panel ms-grid"><h2>Kiểm tra tổng thể</h2><div id="ms-checks"></div>
         <div class="bs-head-actions"><button type="button" class="back-button" id="ms-collide">Rà va chạm</button></div><div id="ms-hits"></div></section>
@@ -90,6 +90,7 @@
 
   <div class="bs-panel ms-grid" id="ms-ops-panel"><h2>3. Gắn công đoạn với cụm</h2>
     <p class="ms-hint">Chọn cụm trên mô hình, bấm “Gắn cụm đang chọn”, rồi nhập kiểu chuyển động, trục (theo ba trục màu: X đỏ, Y xanh lá, Z xanh dương) và hành trình. Công đoạn về ngược lại thì nhập số âm.</p>
+    <div class="bs-head-actions"><button type="button" class="back-button" id="ms-pair">Điền công đoạn về (ghép đi/về)</button></div>
     <div id="ms-ops"></div>
     <div class="bs-head-actions"><button type="button" class="back-button" id="ms-export">Lưu cấu hình ra file</button><label class="ms-line">Nạp cấu hình đã lưu<input type="file" id="ms-import" accept=".json"></label>
       <button type="button" class="back-button" id="ms-save-cloud">Lưu trên H871</button><label class="ms-line">Mở cấu hình trên H871<select id="ms-setups"><option value="">— chọn —</option></select></label></div>
@@ -102,9 +103,9 @@
 <div id="ms-menu" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script src="./supabase-config.js?v=20261229-motion1"></script>
-<script src="./tools/motion-core.js?v=20261230-view1"></script>
+<script src="./tools/motion-core.js?v=20261230-auto1"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="./tools/motion-page.js?v=20261230-edit1"></script>
-<script type="module" src="./tools/motion-ai.js?v=20261230-edit1"></script>
+<script type="module" src="./tools/motion-page.js?v=20261230-auto1"></script>
+<script type="module" src="./tools/motion-ai.js?v=20261230-auto1"></script>
 </body>
 </html>

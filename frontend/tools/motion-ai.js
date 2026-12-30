@@ -92,15 +92,17 @@ function snapshots(picked, id) {
 }
 
 /* ---------- ask ---------- */
-async function ask(message) {
+const AUTO = "Chạy thử tự động: đề xuất cụm, kiểu chuyển động, trục và hành trình cho TẤT CẢ công đoạn có chuyển động cơ khí, kể cả khi phải ước lượng. Công đoạn đi và về dùng cùng cụm, cùng trục, value ngược dấu.";
+
+async function ask(message, auto = false) {
   if (busy) return;
   if (!client || !userId) return bubble("ai", "Hãy đăng nhập H871 (quyền editor hoặc admin) để dùng trợ lý AI.");
   if (!$("ms-consent").checked) return bubble("ai", "Hãy tích ô đồng ý gửi dữ liệu lên Gemini trước.");
   if (!state.records.length || !state.model) return bubble("ai", "Cần có file 3D và Time Chart trước.");
   if (state.records.length > 150) return bubble("ai", "Time Chart có hơn 150 công đoạn. Hãy dùng phần nhỏ hơn.");
   busy = true;
-  $("ms-send").disabled = $("ms-propose").disabled = true;
-  if (message) bubble("user", message);
+  $("ms-send").disabled = $("ms-propose").disabled = $("ms-auto").disabled = true;
+  if (message) bubble("user", auto ? "Chạy thử tự động" : message);
   const wait = bubble("ai", "Đang xử lý… có thể mất vài chục giây.");
   try {
     const { picked, id, parts } = collectParts();
@@ -124,13 +126,59 @@ async function ask(message) {
     if (records !== state.records || model !== state.modelName || orient !== page.layoutKey()) return bubble("ai", "Dữ liệu đã đổi trong lúc chờ, hãy hỏi lại.");
     history.push({ role: "user", text: message || "Đề xuất liên kết" }, { role: "ai", text: [data.reply, ...data.questions].join("\n") });
     history = history.slice(-8);
-    showAnswer(data, picked, records);
+    if (auto) runAuto(data, picked, records);
+    else showAnswer(data, picked, records);
   } catch (err) {
     wait.textContent = err.message;
   } finally {
     busy = false;
-    $("ms-send").disabled = $("ms-propose").disabled = false;
+    $("ms-send").disabled = $("ms-propose").disabled = $("ms-auto").disabled = false;
   }
+}
+
+function undoButton(box) {
+  box.append(button("Hoàn tác", () => {
+    if (!undo) return;
+    [state.links, state.carriedBy] = JSON.parse(undo);
+    undo = null;
+    page.setPlaying(false);
+    page.changed();
+  }));
+}
+
+// Applies every proposal to operations that have no part yet, mirrors the returns and plays.
+function runAuto(data, picked, records) {
+  const locked = new Set(records.filter((r) => state.links[r.key]?.node || state.links[r.key]?.type === "none").map((r) => r.key));
+  undo = JSON.stringify([state.links, state.carriedBy]);
+  let applied = 0;
+  data.changes.forEach((c) => {
+    const r = records[c.op], path = picked[c.part].path;
+    if (locked.has(r.key)) return;
+    const unsure = c.confidence === "low" || c.basis === "guess";
+    let value = c.value;
+    // A movement with no number would look broken: take the part's own size, or a quarter turn.
+    const empty = c.type !== "none" && !value;
+    if (empty) value = c.type === "rotate" ? 90 : Math.round(picked[c.part].size.getComponent("xyz".indexOf(c.axis))) || 50;
+    state.links[r.key] = { node: path, type: c.type, axis: c.axis, value, ...((unsure || empty) && c.type !== "none" ? { estimated: true } : {}) };
+    if (c.carriedBy !== null && !state.carriedBy[path]) state.carriedBy[path] = picked[c.carriedBy].path;
+    applied++;
+  });
+  const { links, filled } = M.completePairs(records, state.links, locked);
+  state.links = links;
+  state.t = 0;
+  page.changed();
+  page.setPlaying(true);
+  const open = records.filter((r) => !state.links[r.key]?.node).length;
+  const guessed = records.filter((r) => state.links[r.key]?.estimated).length;
+  const box = bubble("ai", (data.reply ? data.reply + "\n\n" : "") + "Đang chạy bản nháp: AI gắn " + applied + " công đoạn, ghép đi/về " + filled.length +
+    ", còn " + open + " chưa gắn, " + guessed + " giá trị ước lượng (≈). Đây chưa phải thông số thiết kế." +
+    (locked.size ? " Giữ nguyên " + locked.size + " công đoạn bạn đã gắn." : ""));
+  if (data.questions.length) {
+    const list = el("ol");
+    data.questions.forEach((q) => list.append(el("li", "", q)));
+    box.append(el("strong", "", "Trả lời để chính xác hơn:"), list);
+  }
+  undoButton(box);
 }
 
 const BASIS = { document: "theo tài liệu", lesson: "theo kinh nghiệm", name: "theo tên cụm", guess: "suy đoán" };
@@ -163,12 +211,7 @@ function showAnswer(data, picked, records) {
         if (c.carriedBy !== null) state.carriedBy[path] = picked[c.carriedBy].path;
       });
       page.changed();
-      bubble("ai", "Đã áp dụng. Bấm Play để xem, hoặc Hoàn tác nếu chưa đúng.").append(button("Hoàn tác", () => {
-        if (!undo) return;
-        [state.links, state.carriedBy] = JSON.parse(undo);
-        undo = null;
-        page.changed();
-      }));
+      undoButton(bubble("ai", "Đã áp dụng. Bấm Play để xem, hoặc Hoàn tác nếu chưa đúng."));
     }));
   }
   data.lessons.forEach((l) => {
@@ -190,6 +233,7 @@ $("ms-send").addEventListener("click", () => {
   ask(text);
 });
 $("ms-propose").addEventListener("click", () => ask(""));
+$("ms-auto").addEventListener("click", () => ask(AUTO, true));
 $("ms-concept").addEventListener("change", async (e) => {
   const file = e.target.files[0];
   concept = { text: "", pdf: "", name: "" };
@@ -216,7 +260,8 @@ $("ms-learn").addEventListener("click", async () => {
   const list = state.records.map((r) => ({ r, l: state.links[r.key] })).filter((x) => x.l?.node)
     .map(({ r, l }) => ({ part_name: leaf(l.node), mechanism: r.mechanism, operation: r.operation, link: { type: l.type, axis: l.axis, value: l.value }, note: "" }));
   if (!list.length) return bubble("ai", "Chưa có liên kết nào để lưu.");
-  if (!confirm("Lưu " + list.length + " liên kết đang dùng làm kinh nghiệm đúng? Chỉ lưu khi bạn đã xem và xác nhận chuyển động đúng.")) return;
+  const guessed = state.records.filter((r) => state.links[r.key]?.estimated).length;
+  if (!confirm((guessed ? "Có " + guessed + " giá trị ước lượng chưa sửa. " : "") + "Lưu " + list.length + " liên kết đang dùng làm kinh nghiệm đúng? Chỉ lưu khi bạn đã xem và xác nhận chuyển động đúng.")) return;
   if (await addLessons(list)) bubble("ai", "Đã lưu " + list.length + " liên kết vào kinh nghiệm.");
 });
 
