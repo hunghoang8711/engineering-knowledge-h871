@@ -40,6 +40,9 @@ function collectParts() {
   return { picked, id, parts };
 }
 
+// Catalogue data read from the model, sent along so the AI need not guess strokes.
+const partHints = () => page.recognise().slice(0, 20).map((p) => ("Linh kiện nhận từ mã/tên — cụm \"" + leaf(p.path) + "\": " + window.H871Parts.describe(p)).slice(0, 300));
+
 const COLORS = [["đỏ", 0xef4444], ["xanh lá", 0x22c55e], ["xanh dương", 0x3b82f6], ["vàng", 0xfacc15], ["tím", 0xa855f7], ["cam", 0xf97316], ["lục lam", 0x06b6d4], ["hồng", 0xec4899], ["nâu", 0x92400e], ["xanh ô liu", 0x65a30d], ["xanh navy", 0x1e3a8a], ["đỏ đậm", 0x7f1d1d]];
 
 // Three views with the largest separate parts painted in different colours.
@@ -115,7 +118,7 @@ async function ask(message, mode = "", mechanism = "") {
     const { data, error } = await client.functions.invoke("ai-motion", {
       body: {
         modelName: model, message: sent, parts, current, history, conceptText: concept.text, pdfBase64: concept.pdf, ...shots,
-        findings: [...M.checks(records, state.links, state.nodes).map((c) => c.text), ...findings],
+        findings: [...partHints(), ...M.checks(records, state.links, state.nodes).map((c) => c.text), ...findings],
         operations: records.map((r, i) => ({ id: i, mechanism: r.mechanism, operation: r.operation, start: r.start, duration: r.duration }))
       }
     });
@@ -168,6 +171,7 @@ function runAuto(data, picked, records) {
   });
   const { links, filled } = M.completePairs(records, state.links, locked);
   state.links = links;
+  const coded = page.applyPartCodes();
   state.t = 0;
   page.changed();
   page.setPlaying(true);
@@ -175,6 +179,7 @@ function runAuto(data, picked, records) {
   const guessed = records.filter((r) => state.links[r.key]?.estimated).length;
   const box = bubble("ai", (data.reply ? data.reply + "\n\n" : "") + "Đang chạy bản nháp: AI gắn " + applied + " công đoạn, ghép đi/về " + filled.length +
     ", còn " + open + " chưa gắn, " + guessed + " giá trị ước lượng (≈). Đây chưa phải thông số thiết kế." +
+    (coded ? " Lấy hành trình theo mã linh kiện cho " + coded + " công đoạn." : "") +
     (locked.size ? " Giữ nguyên " + locked.size + " công đoạn bạn đã gắn." : ""));
   if (data.questions.length) {
     const list = el("ol");

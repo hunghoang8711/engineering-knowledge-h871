@@ -646,14 +646,99 @@ $("ms-pair").addEventListener("click", () => {
 });
 
 const drafts = new Map(); // comments typed but not sent survive redraws
+
+/* ---------- parts recognised from their code, name and shape ---------- */
+const P = window.H871Parts;
+function boxOf(node) {
+  const b = new THREE.Box3().setFromObject(node);
+  return b.isEmpty() ? null : { min: b.min.toArray().map((v) => v / state.unit), max: b.max.toArray().map((v) => v / state.unit) };
+}
+function recognise() {
+  if (!state.model) return [];
+  resetPose();
+  state.model.updateMatrixWorld(true);
+  const out = [];
+  for (const [path, node] of state.nodes) {
+    // Sub-parts of a recognised actuator are not listed again.
+    if (out.some((p) => p.drive && path.startsWith(p.path + "/"))) continue;
+    const info = P.readName(path.split("/").pop()), box = info && boxOf(node);
+    if (!box) continue;
+    const children = node.children.map((c) => ({ name: c.name, box: boxOf(c) })).filter((c) => c.box);
+    out.push({ ...info, path, box, drive: !!info.bore || info.kind === "rotary", dir: P.axisOf(info, box, children) });
+  }
+  return out;
+}
+const near = (a, b) => Math.abs(a - b) < 0.5;
+// Pivot offset (mm) that puts a part's rotation centre on a shaft or rotary actuator.
+function pivotFor(path, part) {
+  const node = state.nodes.get(path), keep = state.pivots[path];
+  delete state.pivots[path];
+  const own = pivotOf(path).divideScalar(state.unit);
+  if (keep) state.pivots[path] = keep;
+  return [0, 1, 2].map((i) => {
+    const along = part.dir && "xyz"[i] === part.dir.axis; // position along the shaft does not matter
+    return along ? 0 : Math.round(((part.box.min[i] + part.box.max[i]) / 2 - own.getComponent(i)) * 100) / 100 || 0;
+  });
+}
+function suggestions(g, parts) {
+  const node = state.nodes.get(g.node);
+  if (!node) return [];
+  return P.match(g.node, boxOf(node), g.type, parts).map((part) => {
+    const change = [], axis = part.dir?.axis;
+    if (part.stroke && g.stroke !== null && !near(g.stroke, part.stroke)) change.push("hành trình " + part.stroke + " mm");
+    if (axis && g.axis !== axis && (part.kind !== "cylinder" || part.dir.sign || part.rank < 2)) change.push("trục " + axis.toUpperCase());
+    if (part.angle && g.stroke !== null && !near(g.stroke, part.angle)) change.push("góc " + part.angle + "°");
+    let pivot = null;
+    if (g.type === "rotate") {
+      const next = pivotFor(g.node, part), old = state.pivots[g.node] || [0, 0, 0];
+      if (next.some((v, i) => !near(v, old[i]))) { pivot = next; change.push("tâm quay"); }
+    }
+    return { part, change, pivot };
+  });
+}
+function applySuggestion(g, s) {
+  const { part, change, pivot } = s;
+  if (part.stroke && g.stroke !== null) state.links = M.setStroke(state.links, g.keys, part.stroke);
+  if (part.angle && g.stroke !== null) state.links = M.setStroke(state.links, g.keys, part.angle);
+  if (change.some((c) => c.startsWith("trục "))) state.links = M.setAxis(state.links, g.keys, part.dir.axis);
+  if (pivot) state.pivots[g.node] = pivot;
+}
+// After an AI trial run: a catalogue code on the moving part itself beats a guess.
+function applyPartCodes() {
+  const parts = recognise();
+  let count = 0;
+  M.groupsOf(state.records, state.links).forEach((g) => {
+    if (!g.keys.every((k) => state.links[k].estimated && !state.links[k].confirmed)) return;
+    const found = suggestions(g, parts).filter((s) => s.part.rank === 0 && s.part.stroke);
+    if (found.length !== 1 || !found[0].change.length) return;
+    applySuggestion(g, found[0]);
+    count += g.keys.length;
+  });
+  return count;
+}
+function renderParts(parts) {
+  const box = $("ms-parts");
+  box.textContent = "";
+  $("ms-parts-count").textContent = "Linh kiện nhận ra từ mã và tên (" + parts.length + ")";
+  if (!parts.length) box.append(el("p", "ms-hint", "Chưa nhận ra linh kiện nào. Tên trong file 3D cần có mã (ví dụ CDQ2B32-50, MGPM20-50, SC63x100) hoặc chữ rail, ray, shaft, trục, chốt."));
+  parts.slice(0, 100).forEach((p) => {
+    const b = el("button", "ms-part", P.describe(p));
+    b.type = "button";
+    b.onclick = () => select(p.path);
+    box.append(b);
+  });
+}
 function renderMechanisms() {
   const box = $("ms-mechs");
   box.textContent = "";
   const names = [...new Set(state.records.map((r) => r.mechanism))];
   if (state.solo && !names.includes(state.solo)) state.solo = "";
   $("ms-play-all").disabled = !state.solo;
-  if (!names.length) { box.append(el("p", "ms-hint", "Chưa có Time Chart.")); return; }
+  if (!names.length) {
+    renderParts(recognise()); box.append(el("p", "ms-hint", "Chưa có Time Chart.")); return; }
   const groups = M.groupsOf(state.records, state.links);
+  const parts = recognise();
+  renderParts(parts);
   const act = (text, run) => { const b = el("button", "back-button", text); b.type = "button"; b.onclick = run; return b; };
   const apply = (links) => { state.links = links; changed(); };
   names.forEach((name) => {
@@ -696,6 +781,14 @@ function renderMechanisms() {
       stroke.onchange = () => { if (stroke.value !== "") apply(M.setStroke(state.links, g.keys, Number(stroke.value))); };
       line.append(part, flip, axis, stroke, el("span", "ms-hint", g.type === "move" ? "mm" : "độ"));
       card.append(line);
+      suggestions(g, parts).forEach((s) => {
+        const hint = el("div", "ms-suggest");
+        const name = act(s.part.path.split("/").pop(), () => select(s.part.path));
+        name.title = "Chọn linh kiện này trên mô hình";
+        hint.append(el("span", "ms-hint", P.describe(s.part) + (s.part.rank === 2 ? " · nằm kề cụm" : "") + (s.change.length ? "" : " · ✓ khớp")), name);
+        if (s.change.length) hint.append(act("Áp dụng " + s.change.join(", "), () => { applySuggestion(g, s); changed(); say("Đã lấy " + s.change.join(", ") + " theo " + s.part.code + "."); }));
+        card.append(hint);
+      });
     });
     const ask = el("div", "ms-ask");
     const input = el("input");
@@ -843,6 +936,6 @@ function demo() {
 }
 $("ms-demo").addEventListener("click", demo);
 
-window.H871MotionPage = { state, M, fit, setPlaying, setSolo, renderMechanisms, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f) };
+window.H871MotionPage = { state, M, recognise, applyPartCodes, fit, setPlaying, setSolo, renderMechanisms, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f) };
 demo();
 listCharts().catch(() => { $("ms-chart").options[0].text = "Không kết nối được để tải Time Chart"; });
