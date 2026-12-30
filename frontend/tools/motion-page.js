@@ -593,17 +593,18 @@ function renderOps() {
     row.dataset.key = r.key;
     const title = el("div", "ms-op-title");
     title.append(el("strong", "", r.operation), el("small", "", r.mechanism + " · " + r.start + " → " + Number(r.end.toFixed(3)) + " s"));
+    if (link.estimated) title.append(el("small", "ms-warn", "≈ ước lượng, cần xác nhận"));
     const attach = el("button", "back-button", link.node ? link.node.split("/").pop() : "Gắn cụm đang chọn");
     attach.type = "button";
     attach.title = link.node ? "Bấm để đổi sang cụm đang chọn, hoặc xem cụm đã gắn" : "Chọn cụm trên mô hình trước";
     attach.onclick = () => {
-      if (state.selected && state.selected !== link.node) { state.links[r.key] = { ...link, node: state.selected }; changed(); }
+      if (state.selected && state.selected !== link.node) { const next = { ...link, node: state.selected }; delete next.estimated; state.links[r.key] = next; changed(); }
       else if (link.node) select(link.node);
       else say("Hãy chọn một cụm trên mô hình trước.", true);
     };
     const edit = (field, control) => {
       control.value = link[field];
-      control.onchange = () => { state.links[r.key] = { ...link, [field]: field === "value" ? Number(control.value) || 0 : control.value }; changed(); };
+      control.onchange = () => { const next = { ...link, [field]: field === "value" ? Number(control.value) || 0 : control.value }; delete next.estimated; state.links[r.key] = next; changed(); };
       return control;
     };
     const type = el("select");
@@ -621,6 +622,15 @@ function renderOps() {
     box.append(row);
   });
 }
+
+$("ms-pair").addEventListener("click", () => {
+  // Only operations without a part are filled; what is already linked stays as it is.
+  const locked = new Set(Object.keys(state.links).filter((k) => state.links[k].node || state.links[k].type === "none"));
+  const { links, filled } = M.completePairs(state.records, state.links, locked);
+  state.links = links;
+  changed();
+  say(filled.length ? "Đã điền " + filled.length + " công đoạn về từ công đoạn đi." : "Không có công đoạn về nào cần điền.");
+});
 
 function renderChecks() {
   const box = $("ms-checks");
@@ -745,6 +755,6 @@ function demo() {
 }
 $("ms-demo").addEventListener("click", demo);
 
-window.H871MotionPage = { state, M, fit, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f) };
+window.H871MotionPage = { state, M, fit, setPlaying, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f) };
 demo();
 listCharts().catch(() => { $("ms-chart").options[0].text = "Không kết nối được để tải Time Chart"; });

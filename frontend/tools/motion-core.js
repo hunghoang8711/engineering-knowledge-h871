@@ -82,6 +82,8 @@
     const out = [], name = (r) => r.mechanism + " · " + r.operation;
     const open = records.filter((r) => !links[r.key]?.node && links[r.key]?.type !== "none");
     if (open.length) out.push({ level: "warn", text: open.length + " công đoạn chưa gắn cụm: " + open.slice(0, 5).map(name).join("; ") + (open.length > 5 ? "…" : "") });
+    const guessed = records.filter((r) => links[r.key]?.estimated).length;
+    if (guessed) out.push({ level: "warn", text: guessed + " công đoạn đang dùng giá trị ước lượng (≈), cần xác nhận." });
     const byNode = new Map();
     records.forEach((r) => {
       const link = links[r.key];
@@ -145,7 +147,51 @@
     return { links: nextLinks, pivots: nextPivots };
   }
 
-  const api = { turnSetup, recordsFromChart, recordsFromText, withKeys, cycleTime, poseAt, checks, carryChain };
+  // Opposite words that mark a "go" and its "return" within one mechanism.
+  const OPPOSITES = [["forward", "back"], ["forward", "backward"], ["open", "close"], ["down", "up"], ["clamp", "unclamp"], ["extend", "retract"],
+    ["advance", "retract"], ["advance", "return"], ["in", "out"], ["on", "off"], ["lower", "raise"], ["lower", "lift"], ["grip", "release"], ["push", "pull"], ["load", "unload"],
+    ["tiến", "lùi"], ["mở", "đóng"], ["xuống", "lên"], ["kẹp", "nhả"], ["vào", "ra"], ["đẩy", "rút"], ["đi", "về"], ["hạ", "nâng"]];
+  const RETURNS = new Set(["return", "home", "về"]);
+  const words = (s) => s.normalize("NFC").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const opposite = (a, b) => OPPOSITES.some(([x, y]) => (a === x && b === y) || (a === y && b === x));
+  // Same words except one, and that one is an opposite ("Door open" / "Door close").
+  function mirrored(a, b) {
+    const x = words(a), y = words(b);
+    if (x.length !== y.length) return false;
+    const differ = x.map((w, i) => [w, y[i]]).filter(([p, q]) => p !== q);
+    return differ.length === 1 && opposite(...differ[0]);
+  }
+  // [[goKey, backKey], …] in time order.
+  function pairOperations(records) {
+    const waiting = new Map(), pairs = [];
+    [...records].sort((a, b) => a.start - b.start).forEach((r) => {
+      const list = waiting.get(r.mechanism) || [];
+      waiting.set(r.mechanism, list);
+      let i = list.findLastIndex((w) => mirrored(w.operation, r.operation));
+      // A bare "Return" / "Về" closes the latest operation still away from home.
+      if (i < 0 && words(r.operation).some((w) => RETURNS.has(w))) i = list.length - 1;
+      if (i >= 0) pairs.push([list.splice(i, 1)[0].key, r.key]);
+      else list.push(r);
+    });
+    return pairs;
+  }
+  // Makes each return the exact reverse of its go. Links whose key is in `locked` are never changed.
+  function completePairs(records, links, locked = new Set()) {
+    const out = { ...links }, filled = [];
+    pairOperations(records).forEach(([go, back]) => {
+      let from = go, to = back;
+      if (!moving(out[go]) || (locked.has(back) && !locked.has(go))) { from = back; to = go; }
+      if (!moving(out[from]) || locked.has(to)) return;
+      const next = { ...out[from], value: -(num(out[from].value) || 0) };
+      const old = out[to];
+      if (old && old.node === next.node && old.type === next.type && old.axis === next.axis && num(old.value) === next.value) return;
+      out[to] = next;
+      filled.push(to);
+    });
+    return { links: out, filled };
+  }
+
+  const api = { pairOperations, completePairs, turnSetup, recordsFromChart, recordsFromText, withKeys, cycleTime, poseAt, checks, carryChain };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.H871Motion = api;
 })(typeof window !== "undefined" ? window : globalThis);
