@@ -79,3 +79,11 @@ assert.deepStrictEqual(K.chain(joints, jaws[0].id).map((j) => j.id), [arm.id, sl
 assert.strictEqual(K.canCarry(joints, arm.id, jaws[0].id), false); // would be a loop
 assert.strictEqual(K.canCarry(joints, table.id, arm.id), true);
 console.log("motion-kin: OK");
+
+// Locked travel limits and typed positions.
+slide.min = -100; slide.max = 0;
+assert.deepStrictEqual(K.limits(slide), [-100, 0]);
+assert.strictEqual(K.valuesAt(joints, records, actions, 1.5)[slide.id], -100); // B is held inside the lock
+assert.strictEqual(K.valuesAt(joints, records, { a: [{ joint: table.id, value: 30 }] }, 1)[table.id], 30);
+assert.strictEqual(K.targetOf(table, { joint: table.id, value: 500 }), 90);
+console.log("motion-kin: limits OK");

@@ -285,6 +285,8 @@ function setModel(object, name, unit) {
   state.unit = unit || (Math.max(size.x, size.y, size.z) > 50 ? 1 : 0.001);
   $("ms-unit").value = String(state.unit);
   state.links = {}; state.carriedBy = {}; state.pivots = {}; state.touched = []; state.selected = ""; state.kin = noKin();
+  showAxis(null);
+  picking = null;
   restore();
   // A setup opened from the project bar waits for its 3D file.
   if (pending && name !== "demo") {
@@ -329,19 +331,30 @@ function refreshActions() {
   state.notes = auto.notes;
   state.kin.joints.forEach((j) => { if (!j.touched && auto.angles[j.id] !== undefined) { j.stroke = auto.angles[j.id]; j.sure = true; } });
 }
+// A slide or turn direction: picked on the model, or one of the three view axes.
+const directionOf = (j) => (j.dir ? new THREE.Vector3(...j.dir).normalize() : AXIS["xyz".indexOf(j.axis)].clone());
+const mainAxis = (v) => "xyz"[[0, 1, 2].sort((a, b) => Math.abs(v[b]) - Math.abs(v[a]))[0]];
 // Joint axes and centres are in view coordinates, so they turn with the model.
 function turnJoints(q) {
   state.kin.joints.forEach((j) => {
-    const axis = AXIS["xyz".indexOf(j.axis)].clone().applyQuaternion(q).toArray();
-    const main = [0, 1, 2].sort((a, b) => Math.abs(axis[b]) - Math.abs(axis[a]))[0];
-    j.axis = "xyz"[main];
-    if (axis[main] < 0) j.stroke = -j.stroke;
+    const turned = directionOf(j).applyQuaternion(q).toArray();
+    j.axis = mainAxis(turned);
+    const sign = turned["xyz".indexOf(j.axis)] < 0 ? -1 : 1;
+    // A picked direction turns as it is; a named axis stays positive and the travel flips instead.
+    if (j.dir) j.dir = turned;
+    else if (sign < 0) {
+      j.stroke = -j.stroke;
+      const { min, max } = j;
+      if (max !== undefined) j.min = -max; else delete j.min;
+      if (min !== undefined) j.max = -min; else delete j.max;
+      Object.values(state.kin.actions).flat().forEach((a) => { if (a.joint === j.id && a.value !== undefined) a.value = -a.value; });
+    }
     j.pivot = new THREE.Vector3(...j.pivot).applyQuaternion(q).toArray().map((v) => Math.round(v * 100) / 100 || 0);
   });
 }
 function jointMatrix(joint, value) {
-  const out = new THREE.Matrix4(), axis = AXIS["xyz".indexOf(joint.axis)];
-  if (joint.type === "slide") return out.makeTranslation(...axis.clone().multiplyScalar(value * state.unit).toArray());
+  const out = new THREE.Matrix4(), axis = directionOf(joint);
+  if (joint.type === "slide") return out.makeTranslation(...axis.multiplyScalar(value * state.unit).toArray());
   if (joint.type !== "rotate") return out;
   const c = joint.pivot.map((v) => v * state.unit);
   return out.makeTranslation(...c)
@@ -354,8 +367,15 @@ function placeNode(node, world) {
   node.matrix.decompose(node.position, node.quaternion, node.scale);
   node.updateMatrixWorld(true);
 }
-function poseJoints(t) {
-  const values = K.valuesAt(state.kin.joints, active(), state.kin.actions, t);
+// Jog: the pose at the current time with one joint held where the user drags it.
+function jog(id, value) {
+  setPlaying(false);
+  resetPose();
+  state.model.updateMatrixWorld(true);
+  poseJoints({ ...K.valuesAt(state.kin.joints, active(), state.kin.actions, state.t), [id]: value });
+  showSelection();
+}
+function poseJoints(values) {
   const moved = [];
   state.kin.joints.forEach((joint) => {
     const world = new THREE.Matrix4();
@@ -363,6 +383,7 @@ function poseJoints(t) {
     joint.nodes.forEach((path) => { if (state.nodes.has(path)) moved.push({ path, world }); });
   });
   moved.sort((a, b) => a.path.split("/").length - b.path.split("/").length);
+  followGuide(values);
   state.touched = moved.map((x) => state.nodes.get(x.path));
   moved.forEach(({ path, world }) => placeNode(state.nodes.get(path), world.clone().multiply(state.nodes.get(path).userData.homeWorld)));
 }
@@ -537,7 +558,8 @@ function applyPose(t) {
   // Return everything moved last frame to its home pose.
   state.touched.forEach((node) => { node.matrix.copy(node.userData.home); node.matrix.decompose(node.position, node.quaternion, node.scale); });
   state.model.updateMatrixWorld(true);
-  if (kinOn()) { state.touched = []; poseJoints(t); showSelection(); return; }
+  guide.visible = false;
+  if (kinOn()) { state.touched = []; poseJoints(K.valuesAt(state.kin.joints, active(), state.kin.actions, t)); showSelection(); return; }
   const pose = M.poseAt(active(), state.links, t);
   const moved = new Set([...Object.keys(pose), ...Object.keys(state.carriedBy)].filter((p) => state.nodes.has(p)));
   const list = [...moved].map((path) => ({ path, chain: M.carryChain(path, state.carriedBy, moved).filter((p) => state.nodes.has(p)) }))
@@ -610,12 +632,70 @@ function select(path) {
 let down = null;
 renderer.domElement.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; });
 renderer.domElement.addEventListener("pointerup", (e) => {
-  if (!down || !state.model || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
+  if (!down || !state.model || e.button !== 0 || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
   const r = renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();
   ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-  const hit = ray.intersectObject(state.model, true)[0];
+  const hit = ray.intersectObject(state.model, true).find((h) => h.object.layers.isEnabled(0));
+  if (picking) { if (hit) picking(snap(hit, e)); return; }
   select(hit ? state.pathOf.get(hit.object) || "" : "");
 });
+
+/* ---------- snapping: a vertex, or the centre and direction of the clicked face ---------- */
+let picking = null;
+function setPicking(handler) {
+  picking = handler;
+  renderer.domElement.style.cursor = handler ? "crosshair" : "";
+  if (handler) { setPlaying(false); resetPose(); state.model.updateMatrixWorld(true); }
+}
+// Everything is returned in view millimetres, with the model in its as-modelled pose.
+function snap(hit, event) {
+  const mesh = hit.object, g = mesh.geometry, mm = (v) => v.toArray().map((x) => x / state.unit);
+  const screen = (v) => { const r = renderer.domElement.getBoundingClientRect(), q = v.clone().project(camera); return Math.hypot(((q.x + 1) / 2) * r.width + r.left - event.clientX, ((1 - q.y) / 2) * r.height + r.top - event.clientY); };
+  const corners = [hit.face.a, hit.face.b, hit.face.c].map((i) => new THREE.Vector3().fromBufferAttribute(g.attributes.position, i).applyMatrix4(mesh.matrixWorld));
+  const corner = corners.sort((a, b) => screen(a) - screen(b))[0];
+  const out = { path: state.pathOf.get(mesh) || "", point: mm(hit.point), vertex: screen(corner) < 14 ? mm(corner) : null, face: null };
+  const face = window.H871Pick?.faceAt(g.attributes.position.array, g.index?.array || null, hit.faceIndex);
+  if (face) out.face = { type: face.type, center: mm(new THREE.Vector3(...face.center).applyMatrix4(mesh.matrixWorld)), axis: new THREE.Vector3(...face.axis).transformDirection(mesh.matrixWorld).toArray() };
+  return out;
+}
+
+/* ---------- axis of one joint, drawn over the model ---------- */
+const guide = new THREE.Group();
+scene.add(guide);
+function showAxis(joint) {
+  guide.children.forEach((o) => { o.traverse((c) => { c.geometry?.dispose(); c.material?.dispose(); }); });
+  guide.clear();
+  guide.userData.id = joint?.id || "";
+  guide.matrixAutoUpdate = false;
+  guide.matrix.identity();
+  if (!joint || !state.model || joint.type === "none") return;
+  const span = new THREE.Box3().setFromObject(state.model).getSize(new THREE.Vector3()).length() * 0.08;
+  const dir = directionOf(joint), at = new THREE.Vector3(...joint.pivot).multiplyScalar(state.unit);
+  if (joint.type === "slide") {
+    const box = new THREE.Box3();
+    joint.nodes.forEach((n) => { if (state.nodes.has(n)) box.expandByObject(state.nodes.get(n)); });
+    if (box.isEmpty()) return;
+    box.getCenter(at);
+    if (joint.stroke < 0) dir.negate();
+  }
+  const arrow = new THREE.ArrowHelper(dir, at, span, 0xf43f5e, span * 0.2, span * 0.1);
+  arrow.traverse((c) => { if (c.material) { c.material.depthTest = false; c.renderOrder = 10; } });
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(span * 0.04, 16, 12), new THREE.MeshBasicMaterial({ color: 0xf43f5e, depthTest: false }));
+  dot.position.copy(at);
+  dot.renderOrder = 10;
+  guide.add(arrow, dot);
+  const values = K.valuesAt(state.kin.joints, active(), state.kin.actions, state.t);
+  followGuide(values);
+}
+// The arrow rides on whatever carries its joint.
+function followGuide(values) {
+  const joint = state.kin.joints.find((j) => j.id === guide.userData.id);
+  if (!joint) { guide.visible = false; return; }
+  guide.visible = true;
+  guide.matrix.identity();
+  K.chain(state.kin.joints, joint.id).slice(0, -1).forEach((c) => guide.matrix.multiply(jointMatrix(c, values[c.id])));
+  guide.matrixWorldNeedsUpdate = true;
+}
 
 function renderSelected() {
   const box = $("ms-selected");
@@ -1076,7 +1156,7 @@ function showSavedChart(data) {
   renderAll();
 }
 
-window.H871MotionPage = { state, M, openSaved, openFiles, showSavedChart, files: () => openedFiles, say, recognise, applyPartCodes, fit, setPlaying, setSolo, renderMechanisms, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f), onRender: (f) => renderHooks.push(f), kinOn, draftJoints, boxOf, resetPose };
+window.H871MotionPage = { state, M, openSaved, openFiles, showSavedChart, files: () => openedFiles, say, recognise, applyPartCodes, fit, setPlaying, setSolo, renderMechanisms, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f), onRender: (f) => renderHooks.push(f), kinOn, draftJoints, boxOf, resetPose, jog, setPicking, showAxis, directionOf, mainAxis };
 demo();
 // Coming back to the page opens the last file again; a saved setup or project link decides for itself.
 if (!/[?&](motion|project)=/.test(location.search)) window.H871MotionFiles?.last().then((files) => { if (files && state.modelName === "demo") openFiles(files); });
