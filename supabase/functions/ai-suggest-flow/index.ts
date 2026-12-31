@@ -6,6 +6,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders, isAccountActive, isAllowedOrigin } from "../enqueue-analysis/access-control.ts";
 import { generate } from "../_shared/ai/gemini.ts";
 import { buildColumnsPrompt, COLUMNS_SCHEMA, parseSheet, validateColumns } from "./columns.ts";
+import { ADJUST_SCHEMA, buildAdjustPrompt, parseRequest, validatePlan } from "./adjust.ts";
 import { buildOrderPrompt, buildPrompt, ORDER_SCHEMA, parseInput, SCHEMA, validate, validateOrder } from "./suggest.ts";
 
 Deno.serve(async (req) => {
@@ -44,29 +45,31 @@ Deno.serve(async (req) => {
   let input: ReturnType<typeof parseInput> = null;
   let sheet: ReturnType<typeof parseSheet> = null;
   let task = "";
+  let wish: ReturnType<typeof parseRequest> = null;
   try {
     const body = await req.json();
     task = body?.task ?? "";
     if (task === "columns") sheet = parseSheet(body);
     else input = parseInput(body);
+    if (task === "adjust") wish = parseRequest(body);
   } catch { /* handled below */ }
   const arrange = task === "arrange";
-  if (!input && !sheet) {
+  if ((!input && !sheet) || (task === "adjust" && !wish)) {
     return json({ error: "INVALID_REQUEST", message: sheet === null && task === "columns"
       ? "Cần từ 2 đến 40 dòng dữ liệu." : "Cần từ 2 đến 150 công đoạn hợp lệ." }, 400);
   }
 
   const models = (Deno.env.get("H871_AI_MODELS_STANDARD") || "gemini-3.5-flash-lite,gemini-3.1-flash-lite")
     .split(",").map((m) => m.trim()).filter(Boolean);
-  const prompt = sheet ? buildColumnsPrompt(sheet) : (arrange ? buildOrderPrompt : buildPrompt)(input!.operations, input!.existing);
-  const schema = sheet ? COLUMNS_SCHEMA : arrange ? ORDER_SCHEMA : SCHEMA;
+  const prompt = wish ? buildAdjustPrompt(input!.operations, input!.existing, wish) : sheet ? buildColumnsPrompt(sheet) : (arrange ? buildOrderPrompt : buildPrompt)(input!.operations, input!.existing);
+  const schema = wish ? ADJUST_SCHEMA : sheet ? COLUMNS_SCHEMA : arrange ? ORDER_SCHEMA : SCHEMA;
   const request = { prompt, pdfBase64: "", schema, thinking: "low" };
   let quota = false;
   for (const model of models) {
     const since = Date.now();
     const outcome = await generate(apiKey, { ...request, model }, 45_000);
     await admin.from("ai_usage_events").insert({
-      model, mode: sheet ? "chart_columns" : arrange ? "flow_arrange" : "flow_links", http_status: outcome.status,
+      model, mode: wish ? "flow_adjust" : sheet ? "chart_columns" : arrange ? "flow_arrange" : "flow_links", http_status: outcome.status,
       outcome: "detail" in outcome ? `${outcome.kind}:${outcome.detail}`.slice(0, 300) : outcome.kind,
       latency_ms: Date.now() - since,
       input_tokens: outcome.kind === "ok" ? outcome.inputTokens ?? null : null,
@@ -74,6 +77,7 @@ Deno.serve(async (req) => {
     });
     if (outcome.kind === "ok") {
       try {
+        if (wish) return json({ model, plan: validatePlan(outcome.text, input!.operations, input!.existing) });
         if (sheet) return json({ model, ...validateColumns(outcome.text, sheet) });
         return json(arrange
           ? { model, ...validateOrder(outcome.text, input!.operations) }

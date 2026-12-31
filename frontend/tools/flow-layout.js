@@ -53,6 +53,82 @@
     return { positions, bands };
   }
 
+  // ---- Main-line layout --------------------------------------------------
+  // The longest chain of linked operations (most steps, then most time) is the
+  // main line. Operations listed in `pinned` are pulled onto it where possible.
+  function mainPath(records, edges, pinned) {
+    const rank = ranks(records.map(r => ({ ...r, mechanism: r.sourceRow })), edges);
+    if (!rank) return null;
+    const best = new Map(), prev = new Map(), pin = new Set(pinned || []);
+    const ordered = [...records].sort((a, b) => rank.get(a.sourceRow) - rank.get(b.sourceRow) || a.start - b.start || a.sourceRow - b.sourceRow);
+    let end = null;
+    ordered.forEach(r => {
+      let score = 0, from = null;
+      edges.forEach(e => { if (e.to === r.sourceRow && best.has(e.from) && best.get(e.from) > score) { score = best.get(e.from); from = e.from; } });
+      score += 1000 + Math.min(999, Math.max(0, r.duration || 0)) / 1000 + (pin.has(r.sourceRow) ? 1000000 : 0);
+      best.set(r.sourceRow, score); prev.set(r.sourceRow, from);
+      if (end === null || score > best.get(end)) end = r.sourceRow;
+    });
+    const path = [];
+    for (let row = end; row !== null; row = prev.get(row)) path.unshift(row);
+    return { path, rank, ordered };
+  }
+
+  // direction 'LR': main line is a middle row, branches above/below.
+  // direction 'TB': main line is a middle column, branches left/right.
+  // sides: {equipment: -1 | 1} fixes where that equipment branches to.
+  function spineLayout(records, edges, heights, direction, pinned, sides) {
+    const main = mainPath(records, edges, pinned);
+    if (!main) return null;
+    const { path, rank, ordered } = main, onPath = new Set(path);
+    const byRow = new Map(records.map(r => [r.sourceRow, r]));
+    const lane = new Map(path.map(row => [row, 0]));
+    // Each branch is a chain kept on one lane so that it reads as one line.
+    const chains = [], taken = new Set(onPath);
+    ordered.forEach(r => {
+      if (taken.has(r.sourceRow)) return;
+      const chain = [r.sourceRow]; taken.add(r.sourceRow);
+      for (;;) {
+        const next = edges.filter(e => e.from === chain[chain.length - 1] && !taken.has(e.to))
+          .sort((a, b) => rank.get(a.to) - rank.get(b.to))[0];
+        if (!next) break;
+        chain.push(next.to); taken.add(next.to);
+      }
+      chains.push(chain);
+    });
+    const used = new Map(), sideOf = new Map();
+    let turn = 1;
+    chains.forEach(chain => {
+      const name = byRow.get(chain[0]).mechanism, fixed = sides?.[name];
+      if (!sideOf.has(name)) { sideOf.set(name, fixed || turn); if (!fixed) turn = -turn; }
+      const side = sideOf.get(name), lo = rank.get(chain[0]), hi = rank.get(chain[chain.length - 1]);
+      for (let depth = 1; ; depth++) {
+        const free = (fixed ? [side * depth] : [side * depth, -side * depth])
+          .find(k => !(used.get(k) || []).some(([a, b]) => lo <= b && a <= hi));
+        if (free === undefined) continue;
+        if (!used.has(free)) used.set(free, []);
+        used.get(free).push([lo, hi]);
+        chain.forEach(row => lane.set(row, free));
+        break;
+      }
+    });
+    const lanes = [...new Set(lane.values())].sort((a, b) => a - b);
+    const height = row => heights.get(row) || 130;
+    const count = Math.max(0, ...rank.values()) + 1;
+    const positions = {};
+    if (direction === 'TB') {
+      const sizes = Array(count).fill(0);
+      records.forEach(r => { const k = rank.get(r.sourceRow); sizes[k] = Math.max(sizes[k], height(r.sourceRow)); });
+      const tops = sizes.reduce((list, size, i) => { list.push(i ? list[i - 1] + sizes[i - 1] + RANK_GAP : MARGIN); return list; }, []);
+      records.forEach(r => { positions[r.sourceRow] = { x: MARGIN + lanes.indexOf(lane.get(r.sourceRow)) * (NODE_W + LANE_GAP), y: tops[rank.get(r.sourceRow)] }; });
+    } else {
+      const sizes = lanes.map(k => Math.max(...records.filter(r => lane.get(r.sourceRow) === k).map(r => height(r.sourceRow))));
+      const tops = sizes.reduce((list, size, i) => { list.push(i ? list[i - 1] + sizes[i - 1] + LANE_GAP : MARGIN); return list; }, []);
+      records.forEach(r => { positions[r.sourceRow] = { x: MARGIN + rank.get(r.sourceRow) * (NODE_W + RANK_GAP), y: tops[lanes.indexOf(lane.get(r.sourceRow))] }; });
+    }
+    return { positions, bands: [], path, lane };
+  }
+
   // ---- Connector routing -------------------------------------------------
   // Links are orthogonal, keep clear of the cards and may use any of the four
   // ports at either end. Links with the same source or target share a trunk;
@@ -283,5 +359,5 @@
     return d + ' L ' + last[0] + ' ' + last[1];
   }
 
-  root.H871FlowLayout = { ranks, layout, connect, roundedPath, NODE_W };
+  root.H871FlowLayout = { ranks, layout, mainPath, spineLayout, connect, roundedPath, NODE_W };
 })(typeof window === 'undefined' ? globalThis : window);
