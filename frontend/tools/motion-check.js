@@ -18,7 +18,11 @@ export async function findInterference(page, { step = 0.1, maxSamples = 200, onP
     meshes.push(o);
   });
   // The moving part each mesh belongs to (itself or its nearest moving ancestor or carrier).
-  const movers = new Set([...Object.values(state.links).filter((l) => l.node && l.type !== "none").map((l) => l.node), ...Object.keys(state.carriedBy)]);
+  const kin = page.kinOn();
+  // Parts of the same group move together, so they are never tested against each other.
+  const group = new Map(kin ? state.kin.joints.flatMap((j) => j.nodes.map((n) => [n, j.jaw ? "jaws of " + j.parent : j.id])) : []);
+  const movers = new Set(kin ? group.keys() : [...Object.values(state.links).filter((l) => l.node && l.type !== "none").map((l) => l.node), ...Object.keys(state.carriedBy)]);
+  const same = (a, b) => a === b || (kin && !!a && !!b && group.get(a) === group.get(b));
   const owner = meshes.map((m) => {
     for (let o = m; o && o !== state.model; o = o.parent) { const p = state.pathOf.get(o); if (movers.has(p)) return p; }
     return "";
@@ -40,7 +44,7 @@ export async function findInterference(page, { step = 0.1, maxSamples = 200, onP
       for (let i = 0; i < meshes.length; i++) {
         if (!owner[i]) continue;
         for (let j = 0; j < meshes.length; j++) {
-          if (owner[j] === owner[i] || (owner[j] && j < i)) continue;
+          if (same(owner[j], owner[i]) || (owner[j] && j < i)) continue;
           const pair = i + ":" + j;
           if (s > 0 && baseline.has(pair)) continue;
           if (!overlap(i, j)) continue;

@@ -1,6 +1,6 @@
 /* Motion Simulator assistant: chat, proposals the user confirms, saved experience and setups. */
 import * as THREE from "three";
-import { findInterference } from "./motion-check.js?v=20261230-review1";
+import { findInterference } from "./motion-check.js?v=20261231-kin1";
 
 const page = window.H871MotionPage;
 const { state, M } = page;
@@ -194,7 +194,12 @@ function runAuto(data, picked, records) {
 }
 
 const BASIS = { document: "theo tài liệu", lesson: "theo kinh nghiệm", name: "theo tên cụm", guess: "suy đoán" };
-const setBusy = (on) => { busy = on; ["ms-send", "ms-propose", "ms-auto", "ms-fix"].forEach((id) => { $(id).disabled = on; }); };
+// The assistant still works on the old per-operation links, so it rests while the joint tree is used.
+const AI_BUTTONS = ["ms-send", "ms-propose", "ms-auto", "ms-fix"];
+const lockButtons = () => { AI_BUTTONS.forEach((id) => { $(id).disabled = busy || page.kinOn(); }); $("ms-learn").disabled = page.kinOn(); $("ms-ai-note").hidden = !page.kinOn(); };
+const setBusy = (on) => { busy = on; lockButtons(); };
+page.onRender(lockButtons);
+lockButtons();
 
 // Applies the AI's correction at once; the user can undo it.
 function runFix(data, picked, records, mechanism) {
@@ -356,12 +361,12 @@ $("ms-collide").addEventListener("click", async () => {
   $("bs-play").textContent = "Play (chạy)";
   out.textContent = "Đang rà…";
   out.classList.add("h871-busy");
-  const snapshot = JSON.stringify([state.modelName, state.links, state.carriedBy, state.pivots, state.unit, state.orient, state.moves]);
+  const snapshot = JSON.stringify([state.modelName, state.links, state.carriedBy, state.pivots, state.unit, state.orient, state.moves, state.kin]);
   try {
     const { hits, skipped } = await findInterference(page, { onProgress: (p) => { out.textContent = "Đang rà… " + Math.round(p * 100) + "%"; } });
     out.textContent = "";
     out.classList.remove("h871-busy");
-    if (snapshot !== JSON.stringify([state.modelName, state.links, state.carriedBy, state.pivots, state.unit, state.orient, state.moves])) { out.textContent = "Cấu hình đã đổi, hãy rà lại."; return; }
+    if (snapshot !== JSON.stringify([state.modelName, state.links, state.carriedBy, state.pivots, state.unit, state.orient, state.moves, state.kin])) { out.textContent = "Cấu hình đã đổi, hãy rà lại."; return; }
     findings = hits.map((h) => "Nghi va chạm: " + leaf(h.a) + " với " + leaf(h.b) + " tại " + h.t.toFixed(2) + " s");
     if (!hits.length) out.append(el("p", "ms-ok", "Không thấy bề mặt nào bắt đầu giao nhau ở các mốc đã lấy mẫu."));
     hits.forEach((h, i) => {
