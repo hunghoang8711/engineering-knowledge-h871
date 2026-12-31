@@ -109,7 +109,7 @@ body.h871-export{margin:0!important;padding:24px!important;background:#fff!impor
 .tc-ai-request{margin:8px 0;display:grid;gap:4px;font-size:13px}.tc-ai-request-line{display:flex;gap:8px;align-items:flex-start}.tc-ai-request textarea{flex:1;background:#091321;color:#e2e8f0;border:1px solid #38516b;border-radius:8px;padding:8px;font:inherit;resize:vertical}.tc-ai-steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;padding:0;list-style:none}.tc-ai-steps li{border:1px solid #38516b;border-radius:14px;padding:3px 10px;opacity:.55}.tc-ai-steps li.done{opacity:1;border-color:#4ade80}.tc-ai-steps li.now{opacity:1;border-color:#fbbf24;color:#fbbf24}.tc-flow-node{border-top:4px solid var(--tc-cluster,#38516b)!important}.tc-flow-node.spine{box-shadow:0 0 0 2px #7dd3fc66}.tc-flow-svg .tc-flow-link.spine .tc-flow-edge{stroke-width:3.4}
 .tc-ai-panel{margin:8px 0;padding:10px;border:1px solid #2d7182;border-radius:8px;max-height:320px;overflow:auto}.tc-ai-row{display:flex;gap:8px;margin:8px 0;align-items:flex-start}.tc-ai-row span{display:grid;gap:2px}.tc-ai-row small{opacity:.8}.tc-ai-row em{color:#f59e0b;font-style:normal;font-size:12px}
 .tc-flow-bar{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}.tc-flow-group{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid #293f56;border-radius:10px;background:#0c1929}.tc-flow-group>span:first-child{font-size:11px;color:#9fb3c9;margin-right:2px}
-.tc-flow-canvas .tc-flow-node{background:color-mix(in srgb,var(--tc-cluster,#38516b) 22%,#101d2e)!important;border:2px solid color-mix(in srgb,var(--tc-cluster,#38516b) 80%,#101d2e)!important}.tc-flow-canvas .tc-flow-node-head{background:color-mix(in srgb,var(--tc-cluster,#38516b) 36%,#101d2e)!important;color:#f1f5f9!important}.tc-flow-canvas .tc-flow-node-select{background:transparent!important}.tc-flow-canvas .tc-flow-node-select strong{color:#fff}.tc-flow-canvas .tc-flow-node-select small{color:#dbe4ee}
+.tc-flow-canvas .tc-flow-node,.tc-flow-canvas .tc-flow-node button.tc-flow-node-select{cursor:grab}.tc-flow-canvas .tc-flow-node{touch-action:none}.tc-flow-canvas .tc-flow-node{background:color-mix(in srgb,var(--tc-cluster,#38516b) 22%,#101d2e)!important;border:2px solid color-mix(in srgb,var(--tc-cluster,#38516b) 80%,#101d2e)!important}.tc-flow-canvas .tc-flow-node-head{background:color-mix(in srgb,var(--tc-cluster,#38516b) 36%,#101d2e)!important;color:#f1f5f9!important}.tc-flow-canvas .tc-flow-node-select{background:transparent!important}.tc-flow-canvas .tc-flow-node-select strong{color:#fff}.tc-flow-canvas .tc-flow-node-select small{color:#dbe4ee}
 .tc-resize{display:flex;justify-content:center;align-items:center;height:20px;margin:4px 0 8px;border:1px dashed #38516b;border-radius:6px;color:#9fb3c9;font-size:11px;cursor:ns-resize;user-select:none;touch-action:none}.tc-resize:hover{border-color:#38bdf8;color:#dceafa}#time-chart-panel:fullscreen .tc-chart{height:auto!important;max-height:88vh!important}
 html:has(body.h871-export){background:#fff!important}
 .h871-export .tc-chart,.h871-export .tc-flow-canvas-scroll{height:auto!important;max-height:none!important}.h871-export .export-document{max-width:none}
@@ -527,7 +527,7 @@ html:has(body.h871-export){background:#fff!important}
     chartSheetId=payload.chartSheetId||null;
     setRangeInputs(payload.dataRangeConfig||{});
     clusterColors=payload.clusterColors&&typeof payload.clusterColors==='object'?{...payload.clusterColors}:{};
-    cycleLogic=normalizeCycleLogic(payload.cycleLogic);
+    cycleLogic=normalizeCycleLogic(payload.cycleLogic);flowNeedsCenter=true;
     operationIdentityState=normalizeOperationIdentity(payload.operationIdentity);
     restoreStableWorkflowReferences(payload.workflowReferencesByOperationId,operationIdentityState);
     resetFlowHistory();
@@ -747,6 +747,8 @@ html:has(body.h871-export){background:#fff!important}
     aiDetectColumns(!hasSavedRangeConfig);
   }
   async function importXlsx(file) {
+    // Positions nobody moved by hand are arranged again for the new data.
+    if(cycleLogic.arrangedByAuto)cycleLogic.manualLayout=false;
     if(!window.ExcelJS) throw new Error('ExcelJS did not load.');
     const wb=new ExcelJS.Workbook();await wb.xlsx.load(await file.arrayBuffer());
     if(!wb.worksheets.length) throw new Error('The Excel file contains no worksheet.');
@@ -799,6 +801,7 @@ html:has(body.h871-export){background:#fff!important}
   let operationIdentityWarnings = [];
   let formulaDependencies = [];
   let simulationVisibleClusters = null;
+  let flowNeedsCenter=true;
   let cycleLogic={entrySourceRow:null,completionSourceRow:null,layoutDirection:'TB',spineIds:[],branchSides:{},dependencies:[],suppressedFormulaLinks:[],resources:{}};
   // Shared event contract: both sequential repeat and future resource-constrained overlap
   // use the same cycle/event shape. Resource rules are intentionally not inferred yet.
@@ -1112,7 +1115,7 @@ html:has(body.h871-export){background:#fff!important}
     target.innerHTML=groups.map(name=>'<div class="tc-filter-item"><label class="tc-filter-main"><input type="checkbox" data-cluster-filter="1" value="'+escapeHtml(name)+'" '+(selectedClusters.has(name)?'checked':'')+'><span>'+escapeHtml(name)+'</span></label><label class="tc-idle-toggle"><input type="checkbox" data-cluster-idle="1" value="'+escapeHtml(name)+'" '+(idleShownClusters.has(name)?'checked':'')+'><span>Show idle gaps</span></label></div>').join('');
   }
 
-  function normalizeCycleLogic(value){const v=value&&typeof value==='object'?value:{};return {entrySourceRow:Number.isInteger(v.entrySourceRow)?v.entrySourceRow:null,completionSourceRow:Number.isInteger(v.completionSourceRow)?v.completionSourceRow:null,layoutDirection:v.layoutDirection==='LR'?'LR':'TB',spineIds:Array.isArray(v.spineIds)?v.spineIds.filter(x=>typeof x==='string').slice(0,200):[],branchSides:v.branchSides&&typeof v.branchSides==='object'?Object.fromEntries(Object.entries(v.branchSides).filter(([,x])=>x===1||x===-1)):{},laneOrder:Array.isArray(v.laneOrder)?v.laneOrder.filter(x=>typeof x==='string').slice(0,200):[],manualLayout:v.manualLayout===true,gatesManual:v.gatesManual===true,dependencies:Array.isArray(v.dependencies)?v.dependencies.filter(d=>d&&Number.isInteger(d.from)&&Number.isInteger(d.to)&&d.from!==d.to).map(d=>({from:d.from,to:d.to,delay:Math.max(0,Number(d.delay)||0),fromPort:['left','right','top','bottom'].includes(d.fromPort)?d.fromPort:'right',toPort:['left','right','top','bottom'].includes(d.toPort)?d.toPort:'left'})):[],suppressedFormulaLinks:Array.isArray(v.suppressedFormulaLinks)?[...new Set(v.suppressedFormulaLinks.filter(x=>typeof x==='string'&&x.includes('>')))]:[],resources:v.resources&&typeof v.resources==='object'?Object.fromEntries(Object.entries(v.resources).map(([k,x])=>[k,String(x||'').trim()])):{},nodePositions:v.nodePositions&&typeof v.nodePositions==='object'?Object.fromEntries(Object.entries(v.nodePositions).map(([k,p])=>[k,{x:Math.max(20,Number(p?.x)||20),y:Math.max(20,Number(p?.y)||20)}])):{}};}
+  function normalizeCycleLogic(value){const v=value&&typeof value==='object'?value:{};return {arrangedByAuto:v.arrangedByAuto===true,entrySourceRow:Number.isInteger(v.entrySourceRow)?v.entrySourceRow:null,completionSourceRow:Number.isInteger(v.completionSourceRow)?v.completionSourceRow:null,layoutDirection:v.layoutDirection==='LR'?'LR':'TB',spineIds:Array.isArray(v.spineIds)?v.spineIds.filter(x=>typeof x==='string').slice(0,200):[],branchSides:v.branchSides&&typeof v.branchSides==='object'?Object.fromEntries(Object.entries(v.branchSides).filter(([,x])=>x===1||x===-1)):{},laneOrder:Array.isArray(v.laneOrder)?v.laneOrder.filter(x=>typeof x==='string').slice(0,200):[],manualLayout:v.manualLayout===true,gatesManual:v.gatesManual===true,dependencies:Array.isArray(v.dependencies)?v.dependencies.filter(d=>d&&Number.isInteger(d.from)&&Number.isInteger(d.to)&&d.from!==d.to).map(d=>({from:d.from,to:d.to,delay:Math.max(0,Number(d.delay)||0),fromPort:['left','right','top','bottom'].includes(d.fromPort)?d.fromPort:'right',toPort:['left','right','top','bottom'].includes(d.toPort)?d.toPort:'left'})):[],suppressedFormulaLinks:Array.isArray(v.suppressedFormulaLinks)?[...new Set(v.suppressedFormulaLinks.filter(x=>typeof x==='string'&&x.includes('>')))]:[],resources:v.resources&&typeof v.resources==='object'?Object.fromEntries(Object.entries(v.resources).map(([k,x])=>[k,String(x||'').trim()])):{},nodePositions:v.nodePositions&&typeof v.nodePositions==='object'?Object.fromEntries(Object.entries(v.nodePositions).map(([k,p])=>[k,{x:Number(p?.x)||0,y:Number(p?.y)||0}])):{}};}
   function normalizeOperationIdentity(value){
     const records=Array.isArray(value?.records)?value.records.filter(x=>x&&typeof x.id==='string'&&x.id&&Number.isInteger(x.sourceRow)).map(x=>({id:x.id,sourceRow:x.sourceRow,fingerprint:String(x.fingerprint||''),semantic:String(x.semantic||''),timing:String(x.timing||'')})):[];
     return {version:1,records};
@@ -1248,8 +1251,11 @@ html:has(body.h871-export){background:#fff!important}
   function renderProcessFlowCanvas(records,measured=false){
     const canvas=document.getElementById('cycle-flow-canvas');if(!canvas)return;if(!records.length){canvas.innerHTML='<div class="tc-logic-help">Build the Time Chart first.</div>';return;}
     const dependencies=allFlowDependencies(records);
-    const auto=!cycleLogic.manualLayout,arranged=auto?arrangeFlow(records,dependencies):null;
-    if(arranged)cycleLogic.nodePositions=arranged.positions;
+    // Cards stay where they are; only a first view or "Auto layout" arranges them.
+    const known=records.filter(r=>cycleLogic.nodePositions?.[r.sourceRow]).length;
+    const auto=!cycleLogic.manualLayout||known<records.length/2,arranged=auto?arrangeFlow(records,dependencies):null;
+    if(arranged){cycleLogic.nodePositions=arranged.positions;if(!measured)flowNeedsCenter=true;}
+    else if(known<records.length)placeNewCards(records,dependencies);
     const spine=H871FlowLayout.mainPath(records,dependencies,pinnedRows(records))?.path||[];
     const onSpine=new Set(spine),spineLinks=new Set(spine.slice(1).map((row,i)=>spine[i]+'>'+row));
     const pos=new Map(records.map((r,i)=>[r.sourceRow,flowNodePosition(r.sourceRow,i)])),incoming=new Map(records.map(r=>[r.sourceRow,dependencies.filter(d=>d.to===r.sourceRow&&pos.has(d.from))]));
@@ -1258,9 +1264,17 @@ html:has(body.h871-export){background:#fff!important}
     // A hand-arranged flow keeps the AND diamond on the port the links were dropped on.
     const preferred=new Map();
     if(!arranged)joins.forEach(row=>{const sides=incoming.get(row).map(d=>d.toPort);if(sides[0]&&sides[0]!=='left'&&sides.every(side=>side===sides[0]))preferred.set(row,sides[0]);});
+    // The canvas keeps free space on every side, so a card can be dragged anywhere.
+    const scroller=canvas.parentElement,previous=flowOrigin;
+    const padX=flowExportPad||Math.max(600,Math.round(scroller.clientWidth*.75)),padY=flowExportPad||Math.max(450,Math.round(scroller.clientHeight*.75));
+    const xs=[...pos.values()].map(p=>p.x),ys=[...pos.values()].map(p=>p.y),minX=Math.min(...xs),minY=Math.min(...ys);
+    flowOrigin={x:Math.round(minX-padX),y:Math.round(minY-padY)};
+    pos.forEach((p,row)=>pos.set(row,{x:p.x-flowOrigin.x,y:p.y-flowOrigin.y}));
+    flowContent={x:padX,y:padY,width:Math.max(...xs)-minX+194,height:Math.max(...ys)-minY+130};
+    const scrollFrom={left:scroller.scrollLeft,top:scroller.scrollTop};
     const boxes=new Map(records.map(r=>{const p=pos.get(r.sourceRow),size=flowNodeSize(r.sourceRow);return[r.sourceRow,{x:p.x,y:p.y,w:size.width,h:size.height}];}));
     const routes=flowRoutes(boxes,shown,cycleLogic.layoutDirection,preferred),gatePos=routes.gates;
-    const width=Math.max(760,...[...pos.values()].map(p=>p.x+230),...[...gatePos.values()].map(p=>p.x+48),...routes.links.flat().map(p=>p[0]+16)),height=Math.max(340,...[...pos.values()].map(p=>p.y+140),...[...gatePos.values()].map(p=>p.y+50),...routes.links.flat().map(p=>p[1]+16));
+    const width=Math.max(flowContent.width+2*padX,...routes.links.flat().map(p=>p[0]+16)),height=Math.max(flowContent.height+2*padY,...routes.links.flat().map(p=>p[1]+16));
     const paths=[],labels=[];
     shown.forEach((d,index)=>{
       const g=flowPolylineGeometry(routes.links[index]);
@@ -1273,12 +1287,35 @@ html:has(body.h871-export){background:#fff!important}
     const joinMarkup=[...gatePos].map(([row,p])=>{const g=flowPolylineGeometry(routes.gateLinks.get(row));return '<g data-flow-gate="'+row+'"><path class="tc-flow-edge" d="'+g.path+'"/><polygon class="tc-flow-arrow-mid" points="'+g.triangle+'"/></g><g class="tc-flow-and-gate" data-flow-gate="'+row+'" transform="translate('+p.x+' '+p.y+')"><path d="M16 0 L32 16 L16 32 L0 16 Z"/><text x="16" y="19">AND</text></g>';}).join('');
     const nodes=records.map(r=>{const p=pos.get(r.sourceRow),n=incoming.get(r.sourceRow).length,play=simulationNodeState(r.sourceRow,simulationPlaybackTime),state=play?play.state:'',tag=r.sourceRow===cycleLogic.entrySourceRow?'<i class="entry">ENTRY</i>':r.sourceRow===cycleLogic.completionSourceRow?'<i class="release">RELEASE</i>':'';const ports=FLOW_PORTS.map(side=>'<button class="tc-flow-port '+side+'" type="button" data-flow-port="'+side+'" data-flow-row="'+r.sourceRow+'" aria-label="Operation '+escapeHtml(r.operation)+' '+side+' connection port" title="'+side+' · drag to connect"></button>').join('');return '<div class="tc-flow-node '+(flowSelectedRow===r.sourceRow?'selected':'')+(flowSelectedRows.has(r.sourceRow)?' multi-selected':'')+(state?' sim-'+state:'')+(onSpine.has(r.sourceRow)?' spine':'')+'" data-flow-node="'+r.sourceRow+'" style="--tc-cluster:'+colorForMechanism(r.mechanism)+';left:'+p.x+'px;top:'+p.y+'px"><div class="tc-flow-node-head" data-flow-drag="'+r.sourceRow+'"><span>OPERATION · ROW '+r.sourceRow+'</span>'+tag+'</div><button class="tc-flow-node-select" type="button" data-flow-select="'+r.sourceRow+'"><strong>'+escapeHtml(r.operation)+'</strong><small>'+escapeHtml(r.mechanism)+'</small><em>'+(play?state.replace(/-/g,' ').toUpperCase()+' · '+play.event.cycleId:(n>1?'AND JOIN · '+n+' prerequisites':n+' prerequisite'+(n===1?'':'s')) )+'</em></button>'+ports+'</div>';}).join('');
     canvas.style.width=width+'px';canvas.style.height=height+'px';canvas.innerHTML='<svg class="tc-flow-svg" width="'+width+'" height="'+height+'">'+paths.join('')+joinMarkup+labels.join('')+'</svg>'+nodes+(flowMarquee?'<div class="tc-flow-marquee" style="left:'+flowMarquee.x+'px;top:'+flowMarquee.y+'px;width:'+flowMarquee.w+'px;height:'+flowMarquee.h+'px"></div>':'');
+    // The view does not jump when the free space around the cards is recalculated.
+    if(previous){scroller.scrollLeft=scrollFrom.left+(previous.x-flowOrigin.x)*flowZoom;scroller.scrollTop=scrollFrom.top+(previous.y-flowOrigin.y)*flowZoom;}
     if(auto&&!measured){renderProcessFlowCanvas(records,true);return;}
+    if(auto){cycleLogic.manualLayout=true;cycleLogic.arrangedByAuto=true;}
+    if(flowNeedsCenter&&scroller.clientWidth&&!flowExportPad){flowNeedsCenter=false;centerFlow();}
     applyFlowFocus();
     const direction=cycleLogic.layoutDirection==='TB'?'Trên → Dưới':'Trái → Phải';document.getElementById('tc-flow-layout-direction').textContent='Hướng: '+direction;const count=document.getElementById('tc-flow-selection-count');if(count)count.textContent=flowSelectedRows.size+' selected';
     document.getElementById('tc-flow-connect-status').textContent=flowConnectFrom?'Connecting from row '+flowConnectFrom+': release on any target port to create a manual link.':'Dashed formula suggestions can be clicked to dismiss; drag between Operation ports to create solid manual links. The arrow triangle marks flow direction.';
   }
-  // Arrange from the measured node heights unless the user has dragged nodes.
+  let flowOrigin=null,flowContent=null,flowExportPad=0;
+  // Centre the flow; a flow longer than the window starts at its beginning.
+  function centerFlow(){
+    const scroller=document.querySelector('.tc-flow-canvas-scroll');if(!scroller||!flowContent)return;
+    const axis=(start,size,client)=>Math.max(0,size*flowZoom<=client?(start+size/2)*flowZoom-client/2:(start-24)*flowZoom);
+    scroller.scrollLeft=axis(flowContent.x,flowContent.width,scroller.clientWidth);
+    scroller.scrollTop=axis(flowContent.y,flowContent.height,scroller.clientHeight);
+  }
+  // Rows added after the cards were placed go to their automatic spot, moved down until free.
+  function placeNewCards(records,dependencies){
+    const auto=arrangeFlow(records,dependencies)?.positions||{},placed=cycleLogic.nodePositions;
+    records.forEach((r,i)=>{
+      if(placed[r.sourceRow])return;
+      const p={...(auto[r.sourceRow]||flowNodePosition(r.sourceRow,i))};
+      const taken=()=>records.some(o=>{const q=placed[o.sourceRow];return q&&Math.abs(q.x-p.x)<210&&Math.abs(q.y-p.y)<150;});
+      while(taken())p.y+=160;
+      placed[r.sourceRow]=p;
+    });
+  }
+  // Arrange from the measured node heights.
   function arrangeFlow(records,dependencies){
     const heights=new Map([...document.querySelectorAll('#cycle-flow-canvas [data-flow-node]')].map(el=>[Number(el.dataset.flowNode),el.offsetHeight]));
     return H871FlowLayout.spineLayout(records,dependencies,heights,cycleLogic.layoutDirection,pinnedRows(records),cycleLogic.branchSides);
@@ -1288,9 +1325,9 @@ html:has(body.h871-export){background:#fff!important}
     if(!records.length)return;
     const before=historyBefore||flowHistorySnapshot();
     if(!H871FlowLayout.ranks(records,allFlowDependencies(records))){document.getElementById('tc-flow-connect-status').textContent='Auto layout stopped: dependency loop detected. Resolve the loop before arranging the flow.';return;}
-    cycleLogic.manualLayout=false;
+    cycleLogic.manualLayout=false;flowNeedsCenter=true;
     renderProcessFlowCanvas(records);
-    document.getElementById('tc-flow-connect-status').textContent='Đã sắp xếp: trục chính là chuỗi liên kết dài nhất, công đoạn khác rẽ hai bên.'+' Kéo tiêu đề ô để tinh chỉnh.';
+    document.getElementById('tc-flow-connect-status').textContent='Đã sắp xếp: trục chính là chuỗi liên kết dài nhất, công đoạn khác rẽ hai bên.'+' Kéo ô để đổi vị trí; giữ nút giữa chuột để di chuyển khung nhìn.';
     commitFlowHistory(before);
   }
   H871FlowAi.attach({
@@ -1646,7 +1683,13 @@ html:has(body.h871-export){background:#fff!important}
     const source=document.getElementById('cycle-flow-canvas');
     if(!source||!source.querySelector('.tc-flow-node'))throw new Error('Build the Time Chart before exporting the Process Flow.');
     const title=(document.getElementById('chart-title').value.trim()||projectName)+' · Process Flow';
-    await exportStandaloneHtml(safeExportFilename(title,'H871-Process-Flow')+'.html',title,source,'H871 Engineering Knowledge Hub · Process Flow · White presentation background');
+    // The copy is taken at once, drawn without the free space kept for dragging.
+    const scroller=source.parentElement,view=[scroller.scrollLeft,scroller.scrollTop];
+    flowExportPad=48;renderProcessFlowCanvas(selectedLogicRecords());
+    const pending=exportStandaloneHtml(safeExportFilename(title,'H871-Process-Flow')+'.html',title,source,'H871 Engineering Knowledge Hub · Process Flow · White presentation background');
+    flowExportPad=0;renderProcessFlowCanvas(selectedLogicRecords());
+    [scroller.scrollLeft,scroller.scrollTop]=view;
+    await pending;
     setStatus('Standalone Process Flow HTML exported. It can be opened in Chrome/Edge and printed to PDF.');
   }
 
@@ -1776,6 +1819,13 @@ html:has(body.h871-export){background:#fff!important}
     if(flowZoomLevel)flowZoomLevel.textContent=Math.round(flowZoom*100)+'%';
   }
   flowCanvasScroll.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();setProcessFlowZoom(flowZoom*(e.deltaY<0?1.1:1/1.1),e);},{passive:false});
+  flowCanvasScroll.addEventListener('pointerdown',e=>{
+    if(e.button!==1)return;e.preventDefault();
+    const from={x:e.clientX,y:e.clientY,left:flowCanvasScroll.scrollLeft,top:flowCanvasScroll.scrollTop};
+    const move=m=>{flowCanvasScroll.scrollLeft=from.left-(m.clientX-from.x);flowCanvasScroll.scrollTop=from.top-(m.clientY-from.y);};
+    const stop=()=>{document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',stop);};
+    document.addEventListener('pointermove',move);document.addEventListener('pointerup',stop);
+  });
   document.getElementById('tc-flow-undo').addEventListener('click',undoProcessFlow);
   document.getElementById('tc-flow-redo').addEventListener('click',redoProcessFlow);
   // The highlight stays until something else is pressed (scrolling, zoom and layout keep it).
@@ -1785,7 +1835,7 @@ html:has(body.h871-export){background:#fff!important}
   document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const key=e.key.toLowerCase();if(key!=='z'&&key!=='y')return;const target=e.target,typing=target?.matches?.('input,textarea,select,[contenteditable="true"]');if(typing||(!flowEditorShortcutScope&&!target?.closest?.('#cycle-logic-editor')))return;e.preventDefault();if(key==='y'||(key==='z'&&e.shiftKey))redoProcessFlow();else undoProcessFlow();});
   document.querySelectorAll('[data-flow-zoom]').forEach(button=>button.addEventListener('click',()=>{
     const scroll=flowCanvas.parentElement;
-    if(button.dataset.flowZoom==='fit')setProcessFlowZoom(Math.min(1,(scroll.clientWidth-8)/(parseFloat(flowCanvas.style.width)||scroll.clientWidth)));
+    if(button.dataset.flowZoom==='fit'){setProcessFlowZoom(Math.min(1,(scroll.clientWidth-48)/(flowContent?.width||scroll.clientWidth)));centerFlow();}
     else setProcessFlowZoom(flowZoom*(button.dataset.flowZoom==='in'?1.2:1/1.2));
   }));
   document.getElementById('tc-flow-auto-layout').addEventListener('click',()=>autoLayoutProcessFlow(selectedLogicRecords()));
@@ -1793,23 +1843,27 @@ html:has(body.h871-export){background:#fff!important}
   flowCanvas.addEventListener('click',e=>{const dismissed=e.target.closest('[data-flow-dismiss-formula]');if(dismissed){const d=formulaDependencies[Number(dismissed.dataset.flowDismissFormula)];if(d?.fromOperationId&&d?.toOperationId){const before=flowHistorySnapshot(),key=d.fromOperationId+'>'+d.toOperationId;cycleLogic.suppressedFormulaLinks=cycleLogic.suppressedFormulaLinks||[];if(!cycleLogic.suppressedFormulaLinks.includes(key))cycleLogic.suppressedFormulaLinks.push(key);commitFlowHistory(before);renderCycleLogicEditor();}return;}const edge=e.target.closest('[data-flow-remove]');if(edge){const before=flowHistorySnapshot();cycleLogic.dependencies.splice(Number(edge.dataset.flowRemove),1);commitFlowHistory(before);renderCycleLogicEditor();return;}const port=e.target.closest('[data-flow-port]'),n=e.target.closest('[data-flow-select]');if(port){const row=Number(port.dataset.flowRow),side=port.dataset.flowPort;if(flowConnectFrom===null){flowConnectFrom=row;flowConnectFromPort=side;renderProcessFlowCanvas(selectedLogicRecords());}else if(flowConnectFrom!==row){connectFlowNodes(flowConnectFrom,row,flowConnectFromPort,side);}return;}if(n){flowSelectedRow=Number(n.dataset.flowSelect);renderCycleLogicEditor();}});
   flowCanvas.addEventListener('pointerdown',e=>{
     const port=e.target.closest('[data-flow-port]'),card=e.target.closest('[data-flow-node]');if(card&&!port)setFlowFocus(Number(card.dataset.flowNode));if(port){flowConnectFrom=Number(port.dataset.flowRow);flowConnectFromPort=port.dataset.flowPort||'right';document.getElementById('tc-flow-connect-status').textContent='Connecting from row '+flowConnectFrom+' ('+flowConnectFromPort+') — release on another Operation port.';return;}
-    const header=e.target.closest('[data-flow-drag]');
-    if(header){const before=flowHistorySnapshot();const row=Number(header.dataset.flowDrag);if(e.shiftKey||e.ctrlKey||e.metaKey){if(flowSelectedRows.has(row))flowSelectedRows.delete(row);else flowSelectedRows.add(row);}else if(!flowSelectedRows.has(row)){flowSelectedRows.clear();flowSelectedRows.add(row);}flowSelectedRow=row;const moving=[...flowSelectedRows].map(id=>{const p=flowNodePosition(id,selectedLogicRecords().findIndex(r=>r.sourceRow===id));return{row:id,x:p.x,y:p.y,node:flowCanvas.querySelector('[data-flow-node="'+id+'"]'),w:194,h:(flowCanvas.querySelector('[data-flow-node="'+id+'"]')?.getBoundingClientRect().height||114)/flowZoom};});flowDrag={kind:'move',sx:e.clientX,sy:e.clientY,moving,historyBefore:before};flowCanvas.querySelectorAll('[data-flow-node]').forEach(el=>el.classList.toggle('multi-selected',flowSelectedRows.has(Number(el.dataset.flowNode))));const count=document.getElementById('tc-flow-selection-count');if(count)count.textContent=flowSelectedRows.size+' selected';return;}
+    if(e.button!==0)return;
+    if(card){const before=flowHistorySnapshot();const row=Number(card.dataset.flowNode);if(e.shiftKey||e.ctrlKey||e.metaKey){if(flowSelectedRows.has(row))flowSelectedRows.delete(row);else flowSelectedRows.add(row);}else if(!flowSelectedRows.has(row)){flowSelectedRows.clear();flowSelectedRows.add(row);}flowSelectedRow=row;const moving=[...flowSelectedRows].map(id=>{const p=flowNodePosition(id,selectedLogicRecords().findIndex(r=>r.sourceRow===id));return{row:id,x:p.x,y:p.y,node:flowCanvas.querySelector('[data-flow-node="'+id+'"]'),w:194,h:(flowCanvas.querySelector('[data-flow-node="'+id+'"]')?.getBoundingClientRect().height||114)/flowZoom};});flowDrag={kind:'move',sx:e.clientX,sy:e.clientY,moving,historyBefore:before};flowCanvas.querySelectorAll('[data-flow-node]').forEach(el=>el.classList.toggle('multi-selected',flowSelectedRows.has(Number(el.dataset.flowNode))));const count=document.getElementById('tc-flow-selection-count');if(count)count.textContent=flowSelectedRows.size+' selected';return;}
     if(e.target===flowCanvas||e.target.closest('.tc-flow-svg')&&!e.target.closest('[data-flow-remove],[data-flow-dismiss-formula]')){const rect=flowCanvas.getBoundingClientRect(),x=(e.clientX-rect.left)/flowZoom,y=(e.clientY-rect.top)/flowZoom;flowSelectedRows.clear();flowSelectedRow=null;flowMarquee={x,y,w:0,h:0};const box=document.createElement('div');box.className='tc-flow-marquee';box.dataset.flowMarqueeVisual='1';flowCanvas.appendChild(box);flowDrag={kind:'marquee',sx:e.clientX,sy:e.clientY,cx:x,cy:y,box};const count=document.getElementById('tc-flow-selection-count');if(count)count.textContent='0 selected';}
   });
-  flowCanvas.addEventListener('pointermove',e=>{
+  document.addEventListener('pointermove',e=>{
     if(!flowDrag)return;
     if(flowDrag.kind==='marquee'){const rect=flowCanvas.getBoundingClientRect(),x=(e.clientX-rect.left)/flowZoom,y=(e.clientY-rect.top)/flowZoom,m=flowDrag;flowMarquee={x:Math.min(x,m.cx),y:Math.min(y,m.cy),w:Math.abs(x-m.cx),h:Math.abs(y-m.cy)};Object.assign(m.box.style,{left:flowMarquee.x+'px',top:flowMarquee.y+'px',width:flowMarquee.w+'px',height:flowMarquee.h+'px'});flowSelectedRows.clear();const b={left:flowMarquee.x,top:flowMarquee.y,right:flowMarquee.x+flowMarquee.w,bottom:flowMarquee.y+flowMarquee.h};flowCanvas.querySelectorAll('[data-flow-node]').forEach(el=>{const x0=parseFloat(el.style.left)||0,y0=parseFloat(el.style.top)||0,rect=el.getBoundingClientRect(),x1=x0+rect.width/flowZoom,y1=y0+rect.height/flowZoom;if(x1>=b.left&&x0<=b.right&&y1>=b.top&&y0<=b.bottom)flowSelectedRows.add(Number(el.dataset.flowNode));el.classList.toggle('multi-selected',flowSelectedRows.has(Number(el.dataset.flowNode)));});const count=document.getElementById('tc-flow-selection-count');if(count)count.textContent=flowSelectedRows.size+' selected';return;}
     if(!flowDrag.moved&&Math.hypot(e.clientX-flowDrag.sx,e.clientY-flowDrag.sy)<4)return;
-    flowDrag.moved=true;cycleLogic.manualLayout=true;
+    flowDrag.moved=true;cycleLogic.manualLayout=true;delete cycleLogic.arrangedByAuto;
+    const view=flowCanvasScroll.getBoundingClientRect(),edge=(p,from,to)=>p<from+32?-18:p>to-32?18:0;
+    const was=[flowCanvasScroll.scrollLeft,flowCanvasScroll.scrollTop];
+    flowCanvasScroll.scrollLeft+=edge(e.clientX,view.left,view.right);flowCanvasScroll.scrollTop+=edge(e.clientY,view.top,view.bottom);
+    flowDrag.sx-=flowCanvasScroll.scrollLeft-was[0];flowDrag.sy-=flowCanvasScroll.scrollTop-was[1];
     const m=flowDrag,dx=(e.clientX-m.sx)/flowZoom,dy=(e.clientY-m.sy)/flowZoom,others=selectedLogicRecords().filter(r=>!flowSelectedRows.has(r.sourceRow)).map(r=>{const p=flowNodePosition(r.sourceRow,0),el=flowCanvas.querySelector('[data-flow-node="'+r.sourceRow+'"]');return{x:p.x,y:p.y,w:194,h:(el?.getBoundingClientRect().height||114)/flowZoom};}),p=m.moving[0],rawX=p.x+dx,rawY=p.y+dy,w=p.w,h=p.h,xs=[rawX,rawX+w/2,rawX+w],ys=[rawY,rawY+h/2,rawY+h];let snapX=0,snapY=0,bestX=FLOW_SNAP_THRESHOLD+1,bestY=FLOW_SNAP_THRESHOLD+1,guides=[];
     others.forEach(o=>{[o.x,o.x+o.w/2,o.x+o.w].forEach(t=>xs.forEach(v=>{const d=t-v;if(Math.abs(d)<bestX){bestX=Math.abs(d);snapX=d;guides=guides.filter(g=>g.axis!=='vertical');guides.push({axis:'vertical',v:t});}}));[o.y,o.y+o.h/2,o.y+o.h].forEach(t=>ys.forEach(v=>{const d=t-v;if(Math.abs(d)<bestY){bestY=Math.abs(d);snapY=d;guides=guides.filter(g=>g.axis!=='horizontal');guides.push({axis:'horizontal',v:t});}}));});
     if(bestX>FLOW_SNAP_THRESHOLD){snapX=0;guides=guides.filter(g=>g.axis!=='vertical');}if(bestY>FLOW_SNAP_THRESHOLD){snapY=0;guides=guides.filter(g=>g.axis!=='horizontal');}
-    flowCanvas.querySelectorAll('.tc-flow-align-guide').forEach(el=>el.remove());guides.forEach(g=>{const el=document.createElement('div');el.className='tc-flow-align-guide '+g.axis;el.style[g.axis==='vertical'?'left':'top']=g.v+'px';flowCanvas.appendChild(el);});
-    m.moving.forEach(n=>{const nx=Math.max(20,n.x+dx+snapX),ny=Math.max(20,n.y+dy+snapY);n.node.style.left=nx+'px';n.node.style.top=ny+'px';cycleLogic.nodePositions=cycleLogic.nodePositions||{};cycleLogic.nodePositions[n.row]={x:nx,y:ny};});
+    flowCanvas.querySelectorAll('.tc-flow-align-guide').forEach(el=>el.remove());guides.forEach(g=>{const el=document.createElement('div');el.className='tc-flow-align-guide '+g.axis;el.style[g.axis==='vertical'?'left':'top']=(g.v-(g.axis==='vertical'?flowOrigin.x:flowOrigin.y))+'px';flowCanvas.appendChild(el);});
+    m.moving.forEach(n=>{const nx=Math.round(n.x+dx+snapX),ny=Math.round(n.y+dy+snapY);n.node.style.left=(nx-flowOrigin.x)+'px';n.node.style.top=(ny-flowOrigin.y)+'px';cycleLogic.nodePositions=cycleLogic.nodePositions||{};cycleLogic.nodePositions[n.row]={x:nx,y:ny};});
   });
-  flowCanvas.addEventListener('pointerup',e=>{if(flowDrag){if(flowDrag.kind==='move')commitFlowHistory(flowDrag.historyBefore);if(flowDrag.kind==='marquee'){flowDrag.box.remove();flowMarquee=null;}flowDrag=null;renderProcessFlowCanvas(selectedLogicRecords());}const port=e.target.closest?.('[data-flow-port]');if(port&&flowConnectFrom!==null&&Number(port.dataset.flowRow)!==flowConnectFrom)connectFlowNodes(flowConnectFrom,Number(port.dataset.flowRow),flowConnectFromPort,port.dataset.flowPort||'left');});
-  document.addEventListener('pointerup',e=>{if(flowDrag){if(flowDrag.kind==='move')commitFlowHistory(flowDrag.historyBefore);if(flowDrag.kind==='marquee'){flowDrag.box.remove();flowMarquee=null;}flowDrag=null;renderProcessFlowCanvas(selectedLogicRecords());}if(flowConnectFrom===null)return;const target=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-flow-port]');if(target&&Number(target.dataset.flowRow)!==flowConnectFrom)connectFlowNodes(flowConnectFrom,Number(target.dataset.flowRow),flowConnectFromPort,target.dataset.flowPort||'left');});
+  flowCanvas.addEventListener('pointerup',e=>{if(flowDrag){const redraw=flowDrag.kind==='marquee'||flowDrag.moved;if(flowDrag.kind==='move')commitFlowHistory(flowDrag.historyBefore);if(flowDrag.kind==='marquee'){flowDrag.box.remove();flowMarquee=null;}flowDrag=null;if(redraw)renderProcessFlowCanvas(selectedLogicRecords());}const port=e.target.closest?.('[data-flow-port]');if(port&&flowConnectFrom!==null&&Number(port.dataset.flowRow)!==flowConnectFrom)connectFlowNodes(flowConnectFrom,Number(port.dataset.flowRow),flowConnectFromPort,port.dataset.flowPort||'left');});
+  document.addEventListener('pointerup',e=>{if(flowDrag){const redraw=flowDrag.kind==='marquee'||flowDrag.moved;if(flowDrag.kind==='move')commitFlowHistory(flowDrag.historyBefore);if(flowDrag.kind==='marquee'){flowDrag.box.remove();flowMarquee=null;}flowDrag=null;if(redraw)renderProcessFlowCanvas(selectedLogicRecords());}if(flowConnectFrom===null)return;const target=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-flow-port]');if(target&&Number(target.dataset.flowRow)!==flowConnectFrom)connectFlowNodes(flowConnectFrom,Number(target.dataset.flowRow),flowConnectFromPort,target.dataset.flowPort||'left');});
   document.getElementById('tc-flow-cancel-link').addEventListener('click',()=>{flowConnectFrom=null;flowConnectFromPort='right';renderProcessFlowCanvas(selectedLogicRecords());});
   document.getElementById('tc-flow-restore-auto-links').addEventListener('click',()=>{if(!(cycleLogic.suppressedFormulaLinks||[]).length)return;const before=flowHistorySnapshot();cycleLogic.suppressedFormulaLinks=[];commitFlowHistory(before);renderCycleLogicEditor();document.getElementById('tc-flow-connect-status').textContent='Automatic formula suggestions restored.';});
   document.getElementById('tc-flow-clear-selection').addEventListener('click',()=>{flowSelectedRows.clear();flowSelectedRow=null;flowMarquee=null;renderProcessFlowCanvas(selectedLogicRecords());});
