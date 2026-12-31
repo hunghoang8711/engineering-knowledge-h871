@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="./styles.css?v=20261231-busy1" />
+  <link rel="stylesheet" href="./styles.css?v=20261231-overview1" />
 <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg?v=20261228-cat1" sizes="any">
   <link rel="apple-touch-icon" href="./assets/brand/logo.png?v=20261228-cat1">
   </head>
@@ -83,11 +83,11 @@
       </section>
 
       
-      <section class="notice" aria-label="Setup status">
+      <section class="notice" aria-label="Workspace access">
         <div class="notice-icon">i</div>
         <div>
-          <strong>Initial workspace preview</strong>
-          <p>The frontend is being connected to Supabase. Only signed-in users with an assigned role can access workspace records. Keep confidential files out of this public GitHub repository.</p>
+          <strong>Signed-in workspace</strong>
+          <p>Only signed-in users with an assigned role can access workspace records. Keep confidential files out of the public GitHub repository.</p>
         </div>
       </section>
 
@@ -157,51 +157,77 @@
 
       <section class="implementation-plan" id="implementation-plan" aria-labelledby="plan-title">
         <div class="plan-heading">
-          <div><p class="eyebrow">PROJECT ROADMAP / H871</p><h2 id="plan-title">Our implementation plan</h2><p class="plan-intro">A shared record of what we have built, what is working at source-code level, and what remains to validate.</p></div>
-          <span class="plan-progress">Current focus · Workflow validation</span>
+          <div>
+<p class="eyebrow">PROJECT ROADMAP / H871</p>
+<h2 id="plan-title">What H871 can do today</h2>
+<p class="plan-intro">Updated 31 December 2026. Features that are on the site, and what comes next.</p>
+</div>
+          <span class="plan-progress">Current focus · Motion Simulator</span>
         </div>
         <div class="plan-summary" aria-label="Progress summary">
-          <div><strong>4</strong><span>milestones implemented</span></div>
-          <div><strong>1</strong><span>milestone in progress</span></div>
-          <div><strong>0</strong><span>live end-to-end tests confirmed</span></div>
+          <div><strong>4</strong><span>areas implemented</span></div>
+          <div><strong>3</strong><span>areas in progress</span></div>
+          <div><strong>7</strong><span>areas in total</span></div>
         </div>
         <div class="plan-table-wrap">
           <table class="plan-table">
-            <thead><tr><th scope="col">Milestone</th><th scope="col">Progress</th><th scope="col">Delivered features</th><th scope="col">Next action / acceptance</th></tr></thead>
+            <thead><tr><th scope="col">Area</th><th scope="col">Progress</th><th scope="col">On the site</th><th scope="col">Next</th></tr></thead>
             <tbody>
-              <tr><th scope="row"><span class="plan-step">01</span>Workspace foundation</th><td><span class="plan-status is-done">Implemented</span></td><td>H871 workspace shell, navigation, Supabase authentication integration, role-aware access checks and separated project configuration.</td><td>Verify production configuration, role permissions and repository privacy before importing sensitive records.</td></tr>
-              <tr><th scope="row"><span class="plan-step">02</span>Project management</th><td><span class="plan-status is-done">Implemented</span></td><td>Create and browse projects; project code, description, status and tags; open a project card from its non-interactive area; group technical documents under each project.</td><td>Run browser tests for create, edit/open, refresh and linked document access with permitted test accounts.</td></tr>
-              <tr><th scope="row"><span class="plan-step">03</span>Customer management</th><td><span class="plan-status is-done">Implemented</span></td><td>Customer profiles; end-user and intermediary types; link customers to projects; customer detail view with a project register and update dates.</td><td>Validate customer creation, project links and data visibility using real authorized sessions.</td></tr>
-              <tr><th scope="row"><span class="plan-step">04</span>Search, filters and UI consistency</th><td><span class="plan-status is-done">Implemented</span></td><td>Compact Search and icon-only Filter for Projects and Customers; search by relevant record fields; filter by project status/tags or customer type; aligned dimensions and styling.</td><td>Confirm both pages visually after hard refresh and test combined search/filter, clear-filter and mobile layouts.</td></tr>
-              <tr><th scope="row"><span class="plan-step">05</span>Knowledge and document workflow</th><td><span class="plan-status is-progress">In progress</span></td><td>Knowledge entry form with category/confidence and approved-entry listing; document metadata and project document storage flow are present in the source.</td><td>Build and verify document batch import, extraction/AI suggestions, review-queue actions and end-to-end approval before treating this milestone as complete.</td></tr>
-              <tr><th scope="row"><span class="plan-step">06</span>Authentication & authorization validation</th><td><span class="plan-status is-progress">Core roles PASS · V2 staged</span></td><td>Viewer, Editor and Admin production tests reported PASS. User Management V2 source now includes role changes, account disable/enable, password reset, self-service password change and audit history.</td><td>Apply migration 0013, deploy updated Edge Functions and GitHub Pages, then validate disable/re-enable, password reset/change, audit events and last-Admin protection. See docs/username-authentication.md.</td></tr>
-            </tbody>
+              <tr><th scope="row"><span class="plan-step">01</span>Workspace, sign-in and roles</th><td><span class="plan-status is-done">Implemented</span></td><td>Username sign-in; Viewer, Editor and Admin roles; user administration with disable, password reset and audit history.</td><td>Check account disable and last-Admin protection on the live site.</td></tr>
+              <tr><th scope="row"><span class="plan-step">02</span>Projects and customers</th><td><span class="plan-status is-done">Implemented</span></td><td>Projects with status, tags and documents; end-user and intermediary customers linked to projects; search and filters.</td><td>Keep checking create, edit and delete with real accounts.</td></tr>
+              <tr><th scope="row"><span class="plan-step">03</span>AI analysis of project documents</th><td><span class="plan-status is-progress">Improving</span></td><td>Queued analysis of concept documents with progress shown; suggestions are reviewed before they are applied.</td><td>Speed and accuracy on real concept files.</td></tr>
+              <tr><th scope="row"><span class="plan-step">04</span>Time Chart</th><td><span class="plan-status is-done">Implemented</span></td><td>Project-linked activity schedule, main-line Process Flow with cluster cards, AI change requests, HTML and Excel export.</td><td>Feedback from real machine schedules.</td></tr>
+              <tr><th scope="row"><span class="plan-step">05</span>Engineering calculators</th><td><span class="plan-status is-done">Implemented</span></td><td>Motor (ball screw, linear guide, timing belt, conveyor), Pneumatic (cylinder, vacuum pad, gripper, clamp, rotary) and Mechanism Load Simulator. Sheets can be saved to projects.</td><td>Catalog component libraries and PDF reports.</td></tr>
+              <tr><th scope="row"><span class="plan-step">06</span>Motion Simulator</th><td><span class="plan-status is-progress">Testing with real machines</span></td><td>STEP, GLB and glTF files; moving and fixed groups drafted from assembly names; axes picked on the model; travel limits; travel table linked to the Time Chart; save to projects.</td><td>Carry the product with grippers; step-by-step AI for the joint tree.</td></tr>
+              <tr><th scope="row"><span class="plan-step">07</span>Knowledge review workflow</th><td><span class="plan-status is-progress">In progress</span></td><td>Knowledge entries with category and confidence; approved-entry listing.</td><td>Review queue actions and batch document import.</td></tr>
+              </tbody>
           </table>
         </div>
-        <p class="plan-footnote"><strong>Progress note:</strong> “Implemented” means the corresponding UI/code has been added and reviewed in the repository. It does not mean live Supabase, permissions or end-to-end behavior has been independently tested. Update this roadmap as each acceptance check passes.</p>
+        <p class="plan-footnote"><strong>Progress note:</strong> “Implemented” means the feature is on the site. It does not mean every case has been tested with real data.</p>
       </section>
 
       <section class="section-heading">
         <div><p class="eyebrow">WORKSPACE MAP</p><h2>Knowledge at a glance</h2></div>
-        <span class="pill">MVP · Phase 1</span>
+        <span class="pill">Phase 1</span>
       </section>
 
       <section class="metric-grid" aria-label="Workspace modules">
-        <article class="metric-card" id="projects-card"><div class="card-icon blue">PR</div><span class="card-label">Project Explorer</span><strong>Projects</strong><p>Equipment, requirements, status and project-linked files.</p><span class="card-state">Implemented · validation pending</span></article>
-        <article class="metric-card" id="customers-card"><div class="card-icon violet">CL</div><span class="card-label">Customer Intelligence</span><strong>Customers</strong><p>Customer profiles, end users, intermediary partners and linked projects.</p><span class="card-state">Implemented · validation pending</span></article>
-        <article class="metric-card" id="documents-card"><div class="card-icon amber">DOC</div><span class="card-label">Technical Library</span><strong>Documents</strong><p>Project-linked file storage, metadata, notes and review status.</p><span class="card-state">Core flow present · import workflow pending</span></article>
-        <article class="metric-card" id="knowledge-card"><div class="card-icon green">KN</div><span class="card-label">Engineering Memory</span><strong>Knowledge Library</strong><p>Knowledge entries, categories, confidence and approved-entry browsing.</p><span class="card-state">Core module present · review workflow pending</span></article>
-      </section>
+        <article class="metric-card" id="projects-card"><div class="card-icon blue">PR</div><span class="card-label">Project Explorer</span><strong>Projects</strong><p>Equipment, requirements, status and project-linked files.</p><span class="card-state">Implemented</span></article>
+        <article class="metric-card" id="customers-card"><div class="card-icon violet">CL</div><span class="card-label">Customer Intelligence</span><strong>Customers</strong><p>Customer profiles, end users, intermediary partners and linked projects.</p><span class="card-state">Implemented</span></article>
+        <article class="metric-card" id="documents-card"><div class="card-icon amber">DOC</div><span class="card-label">Technical Library</span><strong>Documents</strong><p>Project-linked file storage, metadata, notes and review status.</p><span class="card-state">Upload and AI analysis · batch import pending</span></article>
+        <article class="metric-card" id="knowledge-card"><div class="card-icon green">KN</div><span class="card-label">Engineering Memory</span><strong>Knowledge Library</strong><p>Knowledge entries, categories, confidence and approved-entry browsing.</p><span class="card-state">Entries and listing · review workflow pending</span></article>
+      <a class="metric-card" href="./motor-calculator.html">
+<div class="card-icon blue">CALC</div>
+<span class="card-label">Engineering Calculation</span>
+<strong>Motor Calculator</strong>
+<p>Ball screw, linear guide, timing belt and conveyor sizing with 3D preview.</p>
+<span class="card-state">Implemented</span>
+</a>
+<a class="metric-card" href="./pneumatic-calculator.html">
+<div class="card-icon violet">AIR</div>
+<span class="card-label">Engineering Calculation</span>
+<strong>Pneumatic Calculator</strong>
+<p>Cylinder, vacuum pad, gripper, clamp, rotary actuator and air supply.</p>
+<span class="card-state">Implemented</span>
+</a>
+<a class="metric-card" href="./motion-simulator.html">
+<div class="card-icon green">SIM</div>
+<span class="card-label">Engineering Simulation</span>
+<strong>Motion Simulator</strong>
+<p>Animate a 3D machine from its Time Chart, with fixed and moving groups.</p>
+<span class="card-state">Testing with real machines</span>
+</a>
+</section>
 
       <section class="lower-grid">
         <article class="panel">
           <div class="panel-heading"><div><p class="eyebrow">NEXT ACTIONS</p><h2>Immediate checklist</h2></div><span class="panel-icon">↗</span></div>
           <ol class="check-list">
-            <li><span>01</span><div><strong>Validate the live workspace</strong><p>Test sign-in, role access, project/customer operations and Search/Filter in the browser.</p></div></li>
-            <li><span>02</span><div><strong>Test document permissions</strong><p>Verify storage and database access using authorized test accounts before uploading confidential files.</p></div></li>
-            <li><span>03</span><div><strong>Complete ingestion and review</strong><p>Define the small-batch import, extraction, review and approval path.</p></div></li>
-            <li><span>04</span><div><strong>Import a controlled sample</strong><p>Start with a small approved batch and check metadata quality before scaling up.</p></div></li>
-          </ol>
+<li><span>01</span><div><strong>Try the Motion Simulator on a real machine</strong><p>Check each axis, travel range and the travel table against the CAD.</p></div></li>
+<li><span>02</span><div><strong>Keep assembly names consistent</strong><p>CO-DINH for fixed, DI-CHUYEN for moving and XOAY for rotary groups let the tree build itself.</p></div></li>
+<li><span>03</span><div><strong>Verify calculators against catalogs</strong><p>Compare one finished design per calculator with the supplier selection.</p></div></li>
+<li><span>04</span><div><strong>Complete knowledge review</strong><p>Define the import, review and approval path for documents and lessons.</p></div></li>
+</ol>
         </article>
         <article class="panel" id="intake">
           <div class="panel-heading"><div><p class="eyebrow">DATA INTAKE</p><h2>Review queue</h2></div><span class="queue-count">Workflow pending</span></div>
