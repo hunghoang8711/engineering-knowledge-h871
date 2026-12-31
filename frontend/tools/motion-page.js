@@ -286,7 +286,7 @@ function setModel(object, name, unit) {
   if (pending && name !== "demo") {
     const { data, accept } = pending;
     pending = null;
-    if (accept(name)) load(data);
+    if (accept(name)) { load(data); save(); } // so a plain visit later shows the same
   }
   reset();
   fit();
@@ -372,11 +372,15 @@ function buildStep({ root, meshes }) {
   return scene;
 }
 
-$("ms-glb").addEventListener("change", async (e) => {
-  const files = [...e.target.files];
-  if (!files.length) return;
+// Picking the same file again must still fire "change"; the name stays visible until then.
+$("ms-glb").addEventListener("click", (e) => { e.target.value = ""; });
+$("ms-glb").addEventListener("change", (e) => openFiles([...e.target.files]));
+
+let openedFiles = [];
+async function openFiles(files) {
+  if (!files.length) return false;
   const main = files.filter((f) => /\.(glb|gltf|stp|step)$/i.test(f.name));
-  if (main.length !== 1) { say("Chọn đúng một file .step, .glb hoặc .gltf (glTF kèm các file .bin, ảnh nếu có).", true); e.target.value = ""; return; }
+  if (main.length !== 1) { say("Chọn đúng một file .step, .glb hoặc .gltf (glTF kèm các file .bin, ảnh nếu có).", true); return false; }
   const file = main[0];
   say("Đang đọc " + file.name + "…", false, true);
   companions = new Map(files.filter((f) => f !== file).map((f) => [f.name.toLowerCase(), URL.createObjectURL(f)]));
@@ -395,17 +399,24 @@ $("ms-glb").addEventListener("change", async (e) => {
     setPlaying(false);
     state.t = 0;
     if (state.modelName === "demo" && !state.ownChart) state.records = []; // demo operations never carry over, a chosen chart does
+    openedFiles = [file, ...files.filter((f) => f !== file)];
     setModel(object, file.name, isStep ? 1 : 0);
+    window.H871MotionFiles?.put(file.name, openedFiles);
     say("Đã mở " + file.name + " · " + state.nodes.size + " cụm và chi tiết." + (missing.length ? " Thiếu ảnh: " + [...new Set(missing)].join(", ") + "." : ""));
+    return true;
   } catch (err) {
     say("Không mở được file: " + err.message, true);
+    return false;
   } finally {
     // Textures finish decoding after parseAsync resolves, so release the URLs a little later.
     const used = [...companions.values()];
     setTimeout(() => used.forEach((u) => URL.revokeObjectURL(u)), 60_000);
   }
-  e.target.value = "";
-});
+}
+function fileLine() {
+  $("ms-file").textContent = state.modelName && state.modelName !== "demo"
+    ? "File 3D đang mở: " + state.modelName + " · Time Chart: " + (state.records.length ? state.records.length + " công đoạn" : "chưa có") : "";
+}
 
 /* ---------- animation ---------- */
 const AXIS = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
@@ -845,7 +856,7 @@ function renderChecks() {
   box.append(el("p", "ms-hint", "Chưa kiểm tra va chạm, giới hạn hành trình và tốc độ cơ cấu."));
 }
 
-function renderAll() { renderTree(); renderSelected(); renderOps(); renderMechanisms(); renderChecks(); applyPose(state.t); showTime(); }
+function renderAll() { fileLine(); renderTree(); renderSelected(); renderOps(); renderMechanisms(); renderChecks(); applyPose(state.t); showTime(); }
 function changed() { save(); renderSelected(); renderOps(); renderMechanisms(); renderChecks(); applyPose(state.t); showTime(); }
 // working: shown highlighted with a spinner, here and over the 3D view.
 function say(text, bad, working) {
@@ -933,6 +944,7 @@ async function listCharts() {
 
 /* ---------- demo cell: door cylinder, pusher, rotary arm ---------- */
 function demo() {
+  openedFiles = [];
   state.ownChart = false;
   const root = new THREE.Group();
   const box = (name, size, at, color, parent = root) => {
@@ -968,10 +980,24 @@ function demo() {
   state.t = 0;
   renderAll();
   setPlaying(true);
+  window.dispatchEvent(new Event("h871-model"));
   say("Đang chạy cụm mẫu: cửa, xylanh đẩy, tay quay.");
 }
 $("ms-demo").addEventListener("click", demo);
 
-window.H871MotionPage = { state, M, openSaved, recognise, applyPartCodes, fit, setPlaying, setSolo, renderMechanisms, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f) };
+// The saved operations are worth seeing even before the 3D file is there.
+function showSavedChart(data) {
+  setPlaying(false);
+  state.records = data.records || [];
+  state.ownChart = true;
+  state.links = {};
+  state.t = 0;
+  reset();
+  renderAll();
+}
+
+window.H871MotionPage = { state, M, openSaved, openFiles, showSavedChart, files: () => openedFiles, say, recognise, applyPartCodes, fit, setPlaying, setSolo, renderMechanisms, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f) };
 demo();
+// Coming back to the page opens the last file again; a saved setup or project link decides for itself.
+if (!/[?&](motion|project)=/.test(location.search)) window.H871MotionFiles?.last().then((files) => { if (files && state.modelName === "demo") openFiles(files); });
 listCharts().catch(() => { $("ms-chart").options[0].text = "Không kết nối được để tải Time Chart"; });

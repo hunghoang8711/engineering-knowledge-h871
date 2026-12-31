@@ -12,6 +12,25 @@
     : ["42703", "PGRST204"].includes(error?.code) ? "Cần chạy file supabase/migrations/0020_motion_configs_project.sql trong Supabase."
     : error?.message || String(error));
   const page = (query) => "./motion-simulator.html?" + query;
+  const BUCKET = "h871-motion-models", LIMIT = 50 * 1024 * 1024;
+  const pipe = (blob, stream) => new Response(blob.stream().pipeThrough(stream)).blob();
+  const sameFile = (ref, file) => !!ref && !!file && ref.name === file.name && ref.size === file.size && ref.modified === file.lastModified;
+  const removeFile = (client, ref) => (ref?.path ? client.storage.from(BUCKET).remove([ref.path]).catch(() => {}) : Promise.resolve());
+  // The 3D file, gzipped, in the private bucket. { ref } on success, { problem } otherwise.
+  async function upload(client, files) {
+    if (files.length > 1) return { problem: "file glTF nhiều phần chưa tải lên được (hãy dùng .glb hoặc .step)" };
+    const file = files[0], packed = await pipe(file, new CompressionStream("gzip"));
+    if (packed.size > LIMIT) return { problem: "file nén vẫn quá 50 MB" };
+    const path = "models/" + crypto.randomUUID() + ".gz";
+    const { error } = await client.storage.from(BUCKET).upload(path, packed, { contentType: "application/gzip", upsert: false });
+    if (error) return { problem: /bucket not found/i.test(error.message) ? "cần chạy migration 0021 trong Supabase" : error.message };
+    return { ref: { path, name: file.name, size: file.size, modified: file.lastModified } };
+  }
+  async function download(client, ref) {
+    const { data, error } = await client.storage.from(BUCKET).download(ref.path);
+    if (error) throw new Error("Không tải được file 3D: " + error.message);
+    return new File([await pipe(data, new DecompressionStream("gzip"))], ref.name, { lastModified: ref.modified });
+  }
 
   // ---- project page: the list of setups
   function section(client, project, canWrite) {
@@ -30,10 +49,10 @@
         item.append(main);
         if (canWrite) item.append(button("Xoá", "sheet-btn danger", async () => {
           if (!confirm("Xoá mô phỏng \"" + s.title + "\"? Không khôi phục được.")) return;
-          const res = await client.from(TABLE).delete().eq("id", s.id).select("id");
+          const res = await client.from(TABLE).delete().eq("id", s.id).select("id,data");
           if (res.error) fail(res.error);
           else if (!res.data?.length) fail({ message: "Chỉ người tạo hoặc admin xoá được mục này." });
-          else load();
+          else { await removeFile(client, res.data[0].data?.file); load(); }
         }));
         return item;
       }));
@@ -61,7 +80,11 @@
     const save = button("Lưu", "sheet-btn primary", () => write(false));
     const saveNew = button("Lưu thành bản mới…", "sheet-btn", () => write(true));
     const back = link("Trang dự án", "./projects.html", "sheet-btn");
-    root.replaceChildren(el("strong", "", "Dự án"), projects, setups, save, saveNew, back, note);
+    const keep = el("input"), keepLabel = el("label", "sheet-keep");
+    keep.type = "checkbox";
+    keep.checked = true;
+    keepLabel.append(keep, el("span", "", "Lưu cả file 3D lên H871"));
+    root.replaceChildren(el("strong", "", "Dự án"), projects, setups, save, saveNew, back, keepLabel, note);
 
     const draw = () => {
       save.hidden = !current || current.model !== sim.state.modelName;
@@ -97,7 +120,7 @@
       say("Đang mở mô phỏng…", false, true);
       const { data, error } = await client.from(TABLE).select("id,title,model_name,data,updated_at,project_id").eq("id", id).maybeSingle();
       if (error || !data) return say(error ? explain(error) : "Không tìm thấy mô phỏng này.", true);
-      current = { id: data.id, title: data.title, model: data.model_name, updated_at: data.updated_at };
+      current = { id: data.id, title: data.title, model: data.model_name, updated_at: data.updated_at, file: data.data?.file || null };
       projects.value = data.project_id || "";
       groupCharts();
       await listSetups();
@@ -112,9 +135,24 @@
           draw();
           return true;
         });
-        say(applied ? "Đã mở mô phỏng " + data.title + "." : "Để xem mô phỏng " + data.title + ", hãy chọn file 3D " + data.model_name + " ở mục 1 (file không được lưu trên H871).");
+        if (applied) say("Đã mở mô phỏng " + data.title + ".");
+        else await bringModel(data);
       } catch (err) { say(err.message, true); }
       draw();
+    }
+    // The 3D file comes from this browser if it is still here, otherwise from H871.
+    async function bringModel(data) {
+      const ref = data.data?.file, missing = "Hãy chọn file 3D " + data.model_name + " ở mục 1 để xem mô phỏng " + data.title + ".";
+      let files = await window.H871MotionFiles?.get(data.model_name);
+      if (files && ref && files[0].size !== ref.size) files = null; // an older revision under the same name
+      if (!files && ref) {
+        say("Đang tải file 3D từ H871…", false, true);
+        try { files = [await download(client, ref)]; }
+        catch (err) { sim.showSavedChart(data.data); return say(err.message + " " + missing, true); }
+      }
+      if (!files) { sim.showSavedChart(data.data); return say(missing + " Mô phỏng này được lưu không kèm file 3D.", true); }
+      say("Đang đọc file 3D…", false, true);
+      if (!(await sim.openFiles(files))) say("Không đọc được file 3D đã lưu. " + missing, true);
     }
     async function write(asNew) {
       if (busy) return;
@@ -124,21 +162,38 @@
       busy = true;
       say("Đang lưu…", false, true);
       try {
+        const file = sim.files()[0], previous = current?.file || null;
+        let ref = null, problem = "", title = "";
+        if (asNew || !current) {
+          title = prompt("Tên mô phỏng", model.replace(/\.[^.]+$/, ""))?.trim();
+          if (!title) return say("");
+        }
+        // Each saved setup owns its own copy of the file, so deleting one never breaks another.
+        if (keep.checked) {
+          if (!asNew && sameFile(previous, file)) ref = previous;
+          else if (file) {
+            say("Đang tải file 3D lên H871…", false, true);
+            ({ ref = null, problem = "" } = await upload(client, sim.files()));
+          }
+        }
+        if (ref) row.data.file = ref;
+        else if (!asNew && previous && previous.name === model) row.data.file = previous;
         if (!asNew && current) {
           // updated_at guards against overwriting a change saved by someone else since it was opened.
           const { data, error } = await client.from(TABLE).update(row).eq("id", current.id).eq("updated_at", current.updated_at).select("updated_at").maybeSingle();
           if (error) return say("Chưa lưu được: " + explain(error), true);
           if (!data) return say("Chưa lưu được: mục này đã bị người khác sửa, hoặc bạn chỉ có quyền xem. Mở lại hoặc lưu thành bản mới.", true);
           current.updated_at = data.updated_at;
+          if (previous && row.data.file?.path !== previous.path) removeFile(client, previous);
+          current.file = row.data.file || null;
         } else {
-          const title = prompt("Tên mô phỏng", model.replace(/\.[^.]+$/, ""))?.trim();
-          if (!title) return say("");
           const { data, error } = await client.from(TABLE).insert({ ...row, title: title.slice(0, 160), created_by: user.id }).select("id,title,updated_at").single();
           if (error) return say("Chưa lưu được: " + explain(error), true);
-          current = { ...data, model };
+          current = { ...data, model, file: row.data.file || null };
         }
         history.replaceState(null, "", location.pathname + "?motion=" + encodeURIComponent(current.id));
-        say("Đã lưu \"" + current.title + "\"" + (projects.value ? " vào dự án " + projects.selectedOptions[0].text : "") + ". File 3D không được tải lên.");
+        say("Đã lưu \"" + current.title + "\"" + (projects.value ? " vào dự án " + projects.selectedOptions[0].text : "") +
+          (row.data.file ? ", kèm file 3D." : problem ? ". Chưa lưu được file 3D: " + problem + "." : ". File 3D không được tải lên."), !!problem);
         await listSetups();
       } finally {
         busy = false;
