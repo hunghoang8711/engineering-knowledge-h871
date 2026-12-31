@@ -751,3 +751,12 @@ html{scrollbar-gutter:stable}
 .ai-suggested-tag.is-selected{display:inline-flex;align-items:center;gap:6px;background:#67e8f9;border-color:#67e8f9;color:#06202a;font-weight:600}
 .ai-suggested-tag.is-selected::before{content:"✓"}
 .ai-suggested-tag.is-selected .ai-suggested-tag-text{width:auto}
+
+/* Work in progress: must be noticed at a glance. Only transform and opacity animate,
+ * so the spinner keeps turning while the page is busy parsing. */
+.h871-busy,.ms-msg.h871-busy{position:relative;display:flex;align-items:center;gap:10px;margin:8px 0;padding:10px 12px;border:1px solid #fbbf24;border-radius:10px;background:#3b2a06;color:#fde68a!important;font-size:13px!important;font-weight:600;line-height:1.4;overflow:hidden;flex-basis:100%}
+.h871-busy::before{content:"";flex:none;width:16px;height:16px;border:3px solid rgba(251,191,36,.3);border-top-color:#fbbf24;border-radius:50%;animation:h871-spin .8s linear infinite}
+.h871-busy::after{content:"";position:absolute;left:0;bottom:0;width:40%;height:3px;background:#fbbf24;animation:h871-slide 1.3s ease-in-out infinite}
+@keyframes h871-spin{to{transform:rotate(360deg)}}
+@keyframes h871-slide{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+@media (prefers-reduced-motion:reduce){.h871-busy::before,.h871-busy::after{animation:none}}
