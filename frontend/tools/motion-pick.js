@@ -83,12 +83,27 @@
     return { type: "cylinder", center: add(add(mul(u, fit.x), mul(v, fit.y)), mul(axis, middle)), axis, radius: fit.r };
   }
 
-  function faceAt(positions, index, triangle) {
-    const topo = topology(positions, index);
+  const edgeKey = (a, b) => (a < b ? a + ":" + b : b + ":" + a);
+  // Edges around a set of triangles: those with only one of their two sides inside it.
+  function boundary(faces) {
+    const count = new Map();
+    faces.forEach((f) => { for (let k = 0; k < 3; k++) { const a = f.v[k], b = f.v[(k + 1) % 3], key = edgeKey(a, b); count.set(key, count.has(key) ? null : [a, b]); } });
+    return [...count.values()].filter(Boolean);
+  }
+  // A flat face is round when its outline is one or two circles around the centre (disc or ring).
+  function isRound(points, edges, center) {
+    const d = [...new Set(edges.flat())].map((i) => len(sub(points[i], center)));
+    if (d.length < 8) return false;
+    const lo = Math.min(...d), hi = Math.max(...d);
+    return d.every((v) => Math.abs(v - lo) < hi * 0.01 || Math.abs(v - hi) < hi * 0.01);
+  }
+
+  function faceOf(topo, triangle) {
     if (!topo.tris[triangle]) return null;
+    const corners = (faces) => faces.map((f) => f.v.map((i) => topo.points[i]));
     const smooth = region(topo, triangle, (next, from) => dot(next.normal, from.normal) > Math.cos(Math.PI / 6));
     const round = cylinder(topo, smooth);
-    if (round) return round;
+    if (round) return { ...round, round: true, triangles: corners(smooth), outline: boundary(smooth) };
     const seed = topo.tris[triangle].normal;
     const flat = region(topo, triangle, (next) => dot(next.normal, seed) > 0.9995);
     let area = 0, sum = [0, 0, 0];
@@ -96,10 +111,67 @@
       area += f.area;
       sum = add(sum, mul(f.v.reduce((s, i) => add(s, topo.points[i]), [0, 0, 0]), f.area / 3));
     }
-    return { type: "plane", center: mul(sum, 1 / (area || 1)), axis: seed };
+    const center = mul(sum, 1 / (area || 1)), outline = boundary(flat);
+    return { type: "plane", center, axis: seed, round: isRound(topo.points, outline, center), triangles: corners(flat), outline };
+  }
+  const faceAt = (positions, index, triangle) => faceOf(topology(positions, index), triangle);
+
+  const toSegment = (p, a, b) => {
+    const d = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(p, a), d) / (dot(d, d) || 1)));
+    return len(sub(p, add(a, mul(d, t))));
+  };
+  function circleThrough(points) {
+    if (points.length < 5) return null;
+    const o = points[0];
+    let normal = null, best = 0;
+    for (let i = 1; i < points.length; i++) for (let j = i + 1; j < points.length; j += Math.max(1, points.length >> 4)) {
+      const c = cross(sub(points[i], o), sub(points[j], o));
+      if (len(c) > best) { best = len(c); normal = unit(c); }
+    }
+    if (!normal) return null;
+    const u = unit(sub(points[1], o)), v = cross(normal, u);
+    const fit = circle(points.map((p) => [dot(sub(p, o), u), dot(sub(p, o), v)]));
+    if (!fit || fit.off > fit.r * 0.015 || points.some((p) => Math.abs(dot(sub(p, o), normal)) > fit.r * 0.015)) return null;
+    return { type: "circle", center: add(o, add(mul(u, fit.x), mul(v, fit.y))), axis: normal, radius: fit.r };
+  }
+  const collinear = (points) => {
+    const d = unit(sub(points[points.length - 1], points[0]));
+    return points.every((p) => len(cross(sub(p, points[0]), d)) < len(sub(points[points.length - 1], points[0])) * 0.005);
+  };
+  // The edge of the face nearest to the point (within reach): a straight line or a circle.
+  function edgeAt(topo, face, point, reach) {
+    const { points } = topo;
+    let seed = null, nearest = reach;
+    for (const e of face.outline) { const d = toSegment(point, points[e[0]], points[e[1]]); if (d <= nearest) { nearest = d; seed = e; } }
+    if (!seed) return null;
+    const at = new Map();
+    face.outline.forEach((e) => e.forEach((i) => { if (!at.has(i)) at.set(i, []); at.get(i).push(e); }));
+    const used = new Set([seed]);
+    // Follow the outline while it continues without a corner.
+    const walk = (limit) => {
+      const chain = [seed[0], seed[1]], taken = new Set([seed]);
+      for (const front of [false, true]) {
+        for (;;) {
+          const end = front ? chain[0] : chain[chain.length - 1], before = front ? chain[1] : chain[chain.length - 2];
+          const heading = unit(sub(points[end], points[before]));
+          const next = at.get(end).filter((e) => !taken.has(e)).map((e) => ({ e, to: e[0] === end ? e[1] : e[0] }))
+            .map((x) => ({ ...x, turn: dot(heading, unit(sub(points[x.to], points[end]))) })).sort((a, b) => b.turn - a.turn)[0];
+          if (!next || next.turn < limit || chain.includes(next.to)) break;
+          taken.add(next.e);
+          if (front) chain.unshift(next.to); else chain.push(next.to);
+        }
+      }
+      return chain.map((i) => points[i]);
+    };
+    const smooth = walk(Math.cos(Math.PI / 6));
+    const round = !collinear(smooth) && circleThrough(smooth);
+    if (round) return { ...round, points: smooth };
+    const run = collinear(smooth) ? smooth : walk(0.9998);
+    const from = run[0], to = run[run.length - 1];
+    return { type: "line", center: mul(add(from, to), 0.5), axis: unit(sub(to, from)), points: run };
   }
 
-  const api = { faceAt };
+  const api = { faceAt, faceOf, edgeAt, topology };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.H871Pick = api;
 })(typeof window !== "undefined" ? window : globalThis);

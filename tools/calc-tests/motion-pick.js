@@ -26,3 +26,20 @@ assert.strictEqual(top.type, "plane");
 close(top.center, [4, 3, 2]);
 close(top.axis, [0, 0, 1]);
 console.log("motion-pick: OK");
+
+// Edges and round faces.
+const { faceOf, edgeAt, topology } = require("../../frontend/tools/motion-pick.js");
+const topo = topology(positions, null), capFace = faceOf(topo, 2 * N + 3);
+assert.strictEqual(capFace.round, true);
+const rim = edgeAt(topo, capFace, [15, 20, 40], 1);
+assert.strictEqual(rim.type, "circle");
+close(rim.center, [10, 20, 40]);
+assert(Math.abs(rim.radius - 5) < 0.05);
+assert.strictEqual(edgeAt(topo, capFace, [10, 20, 40], 1), null); // middle of the face
+const boxTopo = topology(box, index), lid = faceOf(boxTopo, 0);
+assert.strictEqual(lid.round, false);
+const side2 = edgeAt(boxTopo, lid, [3, 0.1, 2], 0.5);
+assert.strictEqual(side2.type, "line");
+close(side2.axis.map(Math.abs), [1, 0, 0]);
+close(side2.center, [4, 0, 2]);
+console.log("motion-pick: edges OK");

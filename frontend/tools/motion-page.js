@@ -118,7 +118,7 @@ $("ms-turn-reset").addEventListener("click", () => {
 });
 $("ms-fit").addEventListener("click", () => { if (state.model) fit(); });
 
-const resetHooks = [];
+const resetHooks = [], menuHooks = [], treeHooks = [], selectHooks = [];
 const reset = () => { state.solo = ""; drafts.clear(); resetHooks.forEach((f) => f()); };
 
 let original = [];
@@ -176,7 +176,7 @@ function keepPaths(change) {
   Object.values(state.links).forEach((link) => { if (link.node) link.node = next(link.node); });
   state.carriedBy = rekey(state.carriedBy, next);
   state.pivots = rekey(state.pivots);
-  state.kin.joints.forEach((j) => { j.nodes = j.nodes.map(next); });
+  state.kin.joints.forEach((j) => { j.nodes = j.nodes.map(next); if (j.base) j.base = next(j.base); });
   state.selected = state.selected ? next(state.selected) : "";
   open = new Set([...open].map(next));
   return result;
@@ -237,6 +237,7 @@ function openMenu(path, x, y) {
   item("Cắt để chuyển cụm", () => { cut = path; say("Đã cắt " + name + ". Chuột phải vào cụm đích và chọn Dán."); });
   item("Dán vào cụm này", () => { const from = cut; cut = ""; movePart(from, path); }, !cut || !state.nodes.has(cut));
   item("Chuyển ra cấp trên cùng", () => movePart(path, ""), !path.includes("/"));
+  menuHooks.forEach((f) => f(path, item));
   menu.hidden = false;
   menu.style.left = Math.max(8, Math.min(x, innerWidth - menu.offsetWidth - 8)) + "px";
   menu.style.top = Math.max(8, Math.min(y, innerHeight - menu.offsetHeight - 8)) + "px";
@@ -295,7 +296,7 @@ function setModel(object, name, unit) {
     if (accept(name)) { load(data); save(); } // so a plain visit later shows the same
   }
   // A new machine with no saved setup gets its kinematic tree built from the names.
-  if (name !== "demo" && !state.kin.off && !state.kin.joints.length && !Object.values(state.links).some((l) => l.node) && draftJoints()) save();
+  autoDraft();
   reset();
   fit();
   renderAll();
@@ -305,6 +306,9 @@ function setModel(object, name, unit) {
 
 /* ---------- kinematic tree: fixed and moving groups, nested ---------- */
 const kinOn = () => state.kin.joints.length > 0;
+function autoDraft() {
+  if (state.modelName !== "demo" && !state.kin.off && !kinOn() && !Object.values(state.links).some((l) => l.confirmed) && draftJoints()) save();
+}
 function draftJoints() {
   if (!K || !state.model) return false;
   resetPose();
@@ -349,6 +353,7 @@ function turnJoints(q) {
       if (min !== undefined) j.max = -min; else delete j.max;
       Object.values(state.kin.actions).flat().forEach((a) => { if (a.joint === j.id && a.value !== undefined) a.value = -a.value; });
     }
+    if (j.at) j.at = new THREE.Vector3(...j.at).applyQuaternion(q).toArray();
     j.pivot = new THREE.Vector3(...j.pivot).applyQuaternion(q).toArray().map((v) => Math.round(v * 100) / 100 || 0);
   });
 }
@@ -396,6 +401,7 @@ function openSaved(data, accept) {
   pending = null;
   load(data);
   reset();
+  autoDraft();
   save();
   fit();
   renderAll();
@@ -622,6 +628,7 @@ function select(path) {
   renderSelected();
   if (path) reveal(path);
   renderTree();
+  selectHooks.forEach((f) => f(path));
   const row = $("ms-tree").querySelector("button.on");
   if (row) {
     const box = $("ms-tree").getBoundingClientRect(), at = row.getBoundingClientRect();
@@ -630,18 +637,28 @@ function select(path) {
 }
 
 let down = null;
-renderer.domElement.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener("pointerdown", (e) => {
+  down = [e.clientX, e.clientY];
+  // Picked coordinates are those of the as-modelled pose.
+  if (picking && state.model) { setPlaying(false); resetPose(); state.model.updateMatrixWorld(true); }
+});
 renderer.domElement.addEventListener("pointerup", (e) => {
   if (!down || !state.model || e.button !== 0 || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
   const r = renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();
   ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
   const hit = ray.intersectObject(state.model, true).find((h) => h.object.layers.isEnabled(0));
-  if (picking) { if (hit) picking(snap(hit, e)); return; }
+  if (picking) { if (hit) picking(snap(hit, e), hit, e); return; }
   select(hit ? state.pathOf.get(hit.object) || "" : "");
 });
 
 /* ---------- snapping: a vertex, or the centre and direction of the clicked face ---------- */
 let picking = null;
+function hitAt(e) {
+  if (!state.model) return null;
+  const r = renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+  return ray.intersectObject(state.model, true).find((h) => h.object.layers.isEnabled(0)) || null;
+}
 function setPicking(handler) {
   picking = handler;
   renderer.domElement.style.cursor = handler ? "crosshair" : "";
@@ -675,7 +692,7 @@ function showAxis(joint) {
     const box = new THREE.Box3();
     joint.nodes.forEach((n) => { if (state.nodes.has(n)) box.expandByObject(state.nodes.get(n)); });
     if (box.isEmpty()) return;
-    box.getCenter(at);
+    if (joint.at) at.set(...joint.at).multiplyScalar(state.unit); else box.getCenter(at);
     if (joint.stroke < 0) dir.negate();
   }
   const arrow = new THREE.ArrowHelper(dir, at, span, 0xf43f5e, span * 0.2, span * 0.1);
@@ -777,6 +794,7 @@ function renderTree() {
     box.append(row);
   }
   box.scrollTop = top;
+  treeHooks.forEach((f) => f(box));
 }
 $("ms-expand").addEventListener("click", () => { open = branches(); renderTree(); });
 $("ms-collapse").addEventListener("click", () => { open = new Set(); renderTree(); });
@@ -1156,7 +1174,7 @@ function showSavedChart(data) {
   renderAll();
 }
 
-window.H871MotionPage = { state, M, openSaved, openFiles, showSavedChart, files: () => openedFiles, say, recognise, applyPartCodes, fit, setPlaying, setSolo, renderMechanisms, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f), onRender: (f) => renderHooks.push(f), kinOn, draftJoints, boxOf, resetPose, jog, setPicking, showAxis, directionOf, mainAxis };
+window.H871MotionPage = { state, M, openSaved, openFiles, showSavedChart, files: () => openedFiles, say, recognise, applyPartCodes, fit, setPlaying, setSolo, renderMechanisms, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f), onRender: (f) => renderHooks.push(f), kinOn, draftJoints, boxOf, resetPose, jog, setPicking, showAxis, directionOf, mainAxis, scene, camera, canvas: renderer.domElement, hitAt, renderTree, onMenu: (f) => menuHooks.push(f), onTree: (f) => treeHooks.push(f), onSelect: (f) => selectHooks.push(f) };
 demo();
 // The page starts clean; the last file of this browser opens only when asked for.
 window.H871MotionFiles?.last().then((files) => {
