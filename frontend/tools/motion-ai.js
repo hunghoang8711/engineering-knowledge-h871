@@ -108,7 +108,9 @@ async function ask(message, mode = "", mechanism = "") {
   setBusy(true);
   if (message) bubble("user", mode === "auto" ? "Chạy thử tự động" : (mechanism ? "[" + mechanism + "] " : "") + message);
   const sent = mechanism ? "Sửa cơ cấu " + JSON.stringify(mechanism) + ", chỉ thay đổi công đoạn của cơ cấu này. " + message : message;
-  const wait = bubble("ai", "Đang xử lý… có thể mất vài chục giây.");
+  const wait = bubble("ai h871-busy", "Đang xử lý… có thể mất vài chục giây."), from = Date.now();
+  // A running count shows the request is still alive.
+  const tick = setInterval(() => { wait.textContent = "AI đang xử lý… " + Math.round((Date.now() - from) / 1000) + " giây"; }, 1000);
   try {
     const { picked, id, parts } = collectParts();
     const shots = $("ms-images").checked ? snapshots(picked, id) : { images: [], legend: "" };
@@ -135,8 +137,10 @@ async function ask(message, mode = "", mechanism = "") {
     else if (mode === "fix") runFix(data, picked, records, mechanism);
     else showAnswer(data, picked, records);
   } catch (err) {
+    wait.classList.remove("h871-busy");
     wait.textContent = err.message;
   } finally {
+    clearInterval(tick);
     busy = false;
     setBusy(false);
   }
@@ -351,10 +355,12 @@ $("ms-collide").addEventListener("click", async () => {
   state.playing = false;
   $("bs-play").textContent = "Play (chạy)";
   out.textContent = "Đang rà…";
+  out.classList.add("h871-busy");
   const snapshot = JSON.stringify([state.modelName, state.links, state.carriedBy, state.pivots, state.unit, state.orient, state.moves]);
   try {
     const { hits, skipped } = await findInterference(page, { onProgress: (p) => { out.textContent = "Đang rà… " + Math.round(p * 100) + "%"; } });
     out.textContent = "";
+    out.classList.remove("h871-busy");
     if (snapshot !== JSON.stringify([state.modelName, state.links, state.carriedBy, state.pivots, state.unit, state.orient, state.moves])) { out.textContent = "Cấu hình đã đổi, hãy rà lại."; return; }
     findings = hits.map((h) => "Nghi va chạm: " + leaf(h.a) + " với " + leaf(h.b) + " tại " + h.t.toFixed(2) + " s");
     if (!hits.length) out.append(el("p", "ms-ok", "Không thấy bề mặt nào bắt đầu giao nhau ở các mốc đã lấy mẫu."));
@@ -367,6 +373,7 @@ $("ms-collide").addEventListener("click", async () => {
   } catch (err) {
     out.textContent = "Không rà được: " + err.message;
   } finally {
+    out.classList.remove("h871-busy");
     btn.disabled = false;
   }
 });

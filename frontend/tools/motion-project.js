@@ -21,8 +21,9 @@
     box.append(head, message, list);
     const fail = (error) => { message.textContent = explain(error); message.classList.add("error"); };
     async function load() {
+      list.replaceChildren(el("p", "h871-busy", "Đang tải…"));
       const { data, error } = await client.from(TABLE).select("id,title,model_name,updated_at").eq("project_id", project.id).order("updated_at", { ascending: false });
-      if (error) return fail(error);
+      if (error) { list.replaceChildren(); return fail(error); }
       list.replaceChildren(...data.map((s) => {
         const item = el("div", "sheet-row"), main = el("div", "sheet-main");
         main.append(link(s.title, page("motion=" + encodeURIComponent(s.id)), "sheet-title"), el("span", "muted-copy", "File 3D: " + s.model_name + " · " + when(s.updated_at)));
@@ -47,7 +48,7 @@
   async function bar(root) {
     const sim = window.H871MotionPage, config = window.H871_SUPABASE_CONFIG || {};
     const note = el("span", "sheet-note");
-    const say = (text, error) => { note.textContent = text; note.classList.toggle("error", !!error); };
+    const say = (text, error, working) => { note.textContent = text; note.classList.toggle("error", !!error); note.classList.toggle("h871-busy", !!working); };
     const hint = (text) => root.replaceChildren(el("span", "muted-copy", text), link("Đăng nhập", "./projects.html", "sheet-btn"));
     if (!sim || !config.url || !window.supabase?.createClient) return hint("Chưa kết nối được H871 nên chưa lưu được vào dự án.");
     const client = window.supabase.createClient(config.url, config.anonKey);
@@ -93,6 +94,7 @@
       if (current && data.some((s) => s.id === current.id)) setups.value = current.id;
     }
     async function open(id) {
+      say("Đang mở mô phỏng…", false, true);
       const { data, error } = await client.from(TABLE).select("id,title,model_name,data,updated_at,project_id").eq("id", id).maybeSingle();
       if (error || !data) return say(error ? explain(error) : "Không tìm thấy mô phỏng này.", true);
       current = { id: data.id, title: data.title, model: data.model_name, updated_at: data.updated_at };
@@ -120,6 +122,7 @@
       if (model === "demo" || !sim.state.records.length) return say("Hãy mở file 3D và Time Chart của bạn trước khi lưu.", true);
       const row = { model_name: model, data: sim.config(), project_id: projects.value || null };
       busy = true;
+      say("Đang lưu…", false, true);
       try {
         if (!asNew && current) {
           // updated_at guards against overwriting a change saved by someone else since it was opened.
@@ -129,7 +132,7 @@
           current.updated_at = data.updated_at;
         } else {
           const title = prompt("Tên mô phỏng", model.replace(/\.[^.]+$/, ""))?.trim();
-          if (!title) return;
+          if (!title) return say("");
           const { data, error } = await client.from(TABLE).insert({ ...row, title: title.slice(0, 160), created_by: user.id }).select("id,title,updated_at").single();
           if (error) return say("Chưa lưu được: " + explain(error), true);
           current = { ...data, model };

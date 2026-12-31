@@ -378,7 +378,7 @@ $("ms-glb").addEventListener("change", async (e) => {
   const main = files.filter((f) => /\.(glb|gltf|stp|step)$/i.test(f.name));
   if (main.length !== 1) { say("Chọn đúng một file .step, .glb hoặc .gltf (glTF kèm các file .bin, ảnh nếu có).", true); e.target.value = ""; return; }
   const file = main[0];
-  say("Đang đọc " + file.name + "…");
+  say("Đang đọc " + file.name + "…", false, true);
   companions = new Map(files.filter((f) => f !== file).map((f) => [f.name.toLowerCase(), URL.createObjectURL(f)]));
   missing = [];
   try {
@@ -389,7 +389,8 @@ $("ms-glb").addEventListener("change", async (e) => {
       if (lost.length) throw new Error("thiếu file " + lost.map(baseName).join(", ") + ". Hãy chọn cùng lúc file .gltf và các file này.");
     }
     const isStep = /\.(stp|step)$/i.test(file.name);
-    if (isStep) say("Đang đọc " + file.name + "… file lớn có thể mất vài phút.");
+    if (isStep) say("Đang đọc " + file.name + "… file lớn có thể mất vài phút.", false, true);
+    await painted();
     const object = isStep ? buildStep(await readStep(data)) : (await loader.parseAsync(data, "")).scene;
     setPlaying(false);
     state.t = 0;
@@ -846,7 +847,16 @@ function renderChecks() {
 
 function renderAll() { renderTree(); renderSelected(); renderOps(); renderMechanisms(); renderChecks(); applyPose(state.t); showTime(); }
 function changed() { save(); renderSelected(); renderOps(); renderMechanisms(); renderChecks(); applyPose(state.t); showTime(); }
-function say(text, bad) { const m = $("ms-message"); m.textContent = text; m.classList.toggle("ms-error", !!bad); }
+// working: shown highlighted with a spinner, here and over the 3D view.
+function say(text, bad, working) {
+  const m = $("ms-message"), over = $("ms-loading");
+  m.textContent = text;
+  m.classList.toggle("ms-error", !!bad);
+  m.classList.toggle("h871-busy", !!working);
+  over.textContent = working ? text : "";
+  over.hidden = !working;
+}
+const painted = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
 
 /* ---------- save / load ---------- */
 const config = () => ({ format: "h871-motion-1", model: state.modelName, unit: state.unit, records: state.records, links: state.links, carriedBy: state.carriedBy, pivots: state.pivots, orient: state.orient, moves: state.moves });
@@ -913,8 +923,10 @@ async function listCharts() {
   window.dispatchEvent(new Event("h871-charts"));
   pick.addEventListener("change", async () => {
     if (!pick.value) return;
+    say("Đang mở Time Chart…", false, true);
     const res = await client.from("project_cycle_time_charts").select("title,chart_data").eq("id", pick.value).maybeSingle();
     if (res.error || !res.data) { say("Không mở được Time Chart này.", true); return; }
+    say("");
     setRecords(M.recordsFromChart(res.data.chart_data), res.data.title);
   });
 }
