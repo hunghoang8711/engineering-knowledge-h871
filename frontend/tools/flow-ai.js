@@ -7,13 +7,13 @@
   // hooks: {button, panel, client(), records(), links(), apply(list) -> number added}
   function attach(hooks) {
     const { button, panel } = hooks;
-    const message = text => { panel.hidden = false; panel.replaceChildren(el('p', 'tc-logic-help', text)); };
+    const message = (text, busy) => { panel.hidden = false; panel.replaceChildren(el('p', busy ? 'h871-busy' : 'tc-logic-help', text)); };
     button.addEventListener('click', async () => {
       const records = hooks.records(), client = hooks.client();
       if (records.length < 2) return message('Hãy dựng Time Chart có ít nhất 2 công đoạn trước.');
       if (!client) return message('Chưa kết nối Supabase hoặc chưa đăng nhập.');
       button.disabled = true;
-      message('AI đang phân tích ' + records.length + ' công đoạn…');
+      message('AI đang phân tích ' + records.length + ' công đoạn…', true);
       try {
         const { data, error } = await client.functions.invoke('ai-suggest-flow', { body: {
           operations: records.map(r => ({ id: r.sourceRow, name: r.operation, equipment: r.mechanism, start: r.start, duration: r.duration })),
@@ -61,13 +61,13 @@
   // hooks: {button, panel, client(), records(), links(), apply(equipmentOrder)}
   function attachArrange(hooks) {
     const { button, panel } = hooks;
-    const message = text => { panel.hidden = false; panel.replaceChildren(el('p', 'tc-logic-help', text)); };
+    const message = (text, busy) => { panel.hidden = false; panel.replaceChildren(el('p', busy ? 'h871-busy' : 'tc-logic-help', text)); };
     button.addEventListener('click', async () => {
       const records = hooks.records(), client = hooks.client();
       if (records.length < 2) return message('Hãy dựng Time Chart có ít nhất 2 công đoạn trước.');
       if (!client) return message('Chưa kết nối Supabase hoặc chưa đăng nhập.');
       button.disabled = true;
-      message('AI đang sắp xếp ' + records.length + ' công đoạn…');
+      message('AI đang sắp xếp ' + records.length + ' công đoạn…', true);
       try {
         const { data, error } = await client.functions.invoke('ai-suggest-flow', { body: {
           task: 'arrange',

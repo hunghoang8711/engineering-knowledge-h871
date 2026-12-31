@@ -427,7 +427,7 @@
   const fileRows=make("div","project-document-list");documents.filter(d=>d.project_id===p.id).forEach(d=>fileRows.append(fileCard(d)));if(!fileRows.children.length)fileRows.append(make("p","muted-copy","No files have been added to this project."));fileSection.append(fileRows);
   if(canWrite()){
    const uploadToggle=make("button","module-create-toggle","＋ Add project file");uploadToggle.type="button";const form=make("form","upload-document-form");form.hidden=true;uploadToggle.addEventListener("click",()=>{form.hidden=!form.hidden;uploadToggle.textContent=form.hidden?"＋ Add project file":"Cancel";if(!form.hidden)form.querySelector('input[type="file"]')?.focus({preventScroll:true});});fileSection.append(uploadToggle);form.innerHTML='<label>Upload files (PDF, Word, Excel, PowerPoint only)</label><input type="file" name="files" multiple required accept=".pdf,.doc,.docx,.docm,.xls,.xlsx,.xlsm,.ppt,.pptx,.pptm"><p class="muted-copy">Storage upload limit: 50 MiB per file. H871 AI analysis currently accepts PDF files up to 5 MiB; larger PDFs can still be stored but cannot be analyzed by the current AI worker.</p><label>Notes for these files</label><textarea name="notes" rows="2" maxlength="2000" placeholder="Purpose, revision context, changes or instructions"></textarea><button type="submit">＋ Add project files</button><p class="form-feedback" role="status"></p>';
-   form.addEventListener("submit",async e=>{e.preventDefault();const files=[...form.querySelector('input[type=file]').files];const note=form.querySelector("textarea").value.trim();const msg=form.querySelector(".form-feedback");if(!files.length)return;const bad=files.find(f=>!officeExt.includes(f.name.split(".").pop().toLowerCase()));if(bad){msg.textContent="Unsupported file: "+bad.name;return;}const btn=form.querySelector("button");btn.disabled=true;msg.textContent="Uploading…";try{const report=await uploadFiles(p.id,files,note);msg.textContent=uploadReportMessage(report);loadedModules.delete("projects");await loadModule("projects",true);await openProject(p.id);}catch(err){msg.textContent="Upload failed: "+err.message;}finally{btn.disabled=false;}});fileSection.append(form);
+   form.addEventListener("submit",async e=>{e.preventDefault();const files=[...form.querySelector('input[type=file]').files];const note=form.querySelector("textarea").value.trim();const msg=form.querySelector(".form-feedback");if(!files.length)return;const bad=files.find(f=>!officeExt.includes(f.name.split(".").pop().toLowerCase()));if(bad){msg.textContent="Unsupported file: "+bad.name;return;}const btn=form.querySelector("button");btn.disabled=true;msg.textContent="Uploading…";msg.classList.add("h871-busy");try{const report=await uploadFiles(p.id,files,note);msg.textContent=uploadReportMessage(report);loadedModules.delete("projects");await loadModule("projects",true);await openProject(p.id);}catch(err){msg.textContent="Upload failed: "+err.message;}finally{btn.disabled=false;msg.classList.remove("h871-busy");}});fileSection.append(form);
   }else fileSection.append(make("p","muted-copy","Read-only access: only editors and admins can add files."));
   detail.append(fileSection);
   if(role==="admin")detail.append(deleteProjectButton(p));
@@ -449,7 +449,7 @@
 
    const aiOutput=make("div","ai-analysis-output");aiOutput.id="ai-analysis-output";aiSection.append(aiOutput);
    const historyTitle=make("h4","ai-history-title","Recent analysis history");aiSection.append(historyTitle);
-   const historyList=make("div","ai-history-list");historyList.id="ai-history-list";historyList.append(make("p","muted-copy","Loading analysis history…"));aiSection.append(historyList);
+   const historyList=make("div","ai-history-list");historyList.id="ai-history-list";historyList.append(make("p","h871-busy","Loading analysis history…"));aiSection.append(historyList);
    detail.append(aiSection);
    if(canWrite())loadProjectAIHistory(p.id,historyList);
    else {historyList.replaceChildren(make("p","muted-copy","Read-only access. Only editors and admins can view analysis history and run analysis."));aiIntro.textContent="AI analysis is available to editors and admins. You can still view the project documents above.";}
@@ -465,8 +465,8 @@
   if(deep)button.title="Uses the stronger model. Slower, and the free daily quota is much smaller.";
   button.addEventListener("click",async()=>{
    const output=$("#ai-analysis-output"),history=$("#ai-history-list");if(!output){say("Open project details to run AI analysis.",true);return;}
-   const show=(text,isError)=>{if(output.isConnected)output.replaceChildren(make("p",isError?"form-feedback error":"muted-copy",text));};
-   button.disabled=true;button.textContent="Queued…";show("Submitting this PDF to the H871 AI queue…");
+   const show=(text,isError,busy)=>{if(output.isConnected)output.replaceChildren(make("p",busy?"h871-busy":isError?"form-feedback error":"muted-copy",text));};
+   button.disabled=true;button.textContent="Queued…";show("Submitting this PDF to the H871 AI queue…",false,true);output.scrollIntoView({block:"nearest",behavior:"smooth"});
    try{
     const idempotencyKey=storedKey()||crypto.randomUUID();
     analysisIdempotencyKeys.set(keyId,idempotencyKey);
@@ -475,7 +475,7 @@
     if(error){let detail=error.message||"Queue request failed";try{const ctx=error.context;if(ctx&&typeof ctx.json==="function"){const body=await ctx.json();detail=body.message||body.error||detail;}}catch{}throw new Error(detail);}
     if(data?.error)throw new Error(data.message||data.error);
     if(!data?.analysisId)throw new Error("The server did not return an analysis ID.");
-    const row=await waitForAnalysis(data.analysisId,(status,seconds)=>show("Analysis "+status+" · "+seconds+" s"+(deep?" · Deep analysis can take several minutes; you may leave this page and check History later.":"")));
+    const row=await waitForAnalysis(data.analysisId,(status,seconds)=>show("Analysis "+status+" · "+seconds+" s"+(deep?" · Deep analysis can take several minutes; you may leave this page and check History later.":""),false,true));
     if(!row){show("The analysis is still running. Click “Resume analysis” to keep watching the same request.");return;}
     forgetKey();
     if(row.status==="succeeded"){if(output.isConnected)renderProjectAIResult(output,d,{result:row.result,analysisId:data.analysisId});}
@@ -745,7 +745,7 @@
  }
  async function loadProjectAIHistory(projectId,container){
   if(!container||!client||!user||!canWrite())return;
-  container.replaceChildren(make("p","muted-copy","Loading analysis history…"));
+  container.replaceChildren(make("p","h871-busy","Loading analysis history…"));
   const {data:analyses,error}=await client.from("project_ai_analyses").select("id,document_id,provider,model,status,summary,result,error_message,created_at,completed_at").eq("project_id",projectId).order("created_at",{ascending:false}).limit(10);
   if(error){container.replaceChildren(make("p","form-feedback error","Could not load analysis history: "+error.message));return;}
   container.replaceChildren();
@@ -761,6 +761,7 @@
    top.append(make("strong","",item.summary||"Document analysis"),make("span","ai-history-status ai-status-"+String(item.status||"unknown"),String(item.status||"unknown").replaceAll("_"," ")));
    row.append(top);
    row.append(make("p","document-meta",new Date(item.created_at).toLocaleString()+" · "+item.provider+" / "+item.model+(item.completed_at?" · "+Math.max(1,Math.round((new Date(item.completed_at)-new Date(item.created_at))/1000))+" s":"")));
+   if(["queued","processing"].includes(item.status))row.append(make("p","h871-busy","AI đang phân tích tài liệu này…"));
    if(item.error_message)row.append(make("p","form-feedback error",item.error_message));
    if(item.status==="succeeded"){
     const doc=documents.find(d=>d.id===item.document_id);
