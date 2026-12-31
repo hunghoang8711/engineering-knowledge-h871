@@ -1158,6 +1158,12 @@ function showSavedChart(data) {
 
 window.H871MotionPage = { state, M, openSaved, openFiles, showSavedChart, files: () => openedFiles, say, recognise, applyPartCodes, fit, setPlaying, setSolo, renderMechanisms, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f), onRender: (f) => renderHooks.push(f), kinOn, draftJoints, boxOf, resetPose, jog, setPicking, showAxis, directionOf, mainAxis };
 demo();
-// Coming back to the page opens the last file again; a saved setup or project link decides for itself.
-if (!/[?&](motion|project)=/.test(location.search)) window.H871MotionFiles?.last().then((files) => { if (files && state.modelName === "demo") openFiles(files); });
+// The page starts clean; the last file of this browser opens only when asked for.
+window.H871MotionFiles?.last().then((files) => {
+  if (!files) return;
+  const again = $("ms-reopen");
+  again.textContent = "↻ Mở lại file gần nhất: " + files[0].name;
+  again.hidden = false;
+  again.onclick = () => openFiles(files);
+});
 listCharts().catch(() => { $("ms-chart").options[0].text = "Không kết nối được để tải Time Chart"; });
