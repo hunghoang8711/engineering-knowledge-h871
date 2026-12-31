@@ -7,7 +7,8 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
 const M = window.H871Motion;
 const K = window.H871Kin;
-const noKin = () => ({ joints: [], actions: {}, edited: {}, off: false });
+const noProduct = () => ({ nodes: [], events: {}, edited: {}, chosen: false });
+const noKin = () => ({ joints: [], actions: {}, edited: {}, off: false, product: noProduct() });
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
@@ -177,6 +178,7 @@ function keepPaths(change) {
   state.carriedBy = rekey(state.carriedBy, next);
   state.pivots = rekey(state.pivots);
   state.kin.joints.forEach((j) => { j.nodes = j.nodes.map(next); if (j.base) j.base = next(j.base); });
+  state.kin.product.nodes = state.kin.product.nodes.map(next);
   state.selected = state.selected ? next(state.selected) : "";
   open = new Set([...open].map(next));
   return result;
@@ -333,13 +335,94 @@ function refreshActions() {
   Object.keys(state.kin.edited).forEach((key) => { if (state.kin.actions[key]) actions[key] = state.kin.actions[key]; });
   state.kin.actions = actions;
   state.notes = auto.notes;
+  refreshProduct();
   state.kin.joints.forEach((j) => { if (!j.touched && auto.angles[j.id] !== undefined) { j.stroke = auto.angles[j.id]; j.sure = true; } });
 }
 // A slide or turn direction: picked on the model, or one of the three view axes.
 const directionOf = (j) => (j.dir ? new THREE.Vector3(...j.dir).normalize() : AXIS["xyz".indexOf(j.axis)].clone());
 const mainAxis = (v) => "xyz"[[0, 1, 2].sort((a, b) => Math.abs(v[b]) - Math.abs(v[a]))[0]];
+// The part named as the product, unless the user chose it; its events follow the chart.
+const PRODUCT = /s[aả]n[ _.-]*ph[aẩ]m|^[\d._ -]*(product|ph[oô]i)/i;
+function refreshProduct() {
+  const product = state.kin.product;
+  if (!product.chosen) {
+    product.nodes = [];
+    for (const path of state.nodes.keys()) {
+      if (PRODUCT.test(path.split("/").pop().normalize("NFC")) && !product.nodes.some((p) => path.startsWith(p + "/"))) product.nodes.push(path);
+    }
+  }
+  const auto = K.productEvents(state.records, state.kin.joints), events = {};
+  state.records.forEach((r) => {
+    const event = product.edited[r.key] ? product.events[r.key] : auto[r.key];
+    if (!event) return;
+    // A sliding product ends in the cradle of the unit it slides into until a place is picked.
+    if (event.do === "move" && !event.to) {
+      const joint = state.kin.joints.find((j) => j.id === event.carrier), box = joint && homeBox(joint.nodes);
+      if (box) { events[r.key] = { ...event, to: box.getCenter(new THREE.Vector3()).divideScalar(state.unit).toArray(), guess: true }; return; }
+    }
+    events[r.key] = event;
+  });
+  Object.keys(product.edited).forEach((key) => { if (product.events[key]) events[key] = events[key] || product.events[key]; });
+  product.events = events;
+}
+// Box of parts in their as-modelled pose, whatever is on screen.
+function homeBox(paths) {
+  const box = new THREE.Box3();
+  paths.forEach((path) => state.nodes.get(path)?.traverse((o) => {
+    if (!o.isMesh) return;
+    o.geometry.computeBoundingBox();
+    const chain = [];
+    for (let n = o; n && n !== state.model; n = n.parent) chain.push(n.userData.home);
+    const world = state.model.matrixWorld.clone();
+    chain.reverse().forEach((m) => world.multiply(m));
+    box.union(o.geometry.boundingBox.clone().applyMatrix4(world));
+  }));
+  return box.isEmpty() ? null : box;
+}
+// Where the product is at time t: held parts ride rigidly on their carrier.
+function productMatrix(t) {
+  const { nodes, events } = state.kin.product, home = homeBox(nodes);
+  if (!home) return null;
+  const centre = home.getCenter(new THREE.Vector3());
+  const carrierAt = (id, time) => {
+    const values = K.valuesAt(state.kin.joints, active(), state.kin.actions, time), out = new THREE.Matrix4();
+    K.chain(state.kin.joints, id).forEach((c) => out.multiply(jointMatrix(c, values[c.id])));
+    return out;
+  };
+  let still = new THREE.Matrix4(), held = null; // held: { carrier, offset }
+  const at = (time) => (held ? carrierAt(held.carrier, time).multiply(held.offset) : still.clone());
+  const timed = active().filter((r) => events[r.key]).map((r) => ({ r, e: events[r.key], time: events[r.key].do === "grab" ? r.end : r.start })).sort((a, b) => a.time - b.time);
+  for (const { r, e, time } of timed) {
+    if (t < time) break;
+    const now = at(time);
+    if (e.do === "grab" || e.do === "ride") {
+      if (!state.kin.joints.some((j) => j.id === e.carrier)) continue;
+      held = { carrier: e.carrier, offset: carrierAt(e.carrier, time).invert().multiply(now) };
+    } else {
+      held = null;
+      still = now;
+      if (e.do === "move" && e.to) {
+        const from = centre.clone().applyMatrix4(now), to = new THREE.Vector3(...e.to).multiplyScalar(state.unit);
+        const f = r.duration > 0 ? Math.min(1, (t - r.start) / r.duration) : 1;
+        still = new THREE.Matrix4().makeTranslation(...to.sub(from).multiplyScalar(f).toArray()).multiply(now);
+      }
+    }
+  }
+  return at(t);
+}
+function poseProduct(t) {
+  const world = state.kin.product.nodes.length && productMatrix(t);
+  if (!world) return;
+  state.kin.product.nodes.forEach((path) => {
+    const node = state.nodes.get(path);
+    if (!node) return;
+    placeNode(node, world.clone().multiply(node.userData.homeWorld));
+    state.touched.push(node);
+  });
+}
 // Joint axes and centres are in view coordinates, so they turn with the model.
 function turnJoints(q) {
+  Object.values(state.kin.product.events).forEach((e) => { if (e.to) e.to = new THREE.Vector3(...e.to).applyQuaternion(q).toArray(); });
   state.kin.joints.forEach((j) => {
     const turned = directionOf(j).applyQuaternion(q).toArray();
     j.axis = mainAxis(turned);
@@ -565,7 +648,7 @@ function applyPose(t) {
   state.touched.forEach((node) => { node.matrix.copy(node.userData.home); node.matrix.decompose(node.position, node.quaternion, node.scale); });
   state.model.updateMatrixWorld(true);
   guide.visible = false;
-  if (kinOn()) { state.touched = []; poseJoints(K.valuesAt(state.kin.joints, active(), state.kin.actions, t)); showSelection(); return; }
+  if (kinOn()) { state.touched = []; poseJoints(K.valuesAt(state.kin.joints, active(), state.kin.actions, t)); poseProduct(t); showSelection(); return; }
   const pose = M.poseAt(active(), state.links, t);
   const moved = new Set([...Object.keys(pose), ...Object.keys(state.carriedBy)].filter((p) => state.nodes.has(p)));
   const list = [...moved].map((path) => ({ path, chain: M.carryChain(path, state.carriedBy, moved).filter((p) => state.nodes.has(p)) }))
@@ -1052,7 +1135,9 @@ function load(data) {
   state.records = data.records || []; state.links = data.links || {}; state.carriedBy = data.carriedBy || {}; state.pivots = data.pivots || {};
   state.unit = data.unit || state.unit;
   const kin = data.kin || {};
+  const product = kin.product || {};
   state.kin = { ...noKin(), off: !!kin.off, actions: kin.actions || {}, edited: kin.edited || {},
+    product: { nodes: Array.isArray(product.nodes) ? product.nodes.filter((n) => typeof n === "string") : [], events: product.events || {}, edited: product.edited || {}, chosen: !!product.chosen },
     joints: Array.isArray(kin.joints) ? kin.joints.filter((j) => j && typeof j.id === "string" && Array.isArray(j.nodes) && Array.isArray(j.pivot) && "xyz".includes(j.axis)) : [] };
   $("ms-unit").value = String(state.unit);
   state.orient = Array.isArray(data.orient) && data.orient.length === 4 && data.orient.every(Number.isFinite) ? data.orient : [0, 0, 0, 1];
@@ -1174,7 +1259,7 @@ function showSavedChart(data) {
   renderAll();
 }
 
-window.H871MotionPage = { state, M, openSaved, openFiles, showSavedChart, files: () => openedFiles, say, recognise, applyPartCodes, fit, setPlaying, setSolo, renderMechanisms, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f), onRender: (f) => renderHooks.push(f), kinOn, draftJoints, boxOf, resetPose, jog, setPicking, showAxis, directionOf, mainAxis, scene, camera, canvas: renderer.domElement, hitAt, renderTree, onMenu: (f) => menuHooks.push(f), onTree: (f) => treeHooks.push(f), onSelect: (f) => selectHooks.push(f) };
+window.H871MotionPage = { state, M, openSaved, openFiles, showSavedChart, files: () => openedFiles, say, recognise, applyPartCodes, fit, setPlaying, setSolo, renderMechanisms, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f), onRender: (f) => renderHooks.push(f), kinOn, homeBox, draftJoints, boxOf, resetPose, jog, setPicking, showAxis, directionOf, mainAxis, scene, camera, canvas: renderer.domElement, hitAt, renderTree, onMenu: (f) => menuHooks.push(f), onTree: (f) => treeHooks.push(f), onSelect: (f) => selectHooks.push(f) };
 demo();
 // The page starts clean; the last file of this browser opens only when asked for.
 window.H871MotionFiles?.last().then((files) => {

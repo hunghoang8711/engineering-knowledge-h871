@@ -165,6 +165,29 @@
   // Where an operation sends a joint: a typed value, else position A (0) or B (the stroke).
   const targetOf = (j, action) => clamp(j, action.value ?? (action.to === "B" ? j.stroke : 0));
 
+  // What happens to the product in each operation, read from the wording:
+  // { key: { do: "grab" | "release" | "ride" | "move", carrier } }. grab takes hold at the end of the
+  // operation, release and ride act from its start, move travels during it to a chosen place.
+  function productEvents(records, joints) {
+    const events = {};
+    records.forEach((r) => {
+      const unit = unitJoints(joints, r.mechanism);
+      if (!unit.length) return;
+      const jaws = unit.filter((j) => j.jaw), turns = unit.filter((j) => j.type === "rotate");
+      clean(r.operation).split(/[,;+]| và | rồi /).forEach((part) => {
+        const text = part.trim();
+        if (/^(mâm cặp|chuck)/.test(text)) return;
+        const verbs = text.replace(/tay kẹp|mâm cặp|má kẹp|cụm (xoay|lật)|máng trượt/g, " ");
+        const product = has(text, "sp|sản phẩm|phôi|chi tiết|product");
+        if (jaws.length && has(verbs, "nhả|thả|đặt")) events[r.key] = { do: "release" };
+        else if (jaws.length && has(verbs, "kẹp|gắp|hút")) events[r.key] = { do: "grab", carrier: jaws[0].parent };
+        else if (!jaws.length && product && has(verbs, "trượt|lăn|rơi")) events[r.key] = { do: "move", carrier: turns[0]?.id || "" };
+        else if (!jaws.length && turns.length && has(verbs, "lật")) events[r.key] = { do: "ride", carrier: turns[0].id };
+      });
+    });
+    return events;
+  }
+
   // Position of every joint at time t: mm for slides, degrees for rotations.
   function valuesAt(joints, records, actions, t) {
     const out = {};
@@ -183,7 +206,7 @@
   // Parent choices that would not make a joint carry itself.
   const canCarry = (joints, child, parent) => parent === "" || !chain(joints, parent).some((j) => j.id === child);
 
-  const api = { draft, chain, chartActions, valuesAt, canCarry, unitJoints, limits, targetOf };
+  const api = { draft, chain, chartActions, valuesAt, canCarry, unitJoints, limits, targetOf, productEvents };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.H871Kin = api;
 })(typeof window !== "undefined" ? window : globalThis);

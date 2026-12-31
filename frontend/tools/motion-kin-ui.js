@@ -185,11 +185,76 @@ function setActions(key, list) {
   state.kin.edited[key] = true;
   changed();
 }
+/* ---------- the product: who holds it, when it is let go, where it slides ---------- */
+const DOES = [["", "không đổi"], ["grab", "được kẹp bởi (khi xong công đoạn)"], ["ride", "đi theo (từ đầu công đoạn)"], ["release", "được nhả ra"], ["move", "trượt tới vị trí"]];
+function setEvent(key, event) {
+  const product = state.kin.product;
+  if (event) product.events[key] = event; else delete product.events[key];
+  product.edited[key] = true;
+  changed();
+}
+function pickPlace(key, event) {
+  if (window.H871MotionSetup?.active()) { page.say("Hãy Accept hoặc Huỷ bảng thiết lập cơ cấu trước.", true); return; }
+  page.say("Bấm vào mặt nơi sản phẩm sẽ nằm. Nhấn Esc để thôi.", false, true);
+  const stop = () => { removeEventListener("keydown", escape); page.setPicking(null); };
+  const escape = (e) => { if (e.key === "Escape") { stop(); page.say("Đã thôi chọn."); page.changed(); } };
+  addEventListener("keydown", escape);
+  page.setPicking((spot) => {
+    stop();
+    // The product rests on the face: its centre sits half its size out from it.
+    const normal = spot.face?.type === "plane" ? spot.face.axis : [0, 0, 0];
+    const box = page.homeBox(state.kin.product.nodes), size = box ? [box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z].map((v) => v / state.unit) : [0, 0, 0];
+    const half = normal.reduce((s, n, i) => s + Math.abs(n) * size[i], 0) / 2;
+    const base = spot.face?.type === "plane" ? spot.face.center : spot.point;
+    setEvent(key, { ...event, to: base.map((v, i) => round(v + normal[i] * half)) });
+    page.say("Đã chọn vị trí đến của sản phẩm.");
+  });
+}
+function productLine(r) {
+  const event = state.kin.product.events[r.key], line = el("div", "ms-jrow ms-product");
+  const carriers = state.kin.joints.filter((j) => !j.jaw).map((j) => [j.id, j.name]);
+  const carried = (does) => does === "grab" || does === "ride";
+  line.append(el("span", "ms-tag product", "Sản phẩm"), select(DOES, event?.do || "", (does) => {
+    setEvent(r.key, !does ? null : { do: does, ...(carried(does) || does === "move" ? { carrier: event?.carrier || carriers[0]?.[0] || "" } : {}) });
+  }, "Sản phẩm trong công đoạn"));
+  if (carried(event?.do)) line.append(select(carriers, event.carrier, (v) => setEvent(r.key, { ...event, carrier: v }), "Cơ cấu giữ sản phẩm"));
+  if (event?.do === "move") line.append(button("📍 Chọn vị trí đến", () => pickPlace(r.key, event)), el("small", event.guess ? "ms-warn" : "ms-ok", event.guess ? "≈ vị trí ước lượng" : "✓ đã chọn"));
+  return line;
+}
+function productHead() {
+  const product = state.kin.product, head = el("div", "ms-jrow");
+  head.append(el("span", "ms-tag product", "Sản phẩm"));
+  product.nodes.forEach((path) => {
+    const chip = el("span", "ms-chip");
+    const show = el("button", "", leaf(path));
+    show.type = "button";
+    show.onclick = () => page.select(path);
+    const drop = el("button", "", "✕");
+    drop.type = "button";
+    drop.setAttribute("aria-label", "Bỏ sản phẩm " + leaf(path));
+    drop.onclick = () => { product.nodes = product.nodes.filter((n) => n !== path); product.chosen = true; changed(); };
+    chip.append(show, drop);
+    head.append(chip);
+  });
+  if (!product.nodes.length) head.append(el("small", "ms-warn", "Chưa biết chi tiết nào là sản phẩm: chuột phải vào nó trong cây, chọn “Đặt làm sản phẩm”."));
+  return head;
+}
+page.onMenu((path, item) => {
+  if (!page.kinOn()) return;
+  item("📦 Đặt làm sản phẩm", () => {
+    state.kin.product.nodes = [path];
+    state.kin.product.chosen = true;
+    changed();
+    page.say("Sản phẩm: " + leaf(path));
+  });
+});
+
 function renderActions() {
   const box = $("ms-acts"), joints = state.kin.joints;
   box.textContent = "";
   if (!state.records.length) { box.append(el("p", "ms-hint", "Chưa có Time Chart. Chọn biểu đồ đã lưu hoặc dán từ Excel.")); return; }
   box.append(el("p", "ms-ok", "Cycle time: " + round(page.M.cycleTime(state.records)) + " s · " + state.records.length + " công đoạn."));
+  box.append(productHead());
   const options = joints.map((j) => [j.id, j.name]);
   state.records.forEach((r) => {
     const row = el("div", "ms-act");
@@ -218,6 +283,7 @@ function renderActions() {
     });
     if (!list.length) side.append(el("small", state.kin.edited[r.key] ? "ms-hint" : "ms-warn", state.kin.edited[r.key] ? "Không cơ cấu nào chuyển động" : state.notes[r.key] || "Không cơ cấu nào chuyển động"));
     side.append(button("+ cơ cấu", () => setActions(r.key, [...list, { joint: (joints.find((j) => !list.some((a) => a.joint === j.id)) || joints[0]).id, to: "B" }])));
+    if (state.kin.product.nodes.length) side.append(productLine(r));
     row.append(title, side);
     box.append(row);
   });
@@ -258,10 +324,10 @@ $("ms-kin-auto").addEventListener("click", () => {
 $("ms-kin-add").addEventListener("click", () => { if (state.nodes.has(state.selected)) window.H871MotionSetup?.choose(state.selected); });
 $("ms-kin-off").addEventListener("click", () => {
   if (!confirm("Xoá cây khớp và quay về cách gắn từng công đoạn?")) return;
-  state.kin = { joints: [], actions: {}, edited: {}, off: true };
+  state.kin = { joints: [], actions: {}, edited: {}, off: true, product: { nodes: [], events: {}, edited: {}, chosen: false } };
   changed();
 });
-$("ms-kin-redo").addEventListener("click", () => { state.kin.actions = {}; state.kin.edited = {}; changed(); });
+$("ms-kin-redo").addEventListener("click", () => { state.kin.actions = {}; state.kin.edited = {}; state.kin.product.events = {}; state.kin.product.edited = {}; changed(); });
 
 page.onRender(render);
 page.onReset(() => { $("ms-hits").textContent = ""; });
