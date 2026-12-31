@@ -29,36 +29,6 @@ function number(value, onchange, label) {
 }
 const unitOf = (j) => (j.type === "rotate" ? "độ" : "mm");
 const round = (v) => Math.round(v * 100) / 100 || 0;
-const HINT = { face: "Bấm vào một mặt tròn (lỗ, trục, mặt cơ cấu xoay) hoặc mặt phẳng.", point: "Bấm vào điểm làm tâm quay (bám đỉnh hoặc tâm mặt).", two: "Bấm điểm đầu (bám đỉnh gần con trỏ, nếu không thì lấy tâm mặt).", base: "Bấm vào một chi tiết của cụm làm gốc cố định." };
-let cancel = () => {};
-addEventListener("keydown", (e) => { if (e.key === "Escape") cancel(); });
-
-function startPick(kind, joint, done) {
-  cancel();
-  cancel = () => { cancel = () => {}; page.setPicking(null); page.say("Đã thôi chọn."); page.changed(); };
-  page.showAxis(null);
-  page.say(HINT[kind] + " Nhấn Esc để thôi.", false, true);
-  const finish = () => { cancel = () => {}; page.setPicking(null); page.say("Đã nhận."); };
-  let first = null;
-  page.setPicking((hit) => {
-    const spot = hit.vertex || (hit.face ? hit.face.center : hit.point);
-    if (kind === "two" && !first) { first = spot; page.say("Bấm điểm cuối.", false, true); return; }
-    if (kind === "face" && !hit.face) return;
-    finish();
-    done(hit, spot, first);
-    page.showAxis(joint);
-  });
-}
-
-function setDirection(joint, vector) {
-  const size = Math.hypot(...vector);
-  if (size < 1e-6) return false;
-  const v = vector.map((x) => x / size);
-  joint.axis = page.mainAxis(v);
-  // Directions that line up with a view axis keep the plain name, always positive.
-  if (Math.abs(v["xyz".indexOf(joint.axis)]) > 0.999) delete joint.dir; else joint.dir = v;
-  return true;
-}
 function flip(joint) {
   const [min, max] = K.limits(joint);
   joint.stroke = -joint.stroke;
@@ -66,33 +36,6 @@ function flip(joint) {
   joint.max = -min;
   Object.values(state.kin.actions).flat().forEach((a) => { if (a.joint === joint.id && a.value !== undefined) a.value = -a.value; });
   touch(joint);
-}
-
-function pickTools(joint) {
-  const row = el("div", "ms-jrow");
-  row.append(el("span", "ms-hint", "Truy bắt trên mô hình:"));
-  const turn = joint.type === "rotate";
-  row.append(button(turn ? "⌖ Tâm và trục theo mặt" : "⌖ Hướng vuông góc mặt", () => startPick("face", joint, (hit) => {
-    setDirection(joint, hit.face.axis);
-    if (turn) joint.pivot = hit.face.center.map(round);
-    touch(joint);
-    page.say(hit.face.type === "cylinder" ? "Đã lấy trục của mặt tròn." : "Đã lấy " + (turn ? "tâm và pháp tuyến" : "pháp tuyến") + " của mặt phẳng.");
-  })));
-  if (turn) row.append(button("⌖ Chỉ lấy tâm (điểm)", () => startPick("point", joint, (hit, spot) => { joint.pivot = spot.map(round); touch(joint); })));
-  row.append(button(turn ? "⌖ Trục qua 2 điểm" : "⌖ Hành trình từ 2 điểm", () => startPick("two", joint, (hit, spot, first) => {
-    const move = spot.map((v, i) => v - first[i]);
-    if (!setDirection(joint, move)) { page.say("Hai điểm trùng nhau, hãy chọn lại.", true); return; }
-    if (turn) joint.pivot = first.map(round);
-    else {
-      // Named axes point the positive way, so the sign carries the direction.
-      const along = joint.dir ? 1 : Math.sign(move["xyz".indexOf(joint.axis)]);
-      joint.stroke = round(Math.hypot(...move) * along);
-      joint.min = Math.min(0, joint.stroke);
-      joint.max = Math.max(0, joint.stroke);
-    }
-    touch(joint);
-  })));
-  return row;
 }
 
 // Travel limits in the frame of the fixed group; B is the end farthest from the CAD position.
@@ -158,7 +101,6 @@ function ownerOf(path) {
 function jointCard(joint) {
   const joints = state.kin.joints, depth = K.chain(joints, joint.id).length - 1;
   const card = el("div", "ms-joint" + (joint.type === "none" ? " unknown" : ""));
-  card.style.marginLeft = Math.min(depth, 4) * 22 + "px";
 
   const head = el("div", "ms-jrow");
   const name = el("input");
@@ -167,7 +109,8 @@ function jointCard(joint) {
   name.setAttribute("aria-label", "Tên cơ cấu");
   name.onchange = () => { joint.name = name.value.trim() || joint.name; changed(); };
   head.append(el("span", "", depth ? "↳" : "▣"), name, el("small", joint.type === "none" || !joint.sure ? "ms-warn" : "ms-ok", joint.type === "none" ? "chọn loại chuyển động" : joint.sure ? "✓" : "≈ cần kiểm tra"),
-    button("Xem trục", () => page.showAxis(joint)),
+    button("✎ Chỉnh trên 3D", () => window.H871MotionSetup?.open(joint.nodes[0])),
+    button("Xem liên kết", () => { page.showAxis(joint); window.H871MotionSetup?.showLink(joint); }),
     button("✕", () => {
       // Children move up to the parent of the removed joint.
       state.kin.joints = joints.filter((j) => j !== joint);
@@ -180,14 +123,8 @@ function jointCard(joint) {
 
   const base = el("div", "ms-jrow");
   const parents = [["", "Khung máy (đứng yên)"], ...joints.filter((j) => j !== joint && K.canCarry(joints, joint.id, j.id)).map((j) => [j.id, j.name])];
-  base.append(el("strong", "", "Gốc cố định:"), select(parents, joint.parent, (v) => { joint.parent = v; changed(); }, "Gốc cố định"),
-    button("⌖ Chọn trên mô hình", () => startPick("base", joint, (hit) => {
-      const owner = ownerOf(hit.path);
-      if (owner && !K.canCarry(joints, joint.id, owner.id)) { page.say("Chi tiết này thuộc chính cơ cấu đang sửa (hoặc cụm con của nó), không làm gốc được.", true); page.changed(); return; }
-      joint.parent = owner?.id || "";
-      changed();
-      page.say("Gốc cố định: " + (owner ? owner.name : "khung máy"));
-    })));
+  base.append(el("strong", "", "Gốc cố định:"), select(parents, joint.parent, (v) => { joint.parent = v; joint.base = joints.find((j) => j.id === v)?.nodes[0] || ""; changed(); }, "Gốc cố định"));
+  if (joint.base) base.append(el("span", "ms-hint", "(" + leaf(joint.base) + ")"));
 
   const motion = el("div", "ms-jrow");
   motion.append(el("strong", "", "Chuyển động:"),
@@ -203,7 +140,6 @@ function jointCard(joint) {
     const axes = [["x", "Trục X"], ["y", "Trục Y"], ["z", "Trục Z"]];
     if (joint.dir) axes.push(["picked", "Hướng đã chọn (" + joint.dir.map((v) => v.toFixed(2)).join(", ") + ")"]);
     motion.append(select(axes, joint.dir ? "picked" : joint.axis, (v) => { if (v !== "picked") { delete joint.dir; joint.axis = v; touch(joint); } }, "Trục"));
-    card.append(pickTools(joint));
     if (joint.type === "rotate") {
       const pivot = el("div", "ms-jrow");
       pivot.append(el("span", "ms-hint", "Tâm quay X / Y / Z (mm)"), ...joint.pivot.map((v, i) => number(v, (next) => { joint.pivot[i] = next; touch(joint); }, "Tâm quay " + "XYZ"[i])));
@@ -226,7 +162,7 @@ function renderJoints() {
   box.textContent = "";
   const joints = state.kin.joints;
   if (!joints.length) {
-    box.append(el("p", "ms-hint", state.modelName === "demo" ? "Mở file 3D của bạn để dựng cây khớp." : "Chưa có khớp. Đặt tên cụm có chữ DI-CHUYEN / chuyển động / XOAY thì trang tự dựng, hoặc chọn cụm rồi bấm “+ Khớp từ cụm đang chọn”."));
+    box.append(el("p", "ms-hint", state.modelName === "demo" ? "Mở file 3D của bạn để dựng cây khớp." : "Chưa có cơ cấu. Chuột phải vào cụm di chuyển trong cây, chọn “Đặt làm cụm di chuyển”, rồi bấm vào gốc cố định."));
     return;
   }
   const moving = joints.flatMap((j) => j.nodes);
@@ -238,8 +174,10 @@ function renderJoints() {
     still++;
   });
   box.append(el("p", "ms-ok", joints.length + " khớp · " + still + "/" + total + " chi tiết đứng yên."));
-  const walk = (parent) => joints.filter((j) => j.parent === parent).forEach((j) => { box.append(jointCard(j)); walk(j.id); });
+  const grid = el("div", "ms-joint-grid");
+  const walk = (parent) => joints.filter((j) => j.parent === parent).forEach((j) => { grid.append(jointCard(j)); walk(j.id); });
   walk("");
+  box.append(grid);
 }
 
 function setActions(key, list) {
@@ -317,19 +255,7 @@ $("ms-kin-auto").addEventListener("click", () => {
   page.say("Đã dựng " + state.kin.joints.length + " khớp từ tên.");
   if (state.records.length) page.setPlaying(true);
 });
-$("ms-kin-add").addEventListener("click", () => {
-  if (!state.nodes.has(state.selected)) return;
-  let n = 1;
-  while (state.kin.joints.some((j) => j.id === "u" + n)) n++;
-  state.kin.joints.forEach((j) => { j.nodes = j.nodes.filter((p) => p !== state.selected); });
-  const joint = { id: "u" + n, name: leaf(state.selected), parent: "", path: state.selected, type: "slide", nodes: [state.selected], axis: "x", stroke: 50, pivot: [0, 0, 0], sure: false, touched: true, why: "Thêm tay" };
-  // It rides on whatever already moves the assembly it sits in.
-  const host = state.kin.joints.map((j) => ({ j, at: Math.max(-1, ...j.nodes.filter((p) => state.selected.startsWith(p + "/")).map((p) => p.length)) })).sort((a, b) => b.at - a.at)[0];
-  if (host && host.at >= 0) joint.parent = host.j.id;
-  state.kin.joints.push(joint);
-  state.kin.off = false;
-  changed();
-});
+$("ms-kin-add").addEventListener("click", () => { if (state.nodes.has(state.selected)) window.H871MotionSetup?.choose(state.selected); });
 $("ms-kin-off").addEventListener("click", () => {
   if (!confirm("Xoá cây khớp và quay về cách gắn từng công đoạn?")) return;
   state.kin = { joints: [], actions: {}, edited: {}, off: true };
