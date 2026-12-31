@@ -1,0 +1,81 @@
+// Run: node tools/calc-tests/motion-kin.js
+const assert = require("assert");
+const K = require("../../frontend/tools/motion-kin.js");
+
+// A made-up cell following the naming style the tree builder reads: swing arm carrying a slide
+// carrying a gripper, a turn table, and a group nobody drives.
+const box = (x, y, z, dx, dy, dz) => ({ min: [x, y, z], max: [x + dx, y + dy, z + dz] });
+const parts = [];
+const add = (path, b) => parts.push({ path, box: b });
+const A = "M/CATCHER";
+add("M", box(0, -200, -100, 1000, 700, 400));
+add(A, box(0, -200, -100, 600, 300, 300));
+add(A + "/SANPHAM", box(0, -200, 0, 100, 60, 60));
+add(A + "/02.CO-DINH/HRQ50A.stp", box(10, -10, -40, 60, 200, 160));
+add(A + "/01.DI-CHUYEN-02", box(100, -20, -20, 500, 200, 100));
+add(A + "/01.DI-CHUYEN-02/02.CO-DINH/RMH25X150S.ASM", box(200, 0, 0, 330, 60, 80));
+add(A + "/01.DI-CHUYEN-02/02.CO-DINH/TRUC", box(80, -10, -10, 500, 20, 20));
+add(A + "/01.DI-CHUYEN-02/01.DI-CHUYEN-03/PLATE", box(400, 60, 0, 120, 10, 80));
+const G = A + "/01.DI-CHUYEN-02/01.DI-CHUYEN-03/HFZ32_CL.ASM";
+add(A + "/01.DI-CHUYEN-02/01.DI-CHUYEN-03", box(100, 60, -20, 420, 100, 100));
+add(G, box(200, 70, 0, 120, 60, 60));
+add(G + "/BODY", box(240, 70, 0, 80, 60, 60));
+add(G + "/FL_PRT", box(200, 75, 20, 40, 20, 20));
+add(G + "/FR_PRT", box(200, 105, 20, 40, 20, 20));
+add(A + "/01.DI-CHUYEN-02/01.DI-CHUYEN-03/T-L", box(100, 76, 22, 101, 18, 16));
+add(A + "/01.DI-CHUYEN-02/01.DI-CHUYEN-03/T-R", box(100, 106, 22, 101, 18, 16));
+add("M/output/02.XOAY/HRQ50.stp", box(700, 300, 0, 200, 60, 80));
+add("M/output/02.XOAY/01.chuyen-dong/TABLE", box(740, 360, 10, 120, 10, 90));
+add("M/output/02.XOAY/01.chuyen-dong", box(740, 360, 10, 120, 100, 90));
+add("M/tool/01.chuyeb-dong.1", box(900, 0, 0, 20, 20, 20));
+
+const joints = K.draft(parts);
+const by = (text) => joints.find((j) => j.name.includes(text));
+const arm = joints.find((j) => j.name.endsWith("DI-CHUYEN-02")), slide = joints.find((j) => j.name.endsWith("DI-CHUYEN-03")), table = by("chuyen-dong"), jaws = joints.filter((j) => j.jaw);
+assert.strictEqual(joints.length, 6);
+assert.strictEqual(arm.type, "rotate");
+assert.strictEqual(arm.axis, "x"); // along the shaft
+assert.strictEqual(arm.parent, "");
+assert.strictEqual(slide.type, "slide");
+assert.strictEqual(slide.parent, arm.id); // nested moving group
+assert.strictEqual(slide.axis, "x");
+assert.strictEqual(slide.stroke, -150); // carriage sits at the far end
+assert.strictEqual(table.type, "rotate");
+assert.strictEqual(table.axis, "y");
+assert.strictEqual(by("chuyeb-dong").type, "none"); // typo still read as moving, drive unknown
+assert.strictEqual(jaws.length, 2);
+jaws.forEach((j) => { assert.strictEqual(j.parent, slide.id); assert.strictEqual(j.axis, "y"); assert.strictEqual(j.nodes.length, 2); });
+assert(jaws[0].stroke > 0 && jaws[1].stroke < 0); // closing on each other
+
+const rec = (key, mechanism, operation, start) => ({ key, mechanism, operation, start, duration: 1, end: start + 1 });
+const records = [
+  rec("a", "Tay hứng", "Tay hứng xoay vào, tiến tới mâm cặp", 0),
+  rec("b", "Tay hứng", "Tay hứng kẹp SP, mâm cặp nhả kẹp", 1),
+  rec("c", "Tay hứng", "Tay hứng rút SP ra khỏi mâm cặp", 2),
+  rec("d", "Cụm lật", "SP trượt theo máng vào cụm lật", 3),
+  rec("e", "Cụm lật", "Cụm xoay lật SP đứng 90°", 4),
+  rec("f", "Transfer", "Tay kẹp nhả phôi, transfer lùi", 5),
+  rec("g", "Tay hứng", "Tay hứng xoay hạ, nhả và lùi về", 6)
+];
+const { actions, notes, angles } = K.chartActions(records, joints);
+const said = (key) => (actions[key] || []).map((a) => a.joint + a.to).sort().join(" ");
+const list = (...x) => x.sort().join(" ");
+assert.strictEqual(said("a"), list(arm.id + "B", slide.id + "B")); // one operation, two joints
+assert.strictEqual(said("b"), list(...jaws.map((j) => j.id + "B"))); // the chuck's release is not ours
+assert.strictEqual(said("c"), slide.id + "A");
+assert.strictEqual(said("d"), ""); // "cụm lật" is a name, not a turn
+assert.strictEqual(said("e"), table.id + "B");
+assert.strictEqual(said("f"), ""); // the transfer is not in this model
+assert(notes.f.includes("Transfer"));
+assert.strictEqual(said("g"), list(arm.id + "A", slide.id + "A", ...jaws.map((j) => j.id + "A")));
+assert.strictEqual(angles[table.id], 90);
+
+const at = (t) => K.valuesAt(joints, records, actions, t);
+assert.strictEqual(at(0)[slide.id], 0);
+assert.strictEqual(at(0.5)[slide.id], -75);
+assert.strictEqual(at(1.5)[slide.id], -150); // holds until told otherwise
+assert.strictEqual(at(10)[slide.id], 0);
+assert.deepStrictEqual(K.chain(joints, jaws[0].id).map((j) => j.id), [arm.id, slide.id, jaws[0].id]);
+assert.strictEqual(K.canCarry(joints, arm.id, jaws[0].id), false); // would be a loop
+assert.strictEqual(K.canCarry(joints, table.id, arm.id), true);
+console.log("motion-kin: OK");

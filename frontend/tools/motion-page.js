@@ -6,10 +6,12 @@ import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
 const M = window.H871Motion;
+const K = window.H871Kin;
+const noKin = () => ({ joints: [], actions: {}, edited: {}, off: false });
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
-const state = { modelName: "", model: null, nodes: new Map(), pathOf: new Map(), unit: 1, records: [], links: {}, carriedBy: {}, pivots: {}, selected: "", orient: [0, 0, 0, 1], moves: [], solo: "", t: 0, playing: false, touched: [] };
+const state = { modelName: "", model: null, nodes: new Map(), pathOf: new Map(), unit: 1, records: [], links: {}, carriedBy: {}, pivots: {}, selected: "", orient: [0, 0, 0, 1], moves: [], solo: "", t: 0, playing: false, touched: [], kin: noKin(), notes: {} };
 
 /* ---------- 3D scene ---------- */
 const host = $("bs-3d");
@@ -98,6 +100,7 @@ function applyOrient() {
 function setOrient(next, about) {
   if (!state.model) return;
   if (about) ({ links: state.links, pivots: state.pivots } = M.turnSetup(state.links, state.pivots, about));
+  turnJoints(new THREE.Quaternion().fromArray(next).multiply(new THREE.Quaternion().fromArray(state.orient).invert()));
   state.orient = next;
   applyOrient();
   fit();
@@ -173,6 +176,7 @@ function keepPaths(change) {
   Object.values(state.links).forEach((link) => { if (link.node) link.node = next(link.node); });
   state.carriedBy = rekey(state.carriedBy, next);
   state.pivots = rekey(state.pivots);
+  state.kin.joints.forEach((j) => { j.nodes = j.nodes.map(next); });
   state.selected = state.selected ? next(state.selected) : "";
   open = new Set([...open].map(next));
   return result;
@@ -280,7 +284,7 @@ function setModel(object, name, unit) {
   // glTF is in metres by convention, but many CAD exports keep millimetres.
   state.unit = unit || (Math.max(size.x, size.y, size.z) > 50 ? 1 : 0.001);
   $("ms-unit").value = String(state.unit);
-  state.links = {}; state.carriedBy = {}; state.pivots = {}; state.touched = []; state.selected = "";
+  state.links = {}; state.carriedBy = {}; state.pivots = {}; state.touched = []; state.selected = ""; state.kin = noKin();
   restore();
   // A setup opened from the project bar waits for its 3D file.
   if (pending && name !== "demo") {
@@ -288,10 +292,79 @@ function setModel(object, name, unit) {
     pending = null;
     if (accept(name)) { load(data); save(); } // so a plain visit later shows the same
   }
+  // A new machine with no saved setup gets its kinematic tree built from the names.
+  if (name !== "demo" && !state.kin.off && !state.kin.joints.length && !Object.values(state.links).some((l) => l.node) && draftJoints()) save();
   reset();
   fit();
   renderAll();
+  if (kinOn() && state.records.length) setPlaying(true);
   window.dispatchEvent(new Event("h871-model"));
+}
+
+/* ---------- kinematic tree: fixed and moving groups, nested ---------- */
+const kinOn = () => state.kin.joints.length > 0;
+function draftJoints() {
+  if (!K || !state.model) return false;
+  resetPose();
+  state.model.updateMatrixWorld(true);
+  const parts = [];
+  for (const [path, node] of state.nodes) { const box = boxOf(node); if (box) parts.push({ path, box }); }
+  const joints = K.draft(parts);
+  if (!joints.some((j) => j.type !== "none")) return false;
+  state.kin = { ...noKin(), joints };
+  return true;
+}
+// Operations not edited by hand follow the current chart and tree.
+function refreshActions() {
+  if (!kinOn()) { state.notes = {}; return; }
+  const auto = K.chartActions(state.records, state.kin.joints);
+  const actions = {};
+  state.records.forEach((r) => {
+    const list = state.kin.edited[r.key] ? state.kin.actions[r.key] : auto.actions[r.key];
+    if (list?.length) actions[r.key] = list;
+  });
+  // Edited operations of another chart are kept for when it comes back.
+  Object.keys(state.kin.edited).forEach((key) => { if (state.kin.actions[key]) actions[key] = state.kin.actions[key]; });
+  state.kin.actions = actions;
+  state.notes = auto.notes;
+  state.kin.joints.forEach((j) => { if (!j.touched && auto.angles[j.id] !== undefined) { j.stroke = auto.angles[j.id]; j.sure = true; } });
+}
+// Joint axes and centres are in view coordinates, so they turn with the model.
+function turnJoints(q) {
+  state.kin.joints.forEach((j) => {
+    const axis = AXIS["xyz".indexOf(j.axis)].clone().applyQuaternion(q).toArray();
+    const main = [0, 1, 2].sort((a, b) => Math.abs(axis[b]) - Math.abs(axis[a]))[0];
+    j.axis = "xyz"[main];
+    if (axis[main] < 0) j.stroke = -j.stroke;
+    j.pivot = new THREE.Vector3(...j.pivot).applyQuaternion(q).toArray().map((v) => Math.round(v * 100) / 100 || 0);
+  });
+}
+function jointMatrix(joint, value) {
+  const out = new THREE.Matrix4(), axis = AXIS["xyz".indexOf(joint.axis)];
+  if (joint.type === "slide") return out.makeTranslation(...axis.clone().multiplyScalar(value * state.unit).toArray());
+  if (joint.type !== "rotate") return out;
+  const c = joint.pivot.map((v) => v * state.unit);
+  return out.makeTranslation(...c)
+    .multiply(new THREE.Matrix4().makeRotationAxis(axis, rad(value)))
+    .multiply(new THREE.Matrix4().makeTranslation(-c[0], -c[1], -c[2]));
+}
+function placeNode(node, world) {
+  node.parent.updateWorldMatrix(true, false);
+  node.matrix.copy(node.parent.matrixWorld).invert().multiply(world);
+  node.matrix.decompose(node.position, node.quaternion, node.scale);
+  node.updateMatrixWorld(true);
+}
+function poseJoints(t) {
+  const values = K.valuesAt(state.kin.joints, active(), state.kin.actions, t);
+  const moved = [];
+  state.kin.joints.forEach((joint) => {
+    const world = new THREE.Matrix4();
+    K.chain(state.kin.joints, joint.id).forEach((c) => world.multiply(jointMatrix(c, values[c.id])));
+    joint.nodes.forEach((path) => { if (state.nodes.has(path)) moved.push({ path, world }); });
+  });
+  moved.sort((a, b) => a.path.split("/").length - b.path.split("/").length);
+  state.touched = moved.map((x) => state.nodes.get(x.path));
+  moved.forEach(({ path, world }) => placeNode(state.nodes.get(path), world.clone().multiply(state.nodes.get(path).userData.homeWorld)));
 }
 
 let pending = null;
@@ -464,6 +537,7 @@ function applyPose(t) {
   // Return everything moved last frame to its home pose.
   state.touched.forEach((node) => { node.matrix.copy(node.userData.home); node.matrix.decompose(node.position, node.quaternion, node.scale); });
   state.model.updateMatrixWorld(true);
+  if (kinOn()) { state.touched = []; poseJoints(t); showSelection(); return; }
   const pose = M.poseAt(active(), state.links, t);
   const moved = new Set([...Object.keys(pose), ...Object.keys(state.carriedBy)].filter((p) => state.nodes.has(p)));
   const list = [...moved].map((path) => ({ path, chain: M.carryChain(path, state.carriedBy, moved).filter((p) => state.nodes.has(p)) }))
@@ -508,7 +582,7 @@ function showTime() {
   $("ms-clock").textContent = state.t.toFixed(2) + " / " + to.toFixed(2) + " s" + (state.solo ? " · chỉ " + state.solo : "");
   const now = active().filter((r) => state.t >= r.start && state.t < r.end);
   $("bs-hud").textContent = now.map((r) => r.mechanism + " · " + r.operation).join("  |  ");
-  document.querySelectorAll("#ms-ops .ms-op").forEach((row) => row.classList.toggle("now", now.some((r) => r.key === row.dataset.key)));
+  document.querySelectorAll("#ms-ops .ms-op, #ms-acts .ms-act").forEach((row) => row.classList.toggle("now", now.some((r) => r.key === row.dataset.key)));
 }
 
 function setPlaying(on) {
@@ -849,15 +923,17 @@ $("ms-play-all").addEventListener("click", () => { setSolo(""); renderMechanisms
 function renderChecks() {
   const box = $("ms-checks");
   box.textContent = "";
-  if (!state.records.length) return;
+  if (!state.records.length || kinOn()) return;
   const list = M.checks(state.records, state.links, state.nodes);
   if (!list.length) box.append(el("p", "ms-ok", "✓ Mọi công đoạn đã gắn cụm, không trùng điều khiển, các cụm về đúng vị trí đầu."));
   list.forEach((c) => box.append(el("p", "ms-" + c.level, c.text)));
   box.append(el("p", "ms-hint", "Chưa kiểm tra va chạm, giới hạn hành trình và tốc độ cơ cấu."));
 }
 
-function renderAll() { fileLine(); renderTree(); renderSelected(); renderOps(); renderMechanisms(); renderChecks(); applyPose(state.t); showTime(); }
-function changed() { save(); renderSelected(); renderOps(); renderMechanisms(); renderChecks(); applyPose(state.t); showTime(); }
+const renderHooks = [];
+function renderPanels() { renderSelected(); renderOps(); renderMechanisms(); renderChecks(); renderHooks.forEach((f) => f()); }
+function renderAll() { refreshActions(); fileLine(); renderTree(); renderPanels(); applyPose(state.t); showTime(); }
+function changed() { refreshActions(); save(); renderPanels(); applyPose(state.t); showTime(); }
 // working: shown highlighted with a spinner, here and over the 3D view.
 function say(text, bad, working) {
   const m = $("ms-message"), over = $("ms-loading");
@@ -870,13 +946,16 @@ function say(text, bad, working) {
 const painted = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
 
 /* ---------- save / load ---------- */
-const config = () => ({ format: "h871-motion-1", model: state.modelName, unit: state.unit, records: state.records, links: state.links, carriedBy: state.carriedBy, pivots: state.pivots, orient: state.orient, moves: state.moves });
+const config = () => ({ format: "h871-motion-1", model: state.modelName, unit: state.unit, records: state.records, links: state.links, carriedBy: state.carriedBy, pivots: state.pivots, orient: state.orient, moves: state.moves, kin: state.kin });
 const storeKey = () => "h871-motion:" + state.modelName;
 function save() { try { localStorage.setItem(storeKey(), JSON.stringify(config())); } catch { /* storage full or blocked */ } }
 function load(data) {
   if (data?.format !== "h871-motion-1") throw new Error("Không phải file cấu hình Motion Simulator.");
   state.records = data.records || []; state.links = data.links || {}; state.carriedBy = data.carriedBy || {}; state.pivots = data.pivots || {};
   state.unit = data.unit || state.unit;
+  const kin = data.kin || {};
+  state.kin = { ...noKin(), off: !!kin.off, actions: kin.actions || {}, edited: kin.edited || {},
+    joints: Array.isArray(kin.joints) ? kin.joints.filter((j) => j && typeof j.id === "string" && Array.isArray(j.nodes) && Array.isArray(j.pivot) && "xyz".includes(j.axis)) : [] };
   $("ms-unit").value = String(state.unit);
   state.orient = Array.isArray(data.orient) && data.orient.length === 4 && data.orient.every(Number.isFinite) ? data.orient : [0, 0, 0, 1];
   if (state.model) {
@@ -917,6 +996,7 @@ function setRecords(records, label) {
   reset();
   changed();
   say("Đã nạp " + records.length + " công đoạn từ " + label + ".");
+  if (kinOn()) setPlaying(true);
 }
 $("ms-paste-use").addEventListener("click", () => setRecords(M.recordsFromText($("ms-paste").value), "nội dung dán"));
 
@@ -996,7 +1076,7 @@ function showSavedChart(data) {
   renderAll();
 }
 
-window.H871MotionPage = { state, M, openSaved, openFiles, showSavedChart, files: () => openedFiles, say, recognise, applyPartCodes, fit, setPlaying, setSolo, renderMechanisms, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f) };
+window.H871MotionPage = { state, M, openSaved, openFiles, showSavedChart, files: () => openedFiles, say, recognise, applyPartCodes, fit, setPlaying, setSolo, renderMechanisms, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f), onRender: (f) => renderHooks.push(f), kinOn, draftJoints, boxOf, resetPose };
 demo();
 // Coming back to the page opens the last file again; a saved setup or project link decides for itself.
 if (!/[?&](motion|project)=/.test(location.search)) window.H871MotionFiles?.last().then((files) => { if (files && state.modelName === "demo") openFiles(files); });

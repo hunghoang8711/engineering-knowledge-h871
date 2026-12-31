@@ -17,7 +17,7 @@
     ["AirTAC", "cylinder", "(SC|SU|SAI|SDA|ACQ|ACE)[A-Z]{0,2}", "[xX×*_ -]"],
     ["AirTAC", "cylinder", "(MAL|MA|MI|MF|MBL|TN|TR|TCL|TCM|STM)[A-Z]?", BY],
     ["AirTAC", "slide", "(HLQ|HLS|HLH)[A-Z]?", BY],
-    ["AirTAC", "rodless", "(RMS|RMT|RMTL)", BY],
+    ["AirTAC", "rodless", "(RMH|RMS|RMT|RMTL)", BY],
     ["Festo", "cylinder", "(DSBC|DNC|ADN|ADVU|DSNU)-", "-"]
   ].map(([brand, kind, series, sep]) => ({ brand, kind, re: new RegExp("(?:^|[^A-Za-z0-9])(" + series + "(\\d{1,3})" + (kind === "rodless" || kind === "guided" || kind === "slide" ? "[A-Z]?" : "") + sep + "(\\d{1,4}))(?![0-9]|[xX×*]\\d)", "i") }));
   const ROTARY = /(?:^|[^A-Za-z0-9])((?:C?D?RB2|CDRB2|CRB2)[A-Z]{0,3}(\d{2})-(90|180|270)|MD?SQ[A-Z]?(\d{2,3})[A-Z]?)/i;
