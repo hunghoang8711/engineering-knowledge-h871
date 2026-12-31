@@ -10,7 +10,10 @@ export async function findInterference(page, { step = 0.1, maxSamples = 200, onP
   const total = M.cycleTime(state.records), n = Math.min(maxSamples, Math.max(2, Math.ceil(total / step)));
   const meshes = [];
   let triangles = 0, skipped = 0;
+  // The product is meant to touch what holds it.
+  const product = new Set(page.kinOn() ? state.kin.product.nodes.flatMap((n) => { const out = []; state.nodes.get(n)?.traverse((o) => out.push(o)); return out; }) : []);
   state.model.traverse((o) => {
+    if (product.has(o)) return;
     if (!o.isMesh || !o.geometry?.attributes?.position) return;
     const count = (o.geometry.index?.count || o.geometry.attributes.position.count) / 3;
     if (triangles + count > 1_500_000) { skipped++; return; }

@@ -87,3 +87,21 @@ assert.strictEqual(K.valuesAt(joints, records, actions, 1.5)[slide.id], -100); /
 assert.strictEqual(K.valuesAt(joints, records, { a: [{ joint: table.id, value: 30 }] }, 1)[table.id], 30);
 assert.strictEqual(K.targetOf(table, { joint: table.id, value: 500 }), 90);
 console.log("motion-kin: limits OK");
+
+// The product follows the wording: grabbed, let go, slid into the cradle, turned with it.
+const story = [
+  rec("p1", "Tay hứng", "Tay hứng kẹp SP, mâm cặp nhả kẹp", 0),
+  rec("p2", "Tay hứng", "Tay hứng xoay hạ, đưa SP về máng trượt", 1),
+  rec("p3", "Tay hứng", "Tay hứng đặt SP xuống máng, nhả và lùi về", 2),
+  rec("p4", "Cụm lật", "SP trượt theo máng vào cụm lật", 3),
+  rec("p5", "Cụm lật", "Cụm xoay lật SP đứng 90°", 4),
+  rec("p6", "Transfer", "Tay kẹp kẹp SP đã gia công", 5)
+];
+const events = K.productEvents(story, joints);
+assert.deepStrictEqual(events.p1, { do: "grab", carrier: slide.id });
+assert.strictEqual(events.p2, undefined); // "máng trượt" is a name, the gripper keeps holding
+assert.deepStrictEqual(events.p3, { do: "release" });
+assert.deepStrictEqual(events.p4, { do: "move", carrier: table.id });
+assert.deepStrictEqual(events.p5, { do: "ride", carrier: table.id });
+assert.strictEqual(events.p6, undefined); // no transfer in this model
+console.log("motion-kin: product OK");
