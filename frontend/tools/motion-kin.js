@@ -159,6 +159,12 @@
     return { actions, notes, angles };
   }
 
+  // Allowed travel of a joint: what the user locked, else between as-modelled (0) and the full stroke.
+  const limits = (j) => [j.min ?? Math.min(0, j.stroke), j.max ?? Math.max(0, j.stroke)];
+  const clamp = (j, v) => Math.min(limits(j)[1], Math.max(limits(j)[0], v));
+  // Where an operation sends a joint: a typed value, else position A (0) or B (the stroke).
+  const targetOf = (j, action) => clamp(j, action.value ?? (action.to === "B" ? j.stroke : 0));
+
   // Position of every joint at time t: mm for slides, degrees for rotations.
   function valuesAt(joints, records, actions, t) {
     const out = {};
@@ -166,9 +172,9 @@
     [...records].sort((a, b) => a.start - b.start).forEach((r) => {
       if (t <= r.start) return;
       const f = r.duration > 0 ? Math.min(1, (t - r.start) / r.duration) : 1;
-      (actions[r.key] || []).forEach(({ joint, to }) => {
-        const j = joints.find((x) => x.id === joint);
-        if (j) out[joint] += ((to === "B" ? j.stroke : 0) - out[joint]) * f;
+      (actions[r.key] || []).forEach((action) => {
+        const j = joints.find((x) => x.id === action.joint);
+        if (j) out[j.id] += (targetOf(j, action) - out[j.id]) * f;
       });
     });
     return out;
@@ -177,7 +183,7 @@
   // Parent choices that would not make a joint carry itself.
   const canCarry = (joints, child, parent) => parent === "" || !chain(joints, parent).some((j) => j.id === child);
 
-  const api = { draft, chain, chartActions, valuesAt, canCarry, unitJoints };
+  const api = { draft, chain, chartActions, valuesAt, canCarry, unitJoints, limits, targetOf };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.H871Kin = api;
 })(typeof window !== "undefined" ? window : globalThis);
