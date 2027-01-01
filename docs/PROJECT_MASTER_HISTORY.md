@@ -1847,3 +1847,21 @@ The production URL was `/projects` (no `.html`).
 - **Unchanged:** Dependency data, simulation, worksheet values, persistence schema.
 - **Verification:** Headless Chromium with the Fork Pipe JSON backup plus six added manual links: 42 cards, TB and LR auto layout 0 overlaps and 0 links through cards; pin/clear checks passed; no page errors; calc tests 81/81; inline scripts parse.
 - **Not yet verified:** The live site with the saved chart, touch devices, image/PDF export of the new links. A link can still run through a card if cards are dragged on top of each other.
+
+## 2027-01-01 — Motion Simulator: product motion, step playback, unit views, HTML export
+
+Merged to `main` and deployed (GitHub Pages and Cloudflare checks succeeded):
+
+- PR #54: set up a mechanism from the tree (moving group, fixed base, axis picked on the model).
+- PR #55: the product follows the gripper, slides to the next unit and turns with it, read from Time Chart wording.
+- PR #56: a list of product steps per operation (held, released, set on a face, slide, fall); warning when the supporting face is steeper than the friction angle.
+- PR #57: run one Time Chart step at a time, and step back.
+- PR #58: view chosen units with the rest faded or hidden; export the simulation as one HTML file that plays offline.
+
+How it works: joints and product steps come from rules in the browser (assembly names, actuator codes, geometry, chart wording), not from the AI service. Motion is kinematic: no collision response, bouncing or rolling. The exported HTML contains the visible 3D meshes, so share it only with people allowed to see the design.
+
+Verified: unit tests in `tools/calc-tests/motion*.js`; headless Chromium with a real STEP file and a stubbed Supabase, including the exported file opened offline.
+
+Not yet verified: a second machine with different naming; saving the 3D file to the live Supabase project (needs migration 0021); the exported file in browsers other than Chromium.
+
+Next: test on a second machine; several motions in sequence within one operation; cycle time and speed checks; AI for what the rules cannot read.
