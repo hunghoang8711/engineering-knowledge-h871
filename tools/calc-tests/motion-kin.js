@@ -114,3 +114,11 @@ assert.ok(Math.abs(K.fallTime(490.5) - Math.sqrt(0.1)) < 1e-9);
 assert.strictEqual(K.slideTime(1000, 100, 0.2), null); // 5.7° does not beat a friction angle of 11.3°
 assert.ok(Math.abs(K.slideTime(1000, 500, 0) - Math.sqrt(2000 / 4905)) < 1e-9);
 console.log("motion-kin: product OK");
+
+// An AI reading counts only for the tree it read, and only when it is not a guess.
+const ai = { joints: K.jointSignature(joints), ops: { a: { confidence: "high", actions: [], product: [] }, b: { confidence: "low", actions: [], product: [] } } };
+assert.ok(K.reading(ai, "a", joints));
+assert.strictEqual(K.reading(ai, "b", joints), null);
+assert.strictEqual(K.reading(ai, "a", joints.slice(1)), null);
+assert.notStrictEqual(K.chartSignature(story, joints), K.chartSignature(story.slice(1), joints));
+console.log("motion-kin: AI reading OK");

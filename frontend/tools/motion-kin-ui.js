@@ -325,6 +325,15 @@ function renderActions() {
     });
     if (!list.length) side.append(el("small", state.kin.edited[r.key] ? "ms-hint" : "ms-warn", state.kin.edited[r.key] ? "Không cơ cấu nào chuyển động" : state.notes[r.key] || "Không cơ cấu nào chuyển động"));
     side.append(button("+ cơ cấu", () => setActions(r.key, [...list, { joint: (joints.find((j) => !list.some((a) => a.joint === j.id)) || joints[0]).id, to: "B" }])));
+    const read = state.kin.ai?.joints === K.jointSignature(joints) ? state.kin.ai.ops[r.key] : null;
+    if (read) {
+      const line = el("div", "ms-jrow");
+      line.append(el("small", read.confidence === "low" ? "ms-warn" : "ms-hint", "🤖 " + read.note + (read.confidence === "low" ? " (AI chưa chắc, đang dùng luật)" : "")));
+      // Offer the AI's version wherever it is not the one in use.
+      const same = (a, b) => JSON.stringify(a.map((x) => [x.joint, x.to, x.value ?? null]).sort()) === JSON.stringify(b.map((x) => [x.joint, x.to, x.value ?? null]).sort());
+      if (read.actions.length && !same(read.actions, list)) line.append(button("Dùng đề xuất AI", () => setActions(r.key, read.actions)));
+      side.append(line);
+    }
     if (report) side.append(productSteps(r, report));
     row.append(title, side);
     box.append(row);

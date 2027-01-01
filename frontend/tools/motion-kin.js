@@ -244,7 +244,16 @@
   // Parent choices that would not make a joint carry itself.
   const canCarry = (joints, child, parent) => parent === "" || !chain(joints, parent).some((j) => j.id === child);
 
-  const api = { draft, chain, chartActions, valuesAt, canCarry, unitJoints, limits, targetOf, productEvents, stepList, productTimeline, fallTime, slideTime, frictionAngle, TRAVELS };
+  // The chart and tree an AI reading belongs to.
+  const jointSignature = (joints) => JSON.stringify(joints.map((j) => [j.id, j.name, j.type]));
+  const chartSignature = (records, joints) => JSON.stringify([records.map((r) => [r.key, r.mechanism, r.operation, r.start, r.duration]), jointSignature(joints)]);
+  // The AI's reading of one operation, if it may be used: same tree, and it is not guessing.
+  function reading(ai, key, joints) {
+    const found = ai?.ops?.[key];
+    return found && found.confidence !== "low" && ai.joints === jointSignature(joints) ? found : null;
+  }
+
+  const api = { jointSignature, chartSignature, reading, draft, chain, chartActions, valuesAt, canCarry, unitJoints, limits, targetOf, productEvents, stepList, productTimeline, fallTime, slideTime, frictionAngle, TRAVELS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.H871Kin = api;
 })(typeof window !== "undefined" ? window : globalThis);

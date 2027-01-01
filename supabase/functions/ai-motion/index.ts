@@ -4,6 +4,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders, isAccountActive, isAllowedOrigin } from "../enqueue-analysis/access-control.ts";
 import { generate } from "../_shared/ai/gemini.ts";
+import { buildChartPrompt, CHART_SCHEMA, type ChartInput, parseChart, validateChart } from "./chart.ts";
 import { buildPrompt, type Input, type Lesson, parseInput, pickLessons, SCHEMA, validate } from "./motion.ts";
 
 Deno.serve(async (req) => {
@@ -39,22 +40,28 @@ Deno.serve(async (req) => {
   if (!isAccountActive(account.data?.status)) return json({ error: "ACCOUNT_DISABLED" }, 403);
   if (!role.data || !["admin", "editor"].includes(role.data.role)) return json({ error: "EDITOR_ROLE_REQUIRED" }, 403);
 
-  let input: Input | null = null;
+  let input: Input | null = null, chart: ChartInput | null = null, body: unknown = null;
   try {
-    input = parseInput(await req.json());
+    body = await req.json();
   } catch { /* handled below */ }
-  if (!input) return json({ error: "INVALID_REQUEST", message: "Cần ít nhất 1 công đoạn và 1 cụm (tối đa 150 công đoạn, 300 cụm)." }, 400);
+  // "chart" reads the Time Chart against joints already built; no parts, pictures or lessons are sent.
+  if ((body as { mode?: string } | null)?.mode === "chart") chart = parseChart(body);
+  else input = parseInput(body);
+  if (!input && !chart) return json({ error: "INVALID_REQUEST", message: "Cần ít nhất 1 công đoạn và 1 cụm (tối đa 150 công đoạn, 300 cụm)." }, 400);
 
-  // Read with the caller's own rights. A missing table only means there is no experience yet.
-  const stored = await userClient.from("motion_lessons")
-    .select("model_name,part_name,mechanism,operation,link,note").order("created_at", { ascending: false }).limit(500);
-  const lessons = pickLessons((stored.data || []) as Lesson[], input);
+  let lessons: Lesson[] = [];
+  if (input) {
+    // Read with the caller's own rights. A missing table only means there is no experience yet.
+    const stored = await userClient.from("motion_lessons")
+      .select("model_name,part_name,mechanism,operation,link,note").order("created_at", { ascending: false }).limit(500);
+    lessons = pickLessons((stored.data || []) as Lesson[], input);
+  }
 
   const models = (Deno.env.get("H871_AI_MODELS_MOTION") || "gemini-3.6-flash,gemini-3.5-flash-lite")
     .split(",").map((m) => m.trim()).filter(Boolean);
-  const request = {
-    prompt: buildPrompt(input, lessons), pdfBase64: input.pdfBase64, images: input.images, schema: SCHEMA, thinking: "low",
-  };
+  const request = chart
+    ? { prompt: buildChartPrompt(chart), pdfBase64: "", schema: CHART_SCHEMA, thinking: "low" }
+    : { prompt: buildPrompt(input!, lessons), pdfBase64: input!.pdfBase64, images: input!.images, schema: SCHEMA, thinking: "low" };
   let quota = false;
   const deadline = Date.now() + 130_000;
   for (const model of models) {
@@ -70,7 +77,9 @@ Deno.serve(async (req) => {
     });
     if (outcome.kind === "ok") {
       try {
-        return json({ model, lessonsUsed: lessons.length, ...validate(outcome.text, input) });
+        return chart
+          ? json({ model, ...validateChart(outcome.text, chart) })
+          : json({ model, lessonsUsed: lessons.length, ...validate(outcome.text, input!) });
       } catch {
         return json({ error: "MODEL_OUTPUT_INVALID", message: "AI trả về dữ liệu không đọc được, hãy thử lại." }, 502);
       }

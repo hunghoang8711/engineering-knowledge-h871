@@ -1865,3 +1865,10 @@ Verified: unit tests in `tools/calc-tests/motion*.js`; headless Chromium with a 
 Not yet verified: a second machine with different naming; saving the 3D file to the live Supabase project (needs migration 0021); the exported file in browsers other than Chromium.
 
 Next: test on a second machine; several motions in sequence within one operation; cycle time and speed checks; AI for what the rules cannot read.
+
+## 2027-01-02 — Motion Simulator: AI reads the Time Chart on every change
+
+- User request: the AI should read and understand the Time Chart each time it changes.
+- `ai-motion` has a second mode, `chart`: operations and joint names in, joints per operation and product steps out. Ids and values are validated server-side. No parts list, pictures or concept are sent.
+- The page reads again only when the chart or the joint tree differs from the last reading (opt-in checkbox, off by default). Priority: hand edits, then a confident AI reading, then the rules. A failed call is not retried for the same chart.
+- Verified: Deno tests for input and answer validation, browser test with a stubbed function. Not verified: a real Gemini answer. The function must be redeployed (workflow "H871 deploy Supabase Edge Functions", target `ai-motion`).
