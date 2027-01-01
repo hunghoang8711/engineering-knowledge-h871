@@ -1,0 +1,10 @@
+/* Hologram effect for the tool and module cards: light that follows the pointer, plus a slight tilt. */
+.metric-card,.knowledge-tool-card{position:relative;isolation:isolate;--hx:85%;--hy:0%;--ha:.55;transition:transform .15s ease,border-color .2s,box-shadow .2s}
+.metric-card::after,.knowledge-tool-card::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;opacity:var(--ha);transition:opacity .2s;
+ background:radial-gradient(circle at var(--hx) var(--hy),#38bdf84d,#a78bfa24 32%,transparent 62%)}
+.metric-card::before,.knowledge-tool-card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;opacity:var(--ha);
+ background:radial-gradient(circle at var(--hx) var(--hy),#a5f3fc,#a78bfa80 28%,transparent 55%);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.metric-card.is-holo,.knowledge-tool-card.is-holo{--ha:1;transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));box-shadow:0 10px 30px #0ea5e926}
+.metric-card[hidden],.knowledge-tool-card[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.metric-card,.knowledge-tool-card{transition:none}.metric-card.is-holo,.knowledge-tool-card.is-holo{transform:none}}

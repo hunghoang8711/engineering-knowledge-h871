@@ -1865,3 +1865,9 @@ Verified: unit tests in `tools/calc-tests/motion*.js`; headless Chromium with a 
 Not yet verified: a second machine with different naming; saving the 3D file to the live Supabase project (needs migration 0021); the exported file in browsers other than Chromium.
 
 Next: test on a second machine; several motions in sequence within one operation; cycle time and speed checks; AI for what the rules cannot read.
+
+## 2027-01-02 — Hologram effect on tool and module cards
+
+- Owner request: apply only the hologram card effect first, then "Merge".
+- New `frontend/tools/holo.css` and `holo.js` (light follows the pointer or finger, slight tilt; no tilt with reduced motion), loaded by the six pages that contain these cards. Visual only: no data, sign-in or schema change. Asset version `20270101-holo1`.
+- Verified: headless Chromium with a mocked Supabase on Overview and Knowledge Library at desktop and phone width, no page errors, no horizontal overflow. Not verified: the live site and a real touch device.
