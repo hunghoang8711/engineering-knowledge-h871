@@ -76,9 +76,12 @@
         <aside id="ms-setup" aria-label="Thiết lập cơ cấu" hidden></aside>
         <div class="bs-player">
           <button type="button" id="bs-play" class="back-button">Play (chạy)</button>
+          <button type="button" id="ms-step-prev" class="back-button" title="Về mốc trước trong Time Chart">⏮ Lùi bước</button>
+          <button type="button" id="ms-step-next" class="back-button" title="Chạy đến mốc tiếp theo trong Time Chart rồi dừng">Chạy 1 bước ⏭</button>
           <button type="button" id="ms-fit" class="back-button">Vừa khung</button>
           <input type="range" id="bs-time" min="0" max="1000" value="0" aria-label="Thời gian trong chu kỳ">
           <span id="ms-clock"></span>
+          <span id="ms-step-no" class="ms-hint"></span>
           <select id="ms-speed" aria-label="Tốc độ phát"><option value="0.25">×0.25</option><option value="0.5">×0.5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select>
         </div>
       </section>
@@ -137,7 +140,7 @@
 <script src="./tools/motion-kin.js?v=20270101-steps1"></script>
 <script src="./tools/motion-project.js?v=20261231-file1"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="./tools/motion-page.js?v=20270101-steps1"></script>
+<script type="module" src="./tools/motion-page.js?v=20270101-play1"></script>
 <script type="module" src="./tools/motion-setup.js?v=20261231-setup1"></script>
 <script type="module" src="./tools/motion-kin-ui.js?v=20270101-steps1"></script>
 <script type="module" src="./tools/motion-ai.js?v=20270101-steps1"></script>
