@@ -1,6 +1,6 @@
 /* Motion Simulator assistant: chat, proposals the user confirms, saved experience and setups. */
 import * as THREE from "three";
-import { findInterference } from "./motion-check.js?v=20270101-product1";
+import { findInterference } from "./motion-check.js?v=20270101-steps1";
 
 const page = window.H871MotionPage;
 const { state, M } = page;
