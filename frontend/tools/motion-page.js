@@ -86,6 +86,17 @@ function fit() {
   axes.position.copy(all.min);
 }
 
+// Frame a box, keeping the direction the camera looks from.
+function lookAt(box) {
+  const centre = box.getCenter(new THREE.Vector3()), radius = box.getSize(new THREE.Vector3()).length() / 2;
+  const away = camera.position.clone().sub(controls.target).normalize();
+  goal = null;
+  controls.minDistance = Math.min(controls.minDistance, radius);
+  camera.position.copy(centre).addScaledVector(away, (radius / Math.sin((camera.fov * Math.PI) / 360)) * 1.1);
+  controls.target.copy(centre);
+  controls.update();
+}
+
 /* ---------- model ---------- */
 function rememberHome() {
   state.model.updateMatrixWorld(true);
@@ -839,7 +850,7 @@ renderer.domElement.addEventListener("pointerup", (e) => {
   if (!down || !state.model || e.button !== 0 || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
   const r = renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();
   ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-  const hit = ray.intersectObject(state.model, true).find((h) => h.object.layers.isEnabled(0));
+  const hit = ray.intersectObject(state.model, true).find((h) => h.object.layers.isEnabled(0) && h.object.material.visible !== false);
   if (picking) { if (hit) picking(snap(hit, e), hit, e); return; }
   select(hit ? state.pathOf.get(hit.object) || "" : "");
 });
@@ -850,7 +861,7 @@ function hitAt(e) {
   if (!state.model) return null;
   const r = renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();
   ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-  return ray.intersectObject(state.model, true).find((h) => h.object.layers.isEnabled(0)) || null;
+  return ray.intersectObject(state.model, true).find((h) => h.object.layers.isEnabled(0) && h.object.material.visible !== false) || null;
 }
 function setPicking(handler) {
   picking = handler;
@@ -1369,7 +1380,7 @@ function showSavedChart(data) {
   renderAll();
 }
 
-window.H871MotionPage = { state, M, openSaved, openFiles, showSavedChart, files: () => openedFiles, say, recognise, applyPartCodes, fit, setPlaying, setSolo, renderMechanisms, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f), onRender: (f) => renderHooks.push(f), kinOn, homeBox, productReport, draftJoints, boxOf, resetPose, jog, setPicking, showAxis, directionOf, mainAxis, scene, camera, canvas: renderer.domElement, hitAt, renderTree, onMenu: (f) => menuHooks.push(f), onTree: (f) => treeHooks.push(f), onSelect: (f) => selectHooks.push(f) };
+window.H871MotionPage = { state, M, openSaved, openFiles, showSavedChart, files: () => openedFiles, say, recognise, applyPartCodes, fit, setPlaying, setSolo, renderMechanisms, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f), onRender: (f) => renderHooks.push(f), kinOn, homeBox, productReport, draftJoints, boxOf, resetPose, jog, setPicking, showAxis, directionOf, mainAxis, scene, camera, canvas: renderer.domElement, lookAt, target: () => controls.target.toArray(), hitAt, renderTree, onMenu: (f) => menuHooks.push(f), onTree: (f) => treeHooks.push(f), onSelect: (f) => selectHooks.push(f) };
 demo();
 // The page starts clean; the last file of this browser opens only when asked for.
 window.H871MotionFiles?.last().then((files) => {
