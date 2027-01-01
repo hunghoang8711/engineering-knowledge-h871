@@ -89,7 +89,7 @@
         </div>
       </section>
       <section class="bs-panel ms-grid"><h2>Trợ lý AI</h2>
-        <p class="ms-warn" id="ms-ai-note" hidden>Đang dùng cây động học (không cần AI). Trợ lý AI cho cây khớp sẽ làm ở đợt sau.</p>
+        <p class="ms-warn" id="ms-ai-note" hidden>Đang dùng cây động học. AI đọc Time Chart bật ở mục “Bảng hành trình”; phần hỏi đáp của trợ lý cho cây khớp sẽ làm ở đợt sau.</p>
         <div id="ms-log" aria-live="polite"></div>
         <label class="ms-line">Concept (PDF tối đa 4 MB, hoặc .txt / .md)<input type="file" id="ms-concept" accept=".pdf,.txt,.md"></label>
         <label class="ms-change"><input type="checkbox" id="ms-consent"><span>Tôi đồng ý gửi tên cụm, Time Chart, concept và ảnh lên Gemini (gói free có thể dùng dữ liệu để cải thiện sản phẩm). Không gửi tài liệu mật.</span></label>
@@ -110,7 +110,11 @@
 
   <div class="bs-panel ms-grid" id="ms-act-panel" style="margin-top:16px" hidden><h2>Bảng hành trình theo Time Chart</h2>
     <p class="ms-hint">Nhập vị trí (mm) hoặc góc (độ) mà cơ cấu đi đến trong công đoạn, tính từ vị trí trong file 3D. Một công đoạn có thể điều khiển nhiều cơ cấu. Dòng đã sửa sẽ không bị tự điền lại.</p>
-    <div id="ms-acts"></div>
+    <div class="ms-read">
+          <label class="ms-change"><input type="checkbox" id="ms-read-auto"><span>AI đọc Time Chart mỗi khi thay đổi. Gửi nội dung công đoạn và tên các khớp lên Gemini (gói free có thể dùng dữ liệu để cải thiện sản phẩm), không dùng cho tài liệu mật.</span></label>
+          <div class="ms-jrow"><button type="button" class="back-button" id="ms-read-now">🤖 AI đọc lại Time Chart</button><span id="ms-read-status" class="ms-hint" aria-live="polite"></span></div>
+        </div>
+        <div id="ms-acts"></div>
     <div class="bs-head-actions"><button type="button" class="back-button" id="ms-kin-redo">Đọc lại toàn bộ công đoạn từ tên</button></div>
   </div>
 
@@ -140,14 +144,15 @@
 <script src="./tools/motion-core.js?v=20261231-fix1"></script>
 <script src="./tools/motion-parts.js?v=20261231-kin1"></script>
 <script src="./tools/motion-pick.js?v=20261231-setup1"></script>
-<script src="./tools/motion-kin.js?v=20270101-steps1"></script>
+<script src="./tools/motion-kin.js?v=20270101-read1"></script>
 <script src="./tools/motion-project.js?v=20261231-file1"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="./tools/motion-page.js?v=20270101-view1"></script>
+<script type="module" src="./tools/motion-page.js?v=20270101-read1"></script>
 <script type="module" src="./tools/motion-setup.js?v=20261231-setup1"></script>
-<script type="module" src="./tools/motion-kin-ui.js?v=20270101-steps1"></script>
+<script type="module" src="./tools/motion-kin-ui.js?v=20270101-read1"></script>
 <script type="module" src="./tools/motion-view.js?v=20270101-view1"></script>
 <script type="module" src="./tools/motion-export.js?v=20270101-view1"></script>
+<script type="module" src="./tools/motion-chart-ai.js?v=20270101-read1"></script>
 <script type="module" src="./tools/motion-ai.js?v=20270101-steps1"></script>
 </body>
 </html>

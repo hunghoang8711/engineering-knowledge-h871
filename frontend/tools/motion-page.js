@@ -339,7 +339,9 @@ function refreshActions() {
   const auto = K.chartActions(state.records, state.kin.joints);
   const actions = {};
   state.records.forEach((r) => {
-    const list = state.kin.edited[r.key] ? state.kin.actions[r.key] : auto.actions[r.key];
+    // By hand first, then the AI's reading, then the rules; an AI "nothing moves" does not erase a rule.
+    const read = K.reading(state.kin.ai, r.key, state.kin.joints);
+    const list = state.kin.edited[r.key] ? state.kin.actions[r.key] : read?.actions.length ? read.actions : auto.actions[r.key];
     if (list?.length) actions[r.key] = list;
   });
   // Edited operations of another chart are kept for when it comes back.
@@ -364,7 +366,8 @@ function refreshProduct() {
   }
   const auto = K.productEvents(state.records, state.kin.joints), events = {};
   state.records.forEach((r) => {
-    const steps = K.stepList(product.edited[r.key] ? product.events[r.key] : auto[r.key]).map((step) => {
+    const read = K.reading(state.kin.ai, r.key, state.kin.joints);
+    const steps = K.stepList(product.edited[r.key] ? product.events[r.key] : read?.product.length ? read.product : auto[r.key]).map((step) => {
       // Until a place is picked, a loose product ends in the middle of the unit it goes into.
       if (!K.TRAVELS.includes(step.do) || step.to) return step;
       const joint = state.kin.joints.find((j) => j.id === step.carrier), box = joint && homeBox(joint.nodes);
@@ -1257,7 +1260,7 @@ function load(data) {
   state.unit = data.unit || state.unit;
   const kin = data.kin || {};
   const product = kin.product || {};
-  state.kin = { ...noKin(), off: !!kin.off, actions: kin.actions || {}, edited: kin.edited || {},
+  state.kin = { ...noKin(), ai: kin.ai?.ops ? kin.ai : null, off: !!kin.off, actions: kin.actions || {}, edited: kin.edited || {},
     product: { nodes: Array.isArray(product.nodes) ? product.nodes.filter((n) => typeof n === "string") : [], events: product.events || {}, edited: product.edited || {}, chosen: !!product.chosen, mu: product.mu >= 0 ? product.mu : 0.2 },
     joints: Array.isArray(kin.joints) ? kin.joints.filter((j) => j && typeof j.id === "string" && Array.isArray(j.nodes) && Array.isArray(j.pivot) && "xyz".includes(j.axis)) : [] };
   $("ms-unit").value = String(state.unit);
@@ -1380,7 +1383,7 @@ function showSavedChart(data) {
   renderAll();
 }
 
-window.H871MotionPage = { state, M, openSaved, openFiles, showSavedChart, files: () => openedFiles, say, recognise, applyPartCodes, fit, setPlaying, setSolo, renderMechanisms, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f), onRender: (f) => renderHooks.push(f), kinOn, homeBox, productReport, draftJoints, boxOf, resetPose, jog, setPicking, showAxis, directionOf, mainAxis, scene, camera, canvas: renderer.domElement, lookAt, target: () => controls.target.toArray(), hitAt, renderTree, onMenu: (f) => menuHooks.push(f), onTree: (f) => treeHooks.push(f), onSelect: (f) => selectHooks.push(f) };
+window.H871MotionPage = { state, M, openSaved, openFiles, showSavedChart, files: () => openedFiles, say, recognise, applyPartCodes, fit, setPlaying, setSolo, renderMechanisms, layoutKey: () => JSON.stringify([state.orient, state.moves]), applyPose, changed, showTime, select, load, config, onReset: (f) => resetHooks.push(f), rules: () => K.chartActions(state.records, state.kin.joints).actions, onRender: (f) => renderHooks.push(f), kinOn, homeBox, productReport, draftJoints, boxOf, resetPose, jog, setPicking, showAxis, directionOf, mainAxis, scene, camera, canvas: renderer.domElement, lookAt, target: () => controls.target.toArray(), hitAt, renderTree, onMenu: (f) => menuHooks.push(f), onTree: (f) => treeHooks.push(f), onSelect: (f) => selectHooks.push(f) };
 demo();
 // The page starts clean; the last file of this browser opens only when asked for.
 window.H871MotionFiles?.last().then((files) => {
