@@ -744,8 +744,11 @@ renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (state.playing) {
-    const [from, to] = range();
-    state.t = to > from ? from + ((Math.max(from, state.t) - from + dt * Number($("ms-speed").value)) % (to - from)) : from;
+    const [from, to] = range(), ahead = dt * Number($("ms-speed").value);
+    if (stepping) {
+      state.t = Math.min(stepping[1], state.t + ahead);
+      if (state.t >= stepping[1]) halt();
+    } else state.t = to > from ? from + ((Math.max(from, state.t) - from + ahead) % (to - from)) : from;
     applyPose(state.t);
     showTime();
   }
@@ -758,15 +761,55 @@ function showTime() {
   const [from, to] = range();
   $("bs-time").value = to > from ? Math.round(((state.t - from) / (to - from)) * 1000) : 0;
   $("ms-clock").textContent = state.t.toFixed(2) + " / " + to.toFixed(2) + " s" + (state.solo ? " · chỉ " + state.solo : "");
-  const now = active().filter((r) => state.t >= r.start && state.t < r.end);
+  // In step mode the operations of the step stay marked after it stops at its end.
+  const now = active().filter((r) => (segment ? r.start < segment[1] && r.end > segment[0] : state.t >= r.start && state.t < r.end));
+  const marks = stops(), index = segment ? marks.indexOf(segment[1]) : -1;
+  $("ms-step-no").textContent = index > 0 ? "Bước " + index + "/" + (marks.length - 1) : "";
   $("bs-hud").textContent = now.map((r) => r.mechanism + " · " + r.operation).join("  |  ");
   document.querySelectorAll("#ms-ops .ms-op, #ms-acts .ms-act").forEach((row) => row.classList.toggle("now", now.some((r) => r.key === row.dataset.key)));
 }
 
 function setPlaying(on) {
+  segment = stepping = null;
   state.playing = on && M.cycleTime(state.records) > 0;
   $("bs-play").textContent = state.playing ? "Pause (tạm dừng)" : "Play (chạy)";
 }
+/* ---------- one step at a time: from one start or end in the time chart to the next ---------- */
+let segment = null, stepping = null; // the step shown; the same while it is running
+function stops() {
+  const [from, to] = range();
+  return [...new Set([from, to, ...active().flatMap((r) => [r.start, r.end])].map((t) => Math.round(t * 1000) / 1000))].filter((t) => t >= from && t <= to).sort((a, b) => a - b);
+}
+function halt() {
+  state.playing = false;
+  stepping = null;
+  $("bs-play").textContent = "Play (chạy)";
+}
+function stepForward() {
+  const marks = stops();
+  if (marks.length < 2) return;
+  // Pressed again while a step runs: finish it at once and start the next one.
+  let at = stepping ? stepping[1] : state.t;
+  let next = marks.find((t) => t > at + 1e-3);
+  if (next === undefined) { at = marks[0]; next = marks[1]; }
+  setPlaying(true);
+  state.t = at;
+  segment = stepping = [at, next];
+  applyPose(state.t);
+  showTime();
+}
+function stepBack() {
+  const marks = stops(), before = marks.filter((t) => t < state.t - 1e-3);
+  if (marks.length < 2) return;
+  setPlaying(false);
+  state.t = before.length ? before[before.length - 1] : marks[0];
+  const i = marks.indexOf(state.t);
+  segment = i > 0 ? [marks[i - 1], marks[i]] : null;
+  applyPose(state.t);
+  showTime();
+}
+$("ms-step-next").addEventListener("click", stepForward);
+$("ms-step-prev").addEventListener("click", stepBack);
 $("bs-play").addEventListener("click", () => setPlaying(!state.playing));
 $("bs-time").addEventListener("input", (e) => { setPlaying(false); const [from, to] = range(); state.t = from + (e.target.value / 1000) * (to - from); applyPose(state.t); showTime(); });
 $("ms-unit").addEventListener("change", (e) => { state.unit = Number(e.target.value); changed(); });
