@@ -1872,3 +1872,9 @@ Next: test on a second machine; several motions in sequence within one operation
 - `ai-motion` has a second mode, `chart`: operations and joint names in, joints per operation and product steps out. Ids and values are validated server-side. No parts list, pictures or concept are sent.
 - The page reads again only when the chart or the joint tree differs from the last reading (opt-in checkbox, off by default). Priority: hand edits, then a confident AI reading, then the rules. A failed call is not retried for the same chart.
 - Verified: Deno tests for input and answer validation, browser test with a stubbed function. Not verified: a real Gemini answer. The function must be redeployed (workflow "H871 deploy Supabase Edge Functions", target `ai-motion`).
+
+## 2027-01-02 — Hologram effect on tool and module cards
+
+- Owner request: apply only the hologram card effect first, then "Merge".
+- New `frontend/tools/holo.css` and `holo.js` (light follows the pointer or finger, slight tilt; no tilt with reduced motion), loaded by the six pages that contain these cards. Visual only: no data, sign-in or schema change. Asset version `20270101-holo1`.
+- Verified: headless Chromium with a mocked Supabase on Overview and Knowledge Library at desktop and phone width, no page errors, no horizontal overflow. Not verified: the live site and a real touch device.
