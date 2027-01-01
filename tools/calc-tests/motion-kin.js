@@ -98,10 +98,19 @@ const story = [
   rec("p6", "Transfer", "Tay kẹp kẹp SP đã gia công", 5)
 ];
 const events = K.productEvents(story, joints);
-assert.deepStrictEqual(events.p1, { do: "grab", carrier: slide.id });
+assert.deepStrictEqual(events.p1, [{ do: "grab", carrier: slide.id }]);
 assert.strictEqual(events.p2, undefined); // "máng trượt" is a name, the gripper keeps holding
-assert.deepStrictEqual(events.p3, { do: "release" });
-assert.deepStrictEqual(events.p4, { do: "move", carrier: table.id });
-assert.deepStrictEqual(events.p5, { do: "ride", carrier: table.id });
+assert.deepStrictEqual(events.p3, [{ do: "release" }]);
+assert.deepStrictEqual(events.p4, [{ do: "move", carrier: table.id }]);
+assert.deepStrictEqual(events.p5, [{ do: "ride", carrier: table.id }]);
 assert.strictEqual(events.p6, undefined); // no transfer in this model
+assert.deepStrictEqual(K.productEvents([rec("f1", "Tay hứng", "Tay hứng nhả, SP rơi xuống máng", 0)], joints).f1.map((s) => s.do), ["release", "fall"]);
+
+// Travels run one after another inside the operation; a typed time is kept, the rest is shared.
+const line = K.productTimeline([{ key: "a", start: 2, end: 5, duration: 3 }], { a: [{ do: "release" }, { do: "fall", seconds: 0.5 }, { do: "move" }] });
+assert.deepStrictEqual(line.map((x) => [x.step.do, x.time, x.seconds]), [["release", 2, 0], ["fall", 2, 0.5], ["move", 2.5, 2.5]]);
+assert.strictEqual(K.productTimeline([{ key: "a", start: 2, end: 5, duration: 3 }], { a: { do: "grab" } })[0].time, 5); // old saves
+assert.ok(Math.abs(K.fallTime(490.5) - Math.sqrt(0.1)) < 1e-9);
+assert.strictEqual(K.slideTime(1000, 100, 0.2), null); // 5.7° does not beat a friction angle of 11.3°
+assert.ok(Math.abs(K.slideTime(1000, 500, 0) - Math.sqrt(2000 / 4905)) < 1e-9);
 console.log("motion-kin: product OK");

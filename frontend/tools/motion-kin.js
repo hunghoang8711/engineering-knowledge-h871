@@ -165,28 +165,66 @@
   // Where an operation sends a joint: a typed value, else position A (0) or B (the stroke).
   const targetOf = (j, action) => clamp(j, action.value ?? (action.to === "B" ? j.stroke : 0));
 
-  // What happens to the product in each operation, read from the wording:
-  // { key: { do: "grab" | "release" | "ride" | "move", carrier } }. grab takes hold at the end of the
-  // operation, release and ride act from its start, move travels during it to a chosen place.
+  // What happens to the product in each operation, read from the wording: { key: [step, …] }.
+  // A step is { do: "grab" | "release" | "ride" | "rest" | "move" | "fall", carrier }. grab takes hold at the
+  // end of the operation, release and ride act from its start; rest (set down), move (slide) and fall travel
+  // to a place picked on the model and then stay fixed to the carrier ("" = the frame).
+  const TRAVELS = ["rest", "move", "fall"];
   function productEvents(records, joints) {
     const events = {};
     records.forEach((r) => {
       const unit = unitJoints(joints, r.mechanism);
       if (!unit.length) return;
-      const jaws = unit.filter((j) => j.jaw), turns = unit.filter((j) => j.type === "rotate");
+      const jaws = unit.filter((j) => j.jaw), turns = unit.filter((j) => j.type === "rotate"), steps = [];
+      const push = (step) => { if (steps[steps.length - 1]?.do !== step.do) steps.push(step); };
       clean(r.operation).split(/[,;+]| và | rồi /).forEach((part) => {
         const text = part.trim();
         if (/^(mâm cặp|chuck)/.test(text)) return;
-        const verbs = text.replace(/tay kẹp|mâm cặp|má kẹp|cụm (xoay|lật)|máng trượt/g, " ");
+        const verbs = text.replace(/tay kẹp|mâm cặp|má kẹp|cụm (xoay|lật)|(máng|bàn) trượt/g, " ");
         const product = has(text, "sp|sản phẩm|phôi|chi tiết|product");
-        if (jaws.length && has(verbs, "nhả|thả|đặt")) events[r.key] = { do: "release" };
-        else if (jaws.length && has(verbs, "kẹp|gắp|hút")) events[r.key] = { do: "grab", carrier: jaws[0].parent };
-        else if (!jaws.length && product && has(verbs, "trượt|lăn|rơi")) events[r.key] = { do: "move", carrier: turns[0]?.id || "" };
-        else if (!jaws.length && turns.length && has(verbs, "lật")) events[r.key] = { do: "ride", carrier: turns[0].id };
+        if (product && has(verbs, "rơi")) push({ do: "fall", carrier: turns[0]?.id || "" });
+        else if (product && has(verbs, "trượt|lăn")) push({ do: "move", carrier: turns[0]?.id || "" });
+        else if (jaws.length && has(verbs, "nhả|thả|đặt")) push({ do: "release" });
+        else if (jaws.length && has(verbs, "kẹp|gắp|hút")) push({ do: "grab", carrier: jaws[0].parent });
+        else if (!jaws.length && turns.length && has(verbs, "lật")) push({ do: "ride", carrier: turns[0].id });
       });
+      if (steps.length) events[r.key] = steps;
     });
     return events;
   }
+
+  // Saved setups from before steps hold one event per operation.
+  const stepList = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+
+  // When each step happens: travels share the operation's time (or take their own "seconds"), one after another.
+  function productTimeline(records, events) {
+    const out = [];
+    [...records].sort((a, b) => a.start - b.start).forEach((r) => {
+      const steps = stepList(events[r.key]);
+      const travels = steps.filter((s) => TRAVELS.includes(s.do));
+      const typed = travels.reduce((sum, s) => sum + (s.seconds > 0 ? s.seconds : 0), 0);
+      const open = travels.filter((s) => !(s.seconds > 0)).length;
+      const share = open ? Math.max(0, r.duration - typed) / open : 0;
+      let at = r.start, travelled = false;
+      steps.forEach((step, index) => {
+        const travel = TRAVELS.includes(step.do), seconds = travel ? (step.seconds > 0 ? step.seconds : share) : 0;
+        out.push({ key: r.key, index, step, seconds, time: step.do === "grab" && !travelled ? r.end : at });
+        if (travel) { at += seconds; travelled = true; }
+      });
+    });
+    return out.sort((a, b) => a.time - b.time);
+  }
+
+  // Estimates for a part let loose, lengths in mm: free fall through a height, and sliding a distance
+  // down a straight slope with friction coefficient mu (null: friction holds it, something must push).
+  const G = 9810;
+  const fallTime = (drop) => (drop > 0 ? Math.sqrt((2 * drop) / G) : null);
+  function slideTime(distance, drop, mu) {
+    if (!(distance > 0) || !(drop > 0)) return null;
+    const sin = Math.min(1, drop / distance), a = G * (sin - mu * Math.sqrt(1 - sin * sin));
+    return a > 1e-6 ? Math.sqrt((2 * distance) / a) : null;
+  }
+  const frictionAngle = (mu) => (Math.atan(mu) * 180) / Math.PI;
 
   // Position of every joint at time t: mm for slides, degrees for rotations.
   function valuesAt(joints, records, actions, t) {
@@ -206,7 +244,7 @@
   // Parent choices that would not make a joint carry itself.
   const canCarry = (joints, child, parent) => parent === "" || !chain(joints, parent).some((j) => j.id === child);
 
-  const api = { draft, chain, chartActions, valuesAt, canCarry, unitJoints, limits, targetOf, productEvents };
+  const api = { draft, chain, chartActions, valuesAt, canCarry, unitJoints, limits, targetOf, productEvents, stepList, productTimeline, fallTime, slideTime, frictionAngle, TRAVELS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.H871Kin = api;
 })(typeof window !== "undefined" ? window : globalThis);
