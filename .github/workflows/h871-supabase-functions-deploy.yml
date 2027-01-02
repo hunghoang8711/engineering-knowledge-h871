@@ -11,6 +11,7 @@ on:
           - ai-gateway
           - ai-suggest-flow
           - ai-motion
+          - all-ai
           - both
           - enqueue-analysis
           - process-analysis-queue
@@ -73,6 +74,11 @@ jobs:
               ;;
             enqueue-analysis|process-analysis-queue|ai-suggest-flow|ai-motion)
               supabase functions deploy "${DEPLOY_TARGET}" --project-ref "${PROJECT_REF}" --yes
+              ;;
+            all-ai)
+              for name in ai-gateway ai-worker ai-motion ai-suggest-flow; do
+                supabase functions deploy "${name}" --project-ref "${PROJECT_REF}" --yes
+              done
               ;;
             analyze-document-disabled)
               supabase functions deploy analyze-document --project-ref "${PROJECT_REF}" --yes
