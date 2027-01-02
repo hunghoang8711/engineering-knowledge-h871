@@ -78,6 +78,7 @@ jobs:
           supabase/functions/ai-motion/index.ts
           supabase/functions/ai-motion/motion_test.ts
           supabase/functions/ai-motion/chart_test.ts
+          supabase/functions/_shared/ai/experience_test.ts
 
       - name: Check frontend JavaScript syntax
         run: node --check frontend/navigation.js
@@ -91,3 +92,4 @@ jobs:
           supabase/functions/_shared/ai/run-job_test.ts
           supabase/functions/ai-motion/motion_test.ts
           supabase/functions/ai-motion/chart_test.ts
+          supabase/functions/_shared/ai/experience_test.ts

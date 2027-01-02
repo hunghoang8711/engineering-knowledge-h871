@@ -1,6 +1,6 @@
 // Reading a Time Chart against the joints the browser has already built: which joint each operation
 // drives and what happens to the product. Pure: input limits, prompt, schema and validation.
-import type { Operation } from "./motion.ts";
+import type { Lesson, Operation } from "./motion.ts";
 
 export interface Joint { id: string; name: string; unit: string; type: string; jaw: boolean; min: number; max: number }
 export interface ChartInput { modelName: string; operations: Operation[]; joints: Joint[]; hasProduct: boolean }
@@ -24,6 +24,17 @@ export function parseChart(body: unknown): ChartInput | null {
   return { modelName: text(b.modelName, 200), operations, joints, hasProduct: !!b.hasProduct };
 }
 
+// Corrections saved for the same operation, mechanism or model, most relevant first.
+export function pickChartLessons(all: Lesson[], input: ChartInput, max = 60): Lesson[] {
+  const norm = (s: string) => s.toLowerCase().trim();
+  const ops = new Set(input.operations.map((o) => norm(o.operation)));
+  const mechs = new Set(input.operations.map((o) => norm(o.mechanism)));
+  const score = (l: Lesson) => (l.operation && ops.has(norm(l.operation)) ? 4 : 0) + (l.mechanism && mechs.has(norm(l.mechanism)) ? 2 : 0) +
+    (l.model_name && l.model_name === input.modelName ? 1 : 0) + (!l.part_name && !l.operation && l.note ? 1 : 0);
+  return all.map((l, i) => ({ l, i, s: score(l) })).filter((x) => x.s > 0)
+    .sort((a, b) => b.s - a.s || a.i - b.i).slice(0, max).map((x) => x.l);
+}
+
 export const CHART_SCHEMA = {
   type: "object",
   properties: {
@@ -45,7 +56,7 @@ export const CHART_SCHEMA = {
   required: ["readings"],
 };
 
-export function buildChartPrompt(input: ChartInput): string {
+export function buildChartPrompt(input: ChartInput, lessons: Lesson[] = []): string {
   return `Bạn là kỹ sư cơ khí tự động hoá. Hãy đọc từng công đoạn của Time Chart và cho biết khớp nào chuyển động, sản phẩm làm gì.
 Khớp: "slide" (mm) hoặc "rotate" (độ). Vị trí "A" là vị trí trong file 3D (giá trị 0, vị trí chờ), "B" là đầu kia của hành trình. "jaw": má kẹp, B = kẹp, A = nhả; hai má của một tay kẹp luôn đi cùng nhau. Chỉ điền "value" khi công đoạn ghi rõ số mm hoặc số độ, trong khoảng min..max.
 Một công đoạn có thể không chạy khớp nào (cụm không có trong danh sách, gia công, chờ): để "actions" rỗng.
@@ -56,7 +67,8 @@ Trả về đủ một mục cho mỗi công đoạn. Chỉ dùng id công đo�
 
 Tên file: ${JSON.stringify(input.modelName)}
 Khớp: ${JSON.stringify(input.joints)}
-Công đoạn (giây): ${JSON.stringify(input.operations)}`;
+Công đoạn (giây): ${JSON.stringify(input.operations)}
+Người dùng đã sửa đúng ở các lần trước (công đoạn tương tự thì làm theo, khớp ghi theo tên): ${JSON.stringify(lessons.map((l) => ({ model: l.model_name, mechanism: l.mechanism, operation: l.operation, link: l.link, note: l.note })))}`;
 }
 
 // The model's answer is untrusted: keep only known ids and bounded values.

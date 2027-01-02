@@ -4,6 +4,7 @@
 // H871_GEMINI_DATA_PROCESSING_APPROVED. Optional: H871_AI_MODELS_STANDARD.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders, isAccountActive, isAllowedOrigin } from "../enqueue-analysis/access-control.ts";
+import { loadExperience } from "../_shared/ai/experience.ts";
 import { generate } from "../_shared/ai/gemini.ts";
 import { buildColumnsPrompt, COLUMNS_SCHEMA, parseSheet, validateColumns } from "./columns.ts";
 import { ADJUST_SCHEMA, buildAdjustPrompt, parseRequest, validatePlan } from "./adjust.ts";
@@ -63,7 +64,7 @@ Deno.serve(async (req) => {
     .split(",").map((m) => m.trim()).filter(Boolean);
   const prompt = wish ? buildAdjustPrompt(input!.operations, input!.existing, wish) : sheet ? buildColumnsPrompt(sheet) : (arrange ? buildOrderPrompt : buildPrompt)(input!.operations, input!.existing);
   const schema = wish ? ADJUST_SCHEMA : sheet ? COLUMNS_SCHEMA : arrange ? ORDER_SCHEMA : SCHEMA;
-  const request = { prompt, pdfBase64: "", schema, thinking: "low" };
+  const request = { prompt: prompt + await loadExperience(userClient, "flow"), pdfBase64: "", schema, thinking: "low" };
   let quota = false;
   for (const model of models) {
     const since = Date.now();

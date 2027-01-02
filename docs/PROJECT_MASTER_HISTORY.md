@@ -1884,3 +1884,13 @@ Next: test on a second machine; several motions in sequence within one operation
 - Owner request: the same effect on project cards, customer cards and the cards in Project Detail.
 - `holo.css` / `holo.js`: added record cards and detail blocks. Large blocks light up but do not tilt; a card inside a card keeps both lit. `.detail-section` is also used by Customer Detail, so it gets the effect too. Asset version `20270102-holo2`. Visual only.
 - Verified: headless Chromium with a mocked Supabase on Projects, Customers and Project Detail at desktop and phone width, no page errors. Not verified: the live site, real data, menus inside cards, a real touch device.
+
+## 2027-01-02 — Experience memory for every AI
+
+- User request: each AI should keep an experience file and read it on every analysis.
+- Built-in rules per AI: `supabase/functions/_shared/ai/experience.ts` (public repository, no confidential data).
+- Team notes: page `frontend/ai-lessons.html`, table `ai_lessons` (migration 0022, must be run in Supabase). Read by document analysis, flow / cycle-time suggestions and the Motion Simulator.
+- Motion Simulator: "Xác nhận cấu hình đúng và ghi nhớ" now also works with a joint tree and saves the rows the user corrected (table `motion_lessons`); the Time Chart reading uses them.
+- Document analysis cache is keyed on the file and the experience, so a new note leads to a fresh analysis.
+- Deploy after merge: workflow "H871 deploy Supabase Edge Functions", target `all-ai`.
+- Verified: Deno tests, browser tests with a stubbed Supabase. Not verified: real Gemini answers and the live table.

@@ -196,7 +196,7 @@ function runAuto(data, picked, records) {
 const BASIS = { document: "theo tài liệu", lesson: "theo kinh nghiệm", name: "theo tên cụm", guess: "suy đoán" };
 // The assistant still works on the old per-operation links, so it rests while the joint tree is used.
 const AI_BUTTONS = ["ms-send", "ms-propose", "ms-auto", "ms-fix"];
-const lockButtons = () => { AI_BUTTONS.forEach((id) => { $(id).disabled = busy || page.kinOn(); }); $("ms-learn").disabled = page.kinOn(); $("ms-ai-note").hidden = !page.kinOn(); };
+const lockButtons = () => { AI_BUTTONS.forEach((id) => { $(id).disabled = busy || page.kinOn(); }); $("ms-ai-note").hidden = !page.kinOn(); };
 const setBusy = (on) => { busy = on; lockButtons(); };
 page.onRender(lockButtons);
 lockButtons();
@@ -324,7 +324,25 @@ async function addLessons(list) {
   return true;
 }
 
+// With a joint tree, what is worth remembering is the rows the user corrected by hand.
+async function learnCorrections() {
+  const name = (id) => state.kin.joints.find((j) => j.id === id)?.name || "";
+  const list = state.records.filter((r) => state.kin.edited[r.key] || state.kin.product.edited[r.key]).map((r) => {
+    const actions = (state.kin.actions[r.key] || []).map((a) => ({ joint: name(a.joint), ...(a.value !== undefined ? { value: a.value } : { to: a.to }) }));
+    const product = window.H871Kin.stepList(state.kin.product.events[r.key]).map((s) => ({ do: s.do, ...(s.carrier ? { joint: name(s.carrier) } : {}) }));
+    return { part_name: "", mechanism: r.mechanism.slice(0, 200), operation: r.operation.slice(0, 200), link: { actions, product }, note: "" };
+  }).filter((l) => JSON.stringify(l.link).length < 1500);
+  if (!list.length) return bubble("ai", "Chưa có dòng nào bạn sửa trong Bảng hành trình.");
+  if (!client || !userId) return bubble("ai", "Hãy đăng nhập để lưu kinh nghiệm.");
+  if (!confirm("Lưu " + list.length + " công đoạn bạn đã sửa làm kinh nghiệm đúng? AI sẽ làm theo ở những lần sau.")) return;
+  // Newer knowledge of the same operation replaces what this user saved before.
+  for (const l of list) {
+    await client.from("motion_lessons").delete().eq("created_by", userId).eq("model_name", state.modelName).eq("mechanism", l.mechanism).eq("operation", l.operation).eq("part_name", "");
+  }
+  if (await addLessons(list)) bubble("ai", "Đã lưu " + list.length + " công đoạn vào kinh nghiệm. Bấm “AI đọc lại Time Chart” để áp dụng ngay.");
+}
 $("ms-learn").addEventListener("click", async () => {
+  if (page.kinOn()) return learnCorrections();
   const list = state.records.map((r) => ({ r, l: state.links[r.key] })).filter((x) => x.l?.node)
     .map(({ r, l }) => ({ part_name: leaf(l.node), mechanism: r.mechanism, operation: r.operation, link: { type: l.type, axis: l.axis, value: l.value }, note: "" }));
   if (!list.length) return bubble("ai", "Chưa có liên kết nào để lưu.");

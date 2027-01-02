@@ -4,6 +4,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { encodeBase64 } from "https://deno.land/std@0.224.0/encoding/base64.ts";
 import { runJob } from "../_shared/ai/run-job.ts";
+import { loadExperience } from "../_shared/ai/experience.ts";
 import { TASKS } from "../_shared/ai/tasks.ts";
 import { isProjectDocumentPath } from "../process-analysis-queue/storage-path.ts";
 
@@ -89,9 +90,14 @@ async function handleJob(admin: any, apiKey: string, job: any) {
         const file = await admin.storage.from("h871-project-documents").download(path);
         if (file.error || !file.data) throw new Error("FILE_DOWNLOAD_FAILED");
         const bytes = new Uint8Array(await file.data.arrayBuffer());
-        const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+        const experience = await loadExperience(admin, "analysis");
+        // The cache key covers the experience too: a new note means the same file is analysed afresh.
+        const note = new TextEncoder().encode(experience), keyed = new Uint8Array(bytes.length + note.length);
+        keyed.set(bytes);
+        keyed.set(note, bytes.length);
+        const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", keyed));
         return {
-          prompt: task.prompt({ projectName: project.data.name, projectCode: project.data.code, documentTitle: doc.data.title }),
+          prompt: task.prompt({ projectName: project.data.name, projectCode: project.data.code, documentTitle: doc.data.title }) + experience,
           pdfBase64: encodeBase64(bytes),
           sha256: Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join(""),
         };
