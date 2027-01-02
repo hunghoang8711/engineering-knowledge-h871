@@ -8,3 +8,16 @@
 .metric-card.is-holo,.knowledge-tool-card.is-holo{--ha:1;transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));box-shadow:0 10px 30px #0ea5e926}
 .metric-card[hidden],.knowledge-tool-card[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.metric-card,.knowledge-tool-card{transition:none}.metric-card.is-holo,.knowledge-tool-card.is-holo{transform:none}}
+
+/* Record cards: projects, customers and the blocks of the detail pages. The light is drawn over the card
+ * with no isolation, so menus inside a card still open above their neighbours. */
+.project-card,.customer-card,.project-detail-header,.detail-section,.project-customer-card,.project-cycle-chart-item,.document-card,.sheet-row{position:relative;--hx:85%;--hy:0%;--ha:.5}
+:is(.project-card,.customer-card,.project-detail-header,.detail-section,.project-customer-card,.project-cycle-chart-item,.document-card,.sheet-row)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:var(--ha);transition:opacity .2s;
+ background:radial-gradient(360px circle at var(--hx) var(--hy),#38bdf826,#a78bfa14 40%,transparent 70%)}
+:is(.project-card,.customer-card,.project-detail-header,.detail-section,.project-customer-card,.project-cycle-chart-item,.document-card,.sheet-row)::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;opacity:var(--ha);
+ background:radial-gradient(320px circle at var(--hx) var(--hy),#a5f3fc,#a78bfa80 35%,transparent 70%);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+:is(.project-card,.customer-card,.project-detail-header,.detail-section,.project-customer-card,.project-cycle-chart-item,.document-card,.sheet-row).is-holo{--ha:1}
+/* Only compact cards tilt; large blocks hold forms and menus and stay still. */
+.project-card.is-holo,.customer-card.is-holo,.project-customer-card.is-holo,.document-card.is-holo{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+@media(prefers-reduced-motion:reduce){.project-card.is-holo,.customer-card.is-holo,.project-customer-card.is-holo,.document-card.is-holo{transform:none}}

@@ -1878,3 +1878,9 @@ Next: test on a second machine; several motions in sequence within one operation
 - Owner request: apply only the hologram card effect first, then "Merge".
 - New `frontend/tools/holo.css` and `holo.js` (light follows the pointer or finger, slight tilt; no tilt with reduced motion), loaded by the six pages that contain these cards. Visual only: no data, sign-in or schema change. Asset version `20270101-holo1`.
 - Verified: headless Chromium with a mocked Supabase on Overview and Knowledge Library at desktop and phone width, no page errors, no horizontal overflow. Not verified: the live site and a real touch device.
+
+## 2027-01-02 — Hologram effect on project, customer and detail cards
+
+- Owner request: the same effect on project cards, customer cards and the cards in Project Detail.
+- `holo.css` / `holo.js`: added record cards and detail blocks. Large blocks light up but do not tilt; a card inside a card keeps both lit. `.detail-section` is also used by Customer Detail, so it gets the effect too. Asset version `20270102-holo2`. Visual only.
+- Verified: headless Chromium with a mocked Supabase on Projects, Customers and Project Detail at desktop and phone width, no page errors. Not verified: the live site, real data, menus inside cards, a real touch device.
